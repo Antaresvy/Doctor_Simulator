@@ -1077,6 +1077,11 @@ impl Game {
             p.resolve_postoperative_instability();
             p.countdown = 0;
             p.outcome = "partial".into();
+            // Reconfirming the same monitoring order is free. Charge only
+            // additions to an active order, before referral consumes it.
+            let added = p.devices.iter().filter(|id| !devices.contains(id)
+                && (p.treatment_tier != "monitoring" || !p.settled_devices.contains(id))).count();
+            self.doctor.excess(&mut self.coins, self.now, p, added as i32);
             p.treatment_tier = "monitoring".into();
             p.settled_devices = std::mem::take(&mut p.devices);
             p.devices_confirmed = false;

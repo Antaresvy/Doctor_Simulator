@@ -3350,3 +3350,24 @@ fn ordinary_queue_claims_released_bed_before_new_arrival() {
         assert_eq!(g.patients[capacity].wait, 0);
     }
 }
+
+#[test]
+fn monitoring_only_charges_new_extra_devices_once() {
+    let index = all_cases().iter().position(|c| c["id"] == "card_flutter_cti_01").unwrap();
+    let mut g = care_game(index);
+    g.department = "cardiology".into();
+    g.coins = 100;
+    let c = g.patients[0].data();
+    g.apply(&care_action("diagnosis", json!([c["correctDiagnosisId"]]))).unwrap();
+    let choices = g.options(&g.patients[0])["device"].as_array().unwrap()
+        .iter().map(|row| row["id"].clone()).collect::<Vec<_>>();
+    assert_eq!(choices.len(), 6);
+    for _ in 0..2 {
+        g.apply(&care_action("device", json!(choices))).unwrap();
+        assert_eq!(g.coins, 100);
+    }
+    let correct = c["carePlan"].as_array().unwrap().iter().find(|row| row["correct"] == true).unwrap();
+    g.apply(&care_action("care", json!([correct["id"]]))).unwrap();
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.coins, 129);
+}
