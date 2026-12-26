@@ -62,6 +62,15 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
             await p.evaluate(async () => { await sequence; });
         };
         const cases = (await act(p,{kind:'view'})).cases;
+        await p.reload();
+        await click('#btnCampaign');
+        await click('#btnDiffNext');
+        await p.focus('[data-dept="psychiatry"]');
+        await p.keyboard.press('ArrowRight');
+        const focused = await p.evaluate(() => document.activeElement.dataset.dept);
+        assert.notEqual(focused,'psychiatry');
+        await p.keyboard.press('Enter');
+        assert.equal(await p.evaluate(() => gameState.department),focused);
         const patient = base.patients[0];
         const beds = Array.from({length:6},(_,i) => ({
             ...patient,slot:'wd-0'+(i+1),ward_plan_due_at:i===0 ? 530 : 0,
