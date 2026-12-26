@@ -117,3 +117,7 @@
 ### C-H3 · 7ccc1f4
 
 登记延时接诊中新开的留观。原本只在加载时补登记，1035 分钟提前交班。提交即注册并在清空前复核，直接和重载均 1095 分钟结算 1 次。Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib new_ward_order 通过。
+
+### C-H4 · c0693c4
+
+阻止改诊断后重复领取留观奖励。原判定读取可变诊断，实测重载后能重复监护。改用已持久化的完成结果与当前稳定状态，改诊断仍独立判分，真实复发清结果并沿用历史信用。重复设备与方案均被拒，金币、治疗数及连击不增，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib changing_diagnosis_does_not_reopen 通过。

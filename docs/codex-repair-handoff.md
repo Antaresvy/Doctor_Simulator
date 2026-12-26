@@ -31,8 +31,8 @@
 - [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 H3，更新日志与交接。
 
 ### Task 4: H4
-- [ ] 复现 node more-ui.cjs / node probes.cjs，针对 clinical.rs 增加失败用例。改错再改正后 1→3 次奖励。保留首次信用，复发可补救，不重复记奖。
-- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 H4，更新日志与交接。
+- [x] 复现 node more-ui.cjs / node probes.cjs，针对 clinical.rs 增加失败用例。改错再改正后 1→3 次奖励。保留首次信用，复发可补救，不重复记奖。
+- [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 H4，更新日志与交接。
 
 ### Task 5: M1
 - [ ] 复现 node probes.cjs，针对 shift.rs clinical.rs 增加失败用例。08:40 空床被后到者抢。释放时回床优先再普通，保留加班规则。
@@ -108,3 +108,7 @@
 ### C-H3 · 7ccc1f4
 
 登记延时接诊中新开的留观。原本只在加载时补登记，1035 分钟提前交班。提交即注册并在清空前复核，直接和重载均 1095 分钟结算 1 次。Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib new_ward_order 通过。
+
+### C-H4 · c0693c4
+
+阻止改诊断后重复领取留观奖励。原判定读取可变诊断，实测重载后能重复监护。改用已持久化的完成结果与当前稳定状态，改诊断仍独立判分，真实复发清结果并沿用历史信用。重复设备与方案均被拒，金币、治疗数及连击不增，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib changing_diagnosis_does_not_reopen 通过。
