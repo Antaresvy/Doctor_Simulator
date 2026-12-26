@@ -249,6 +249,10 @@ pub struct Game {
     used_hints: bool,
     #[serde(default)]
     rest_minutes: i32,
+    #[serde(default)]
+    physical_count: i32,
+    #[serde(default)]
+    paid_physicals: i32,
     notices: Vec<String>,
     #[serde(default)]
     notice_log: Vec<Notice>,
@@ -296,6 +300,8 @@ impl Default for Game {
             last_feedback_events: Vec::new(),
             used_hints: Default::default(),
             rest_minutes: 0,
+            physical_count: 0,
+            paid_physicals: 0,
             notices: Default::default(),
             notice_log: Default::default(),
             next_notice_id: 0,

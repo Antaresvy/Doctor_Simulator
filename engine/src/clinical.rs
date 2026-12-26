@@ -527,7 +527,13 @@ impl Game {
                     return Err("已经完成查体".into());
                 }
                 p.physical = true;
-                self.doctor.record(&mut self.coins, self.now, &p.name, "体格检查".into(), 10);
+                self.physical_count += 1;
+                if self.physical_count > self.paid_physicals {
+                    self.paid_physicals = self.physical_count;
+                    self.doctor.record(&mut self.coins, self.now, &p.name, "体格检查".into(), 10);
+                } else {
+                    self.emit("change", Some(i), "本次查体奖励已在未完成的班次中领取".into());
+                }
                 self.doctor.adjust(-1, 0, 0, 0);
                 10
             }
@@ -572,7 +578,8 @@ impl Game {
                 if !self.collection.contains(&p.case) {
                     self.collection.push(p.case);
                 }
-                if correct && !p.diag_rewarded {
+                let rewarded = p.diag_rewarded;
+                if correct && !rewarded {
                     p.diag_rewarded = true;
                     self.doctor.record(&mut self.coins, self.now, &p.name, "诊断准确".into(), 15);
                     self.streak_hit(i, true);
@@ -588,7 +595,11 @@ impl Game {
                     };
                     self.corrective(i, ClinicalFeedbackKind::Diagnosis, clue.into());
                 }
-                self.advance_for(5, doctor::Activity::Diagnosis { correct });
+                self.advance_for(5, if correct && rewarded {
+                    doctor::Activity::Reconfirm
+                } else {
+                    doctor::Activity::Diagnosis { correct }
+                });
                 return Ok(());
             }
             "consult" if !c["wardPlan"].is_object() => {

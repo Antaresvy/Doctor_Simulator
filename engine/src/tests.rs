@@ -1695,7 +1695,7 @@ mod doctor {
             .apply(&json!({"kind":"diagnosis","i":0,"choices":[]}))
             .is_err());
         assert_eq!(serde_json::to_value(&g.doctor).unwrap(), state);
-        for id in ["anxiety", "hyperthyroid", "anxiety", "anxiety"] {
+        for (index, id) in ["anxiety", "hyperthyroid", "anxiety", "anxiety"].into_iter().enumerate() {
             let now = g.now;
             act(&mut g, "diagnosis", &[id]);
             assert_eq!(g.now, now + 5);
@@ -1703,14 +1703,14 @@ mod doctor {
             for key in ["energy", "focus", "morale"] {
                 let cost = state[key].as_i64().unwrap() - next[key].as_i64().unwrap();
                 if id == "anxiety" {
-                    assert_eq!(cost, if key == "energy" { 0 } else { -2 });
+                    assert_eq!(cost, if key == "energy" || index > 0 { 0 } else { -2 });
                 } else {
                     assert!((1..=3).contains(&cost), "{key} cost {cost}");
                 }
             }
             let stress = next["stress"].as_i64().unwrap() - state["stress"].as_i64().unwrap();
             if id == "anxiety" {
-                assert_eq!(stress, -2);
+                assert_eq!(stress, if index == 0 { -2 } else { 0 });
             } else {
                 assert!((3..=5).contains(&stress));
             }
@@ -3430,4 +3430,33 @@ fn referrals_and_devices_do_not_reveal_the_answer_by_position() {
         for key in ["care","device"] { assert_eq!(opts[key], again[key]); }
     }
     assert!(referrals < 350 && prefix < 14, "{referrals} {prefix}");
+}
+
+#[test]
+fn repeated_diagnosis_keeps_only_first_positive_effect() {
+    let mut g = care_game(0);
+    for _ in 0..5 {
+        g.apply(&care_action("diagnosis", json!(["anxiety"]))).unwrap();
+    }
+    assert_eq!((g.now,g.coins,g.stats.correct_diagnoses), (505,15,1));
+    assert_eq!(g.view()["doctor"]["stress"], 8);
+}
+
+#[test]
+fn early_retry_cannot_loop_physical_income() {
+    let mut g = Game::default();
+    let start = json!({"kind":"start","mode":"campaign","level":1,
+        "department":"psychiatry","difficulty":"easy"});
+    for round in 0..5 {
+        g.apply(&start).unwrap();
+        for i in 0..2 { g.apply(&json!({"kind":"physical","i":i})).unwrap(); }
+        if round != 2 { g.apply(&json!({"kind":"finish"})).unwrap(); }
+        g = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+        assert_eq!(g.coins, 20);
+    }
+    g.apply(&json!({"kind":"retry"})).unwrap();
+    g.finish(false);
+    g.apply(&start).unwrap();
+    g.apply(&care_action("physical", json!([]))).unwrap();
+    assert_eq!(g.coins, 30);
 }

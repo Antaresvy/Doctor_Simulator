@@ -125,6 +125,12 @@ impl Game {
     }
 
     fn open_shift(&mut self, handoff: Option<Patient>) {
+        // An abandoned shift with no successful treatment keeps its paid
+        // exam count across retries, including starts from the main menu.
+        if (self.phase == "handoff" && !self.early) || self.stats.correct_treatments > 0 {
+            self.paid_physicals = 0;
+        }
+        self.physical_count = 0;
         self.phase = "game".into();
         (self.now, self.end) = if self.night() {
             (1020, 1920)
