@@ -1607,9 +1607,16 @@ mod doctor {
             -2
         );
         act(&mut g, "admit", &[]);
-        let extra = g.view()["options"][0]["device"][1]["id"]
-            .as_str()
+        // B3 randomizes device presentation; pick a genuinely non-recommended
+        // device by identity instead of relying on its visual position.
+        let correct_devices = ids(g.patients[0].data(), "correctDeviceIds");
+        let extra = g.view()["options"][0]["device"]
+            .as_array()
             .unwrap()
+            .iter()
+            .filter_map(|row| row["id"].as_str())
+            .find(|id| !correct_devices.iter().any(|correct| correct == id))
+            .expect("fixture must offer a wrong device")
             .to_owned();
         act(&mut g, "drug", &["sertraline", "lorazepam", "bupropion"]);
         act(&mut g, "device", &["bp_monitor", &extra]);
@@ -1662,9 +1669,16 @@ mod doctor {
         let mut g = shift();
         g.coins = 30;
         act(&mut g, "diagnosis", &["anxiety"]);
-        let extra = g.view()["options"][0]["device"][1]["id"]
-            .as_str()
+        // B3 randomizes device presentation; pick a genuinely non-recommended
+        // device by identity instead of relying on its visual position.
+        let correct_devices = ids(g.patients[0].data(), "correctDeviceIds");
+        let extra = g.view()["options"][0]["device"]
+            .as_array()
             .unwrap()
+            .iter()
+            .filter_map(|row| row["id"].as_str())
+            .find(|id| !correct_devices.iter().any(|correct| correct == id))
+            .expect("fixture must offer a wrong device")
             .to_owned();
         act(&mut g, "drug", &["buspirone"]);
         act(&mut g, "device", &[&extra]);

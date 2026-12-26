@@ -106,6 +106,12 @@ async function tutorial(browser, width, height, dept, fixture) {
                 assert(await choices.count() > 0, selector);
                 for (const choice of await choices.all()) await choice.click();
                 if (modal[1]) await click(modal[1]);
+                else {
+                    // Admission dispatch is asynchronous under the cross-tab save lock.
+                    // Wait for the patient to move and the tutorial target to be recomputed.
+                    await page.evaluate(async () => { await sequence; });
+                    assert.match(await page.evaluate(() => getSelectedPatient()?.slotKey), /^wd-/);
+                }
             }
             await page.waitForFunction(() => !tutorialState.autoAdvanceTimer);
         }

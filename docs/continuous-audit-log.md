@@ -221,3 +221,28 @@
     NODE_PATH="$PWD/legacy/node_modules" node tests/web.cjs
 
 关键限制包括无 Web Locks 时的极端竞态、英语部分翻译、B1 未覆盖任意三危重、B2 星级门槛与 B4 跨局收入尚未真人长期校准。B2 主动策略 127/128 交班，109 三星。独立差异复审存在输出截断，未独立复跑。分阶段探针未在最后生成物上全数重跑。技能定价及未编号建议见交接文件上一节。
+
+## 2026-12-27 · Dot 接手 Codex 最终验收（基线 a5d0c1d）
+
+Codex 在五小时剩余 11%、周剩余 55% 时主动结束，保留了 19 项代码提交（最后代码/引擎为 3b2987e）及最终交接文档。Dot 独立在同一隔离工作树继续验证，不再调用 Codex 修复；未推送、部署或操作真实玩家存档。
+
+### D-01 · 教程测试异步入院同步（H1 后续）
+
+- **问题与复现：** `NODE_PATH="$PWD/legacy/node_modules" node tests/tutorial.cjs` 首次退出 1。390×844 精神科 `psy_acute_toxic_delirium_huang` 教程第 8 步中，入院确认后立即再次点击旧 `#btnTransfer`，教程遮罩已切换目标，4.5 秒超时。其余五套教程和连击测试通过。
+- **根因与证据：** H1 引入 Web Locks，`clinical('admit')` 由异步 dispatcher 完成；旧测试在没有 `modal[1]` 时未经 `await sequence` 就读取 `tutorialStep()`。独立诊断实测点击后 `busy=true、target=#btnTransfer、slot=op-01`；等待 dispatcher 后 `busy=false、target=#btnExam、slot=wd-01`，真实教程继续成功完成。不是游戏 UI 卡死。
+- **修复：** `tests/tutorial.cjs` 等待同一 dispatch Promise 并明确断言病房床位，保留全部原有真实交互与断言；不改变游戏代码。
+- **验证：** 原始失败日志 `tutorial.log`、独立证据 `diagnostic.log`、修复后 `tutorial-fixed.log` 及最终 `final/tutorial.cjs.log`；两次全教程 6/6、连击与持久化回归均通过。
+
+### D-02 · 随机仪器选项后的旧固定索引测试（B3 后续）
+
+- **问题与复现：** 本机重跑全量 Rust 241/242，`tests::doctor::incorrect_device_alone_and_multiple_wrong_drugs` 期望余额 45、实际 74，完整失败证据 `final/cargo.log`。相邻 `deterioration_extra_orders_surgery_and_floor` 同样按 `device[1]` 选择额外仪器，潜在随机失败。
+- **根因：** B3 正确地随机打乱仪器顺序，固定索引 1 已不能保证为错误仪器；本次错误测试实际上选中了正确监护仪，合法奖励 29。两项测试以病例 `correctDeviceIds` 身份排除正确仪器并从真实候选选取非推荐项，失败断言及评分预期不变；未改变游戏逻辑或随机机制。
+- **验证：** 独立 `cargo test --locked --manifest-path engine/Cargo.toml --lib` 242/242；两项原测试各重复随机生成 64 次，合计 128/128，通过（`cargo-fixed.log`、`repeat-result`）。
+
+### 最终验证与边界
+
+- Dot 独立复跑 29 项集成检查；27 项第一次通过，Rust 如上修复后通过，JS 语法检查在并行压力下进程退出 137（被系统杀死），单独重跑全部 JS/CJS `node --check` 通过。保留原始 `final/result`，复验后合并索引 `verified-result` 为 29/29；9 项现役浏览器脚本全部完成通过，含完整教程与 Web 四视口流程。前述修正仅两份测试文件。
+- 数据校验 1,082 病例 / 66,486 检查组合；四难度 4,328 完整路径零异常、零死亡；各难度 502 普通路线全 45 分，580 替代路线全部结诊。
+- 用最终引擎重放独立探针：11 科 880 双危重顺序中 132 双稳（各科 12/80）；精神科地狱八班零治疗为 0 星且通关；128 个主动策略自然班 127 交班、109 三星，余 1 班为已知呼吸科种子 33079 策略失败（地狱、3 死亡），不主张任意策略必胜。非精神科转介正确首项 186/491、精神科仪器正确前缀 0/18、同科重复显示选项 0。四个探针独立退出 0，记录 `replay/logs/`。
+- 构建 `engine.js` SHA256 ec5d196b9d97e6009562c37b1109f9895b54030a48d1f2b76177ddbea883cc8d，解压 WASM SHA256 9e839c78cabf54fc0311001c06a2417c3f6e450b7f19f576eb2c9f3aa5a7c18d，独立与实际编译产物逐字节一致。
+- 已阅读 19 项生产差异与交接证据；确认此批修复和新增回归完整通过，并非保证所有未来场景无缺陷。无 Web Locks 浏览器的极端同时写入、三名以上危重的任意组合、长期经济及真人学习曲线仍未证明；英文为明确标注的部分翻译；未验证线上部署。以上文件保存在 `/tmp/clinic-dot-handoff/`，原始 Codex 证据 `/tmp/clinic-repair63/` 仍保留。
