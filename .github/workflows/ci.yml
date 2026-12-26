@@ -37,6 +37,7 @@ jobs:
           node tests/playtest-wasm.cjs
           node tests/catalog-treatment-feedback.cjs
           node tests/patient-status.cjs
+          node tests/shift-review-return.cjs
           node tests/ordinary-consult.cjs
           node tests/feedback-coverage-wasm.cjs
           node tests/ordinary-feedback-matrix.cjs
@@ -61,6 +62,7 @@ jobs:
           NODE_PATH="$PWD/legacy/node_modules" node tests/clinical-feedback.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/rescue-extension-browser.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/patient-status-browser.cjs
+          NODE_PATH="$PWD/legacy/node_modules" node tests/shift-review-return-browser.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/tutorial.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/overtime-standby-browser.cjs
       - name: Run legacy browser end-to-end tests

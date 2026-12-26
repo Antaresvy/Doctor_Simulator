@@ -1615,7 +1615,9 @@ function renderShiftReviewScreen(container) {
     const listHtml = patients.map(p => {
         const [stLabel, stCls] = statusMap[p.status] || [p.status || '未知', ''];
         const rep = p.lastCompletenessReport;
-        const scoreText = rep?.totalScore != null ? `${rep.totalScore}分` : '未结算';
+        const scoreText = rep?.totalScore != null
+            ? (p.status === 'discharged' ? `${rep.totalScore}分` : `本次未结算 · 上次离院 ${rep.totalScore}分`)
+            : '未结算';
         const net = netFor(p);
         const netCls = net > 0 ? 'review-pos' : net < 0 ? 'review-neg' : '';
         return `<li>
@@ -1637,6 +1639,9 @@ function renderShiftReviewScreen(container) {
         const p = selected;
         const c = p.caseData;
         const rep = p.lastCompletenessReport;
+        // A same-record return retains its original discharge receipt for
+        // accounting and history, not as a settlement of the live visit.
+        const historicalReceipt = rep?.totalScore != null && p.status !== 'discharged';
         const pEntries = entriesFor(p);
         const pNet = netFor(p);
         const { drugs: finalDrugs, devices: finalDevices } = typeof effectivePatientOrders === 'function'
@@ -1676,6 +1681,8 @@ function renderShiftReviewScreen(container) {
                     `<div class="completeness-penalty-item"><span>${escapeHtml(pen.reason)}</span><span>-${pen.points} 分</span></div>`
                 ).join('')}</div>` : '';
             scoreHtml = `
+                ${historicalReceipt ? `<p class="doctor-note">本次返院后尚未重新结算。以下为上次离院（完整性 ${rep.totalScore} 分 · ${escapeHtml(rep.grade)}）的结算记录，非本次诊疗评分。</p>` : ''}
+                ${historicalReceipt && rep.repeatFinish ? '<p class="doctor-note">上次为返院重结：仅更新评分，经济与压力不重复计入。</p>' : ''}
                 ${renderDischargeReceipt(rep.receipt, rep)}
                 <div class="completeness-list">${breakdown}</div>
                 ${penalties}`;
@@ -1698,13 +1705,13 @@ function renderShiftReviewScreen(container) {
                     <p>病例：${escapeHtml(c.title || '—')}</p>
                 </div>
                 <div class="review-score-pill">
-                    ${rep?.totalScore != null ? `${rep.totalScore} 分 · ${escapeHtml(rep.grade)}` : '未结算'}
+                    ${historicalReceipt ? '本次未结算' : (rep?.totalScore != null ? `${rep.totalScore} 分 · ${escapeHtml(rep.grade)}` : '未结算')}
                 </div>
             </div>
             <section class="review-section">
                 <h4>诊疗操作与用药监测</h4>
                 <div class="review-grid">
-                    ${renderDiagnosisReview(rep, p)}
+                    ${renderDiagnosisReview(historicalReceipt ? null : rep, p)}
                     <div class="review-kv"><strong>治疗转归</strong>${escapeHtml(outcomeText)}</div>
                     <div class="review-kv"><strong>体格检查</strong>${p.hasSeenPhysicalExam ? '已完成' : '未做'}${p.consultCompleted ? ' · 已完成会诊' : ''}</div>
                     <div class="review-kv"><strong>治疗用药</strong>${escapeHtml(drugsList)}</div>
@@ -1716,13 +1723,13 @@ function renderShiftReviewScreen(container) {
             ${renderReassessmentResult(p)}
             ${renderWardPlanResult(p)}
             <section class="review-section">
-                <h4>加减分明细</h4>
+                <h4>${historicalReceipt ? '上次离院加减分明细' : '加减分明细'}</h4>
                 ${scoreHtml}
                 ${renderMedicationReviewNote(p)}
             </section>
             <section class="review-section">
                 <h4>经济情况（小计 <span class="${pNet > 0 ? 'review-pos' : pNet < 0 ? 'review-neg' : ''}">${coinIcon()} ${signedPoints(pNet)}</span>）</h4>
-                ${rep?.repeatFinish ? '<p class="doctor-note" style="margin:0 0 6px;">返院重结：仅更新评分，经济与压力不重复计入。</p>' : ''}
+                ${!historicalReceipt && rep?.repeatFinish ? '<p class="doctor-note" style="margin:0 0 6px;">返院重结：仅更新评分，经济与压力不重复计入。</p>' : ''}
                 ${ledgerHtml}
             </section>
             <details class="review-chart-wrap" open>
