@@ -1,0 +1,98 @@
+# Web 审查修复交接与执行计划
+
+> For agentic workers: use superpowers:executing-plans task by task.
+
+**Goal** 按独立审核的 H1–4、M1–6、L1–5、B1–4 修复进度、判分、操作和公平性。
+**Architecture** Rust 负责资格、计时和结算，WASM 上报统一结果，浏览器负责串行写入及页面操作。每项先失败再通过，独立提交，分段重建。
+**Tech Stack** Rust、wasm32、原生 JS、Node、Playwright。
+**Spec** /tmp/clinic-codex-astra63-audit/REPORT.md 与 docs/continuous-audit-log.md 审查摘要。
+
+## Global Constraints
+
+仅 /home/krvy/.cache/clinic-standby-interrupt，分支 fix/interrupt-standby-on-return。9b62bed 是基线，较审查版 66b36a5 仅日志变化，原引擎 109a8ac。禁止推送、合并、发布与真实存档。只用合成局和临时 Chromium。任一额度剩余低于 10% 或收到停止通知即停止新增修复，落盘交接。开始时五小时 52%，周 61%。
+当前 HEAD 由 git log -1 --oneline 精确获取，工作区用 git status --short 检查，原有未跟踪 legacy/node_modules/ 不提交。起点 9b62bed，尚无修复，先做 H1。每个检查点的记录提交就是该时点 HEAD，修复哈希另列。/tmp/clinic-repair63 保存本轮日志。
+
+## Review Focus
+
+并发首存和设置写入不能回滚。换科、手动选关不带错人。续诊及奖励重载前后一致。回床优先及等时先死亡保持。主动与被动策略、单人和三人边界分开验证。
+
+复现原始证据请按 /tmp/clinic-codex-astra63-audit/REPRODUCE.md 第 1 节另建临时目录，运行 node 名称.cjs，对照原 logs/名称.log。原脚本含旧行为断言，修复后用项目回归判断。执行每项均先按下表入口增加失败断言，再修复、复测，提交后在持续日志和本交接追加证据。最终运行 cargo test --manifest-path engine/Cargo.toml、构建脚本、数据校验和 tests/*.cjs 全部脚本，比较实际内嵌 WASM。
+
+### Task 1: H1
+- [ ] 复现 node ui.cjs，针对 browser.js 增加失败用例。旧页查体将 534 写回 490。以最后读写原文核对版本，串行写入，验证首次、设置、冲突回滚。
+- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 H1，更新日志与交接。
+
+### Task 2: H2
+- [ ] 复现 node ui.cjs，针对 screens.js bridge.js 增加失败用例。闯关接班 0 人。仅相邻同科同难度使用 next，验证保留 1 人及换科。
+- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 H2，更新日志与交接。
+
+### Task 3: H3
+- [ ] 复现 node probes.cjs，针对 clinical.rs shift.rs 增加失败用例。延时 1035 开留观被立即交班。登记续诊，到 1095 有结果，重载一致。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 H3，更新日志与交接。
+
+### Task 4: H4
+- [ ] 复现 node more-ui.cjs / node probes.cjs，针对 clinical.rs 增加失败用例。改错再改正后 1→3 次奖励。保留首次信用，复发可补救，不重复记奖。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 H4，更新日志与交接。
+
+### Task 5: M1
+- [ ] 复现 node probes.cjs，针对 shift.rs clinical.rs 增加失败用例。08:40 空床被后到者抢。释放时回床优先再普通，保留加班规则。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M1，更新日志与交接。
+
+### Task 6: M2
+- [ ] 复现 node probes.cjs，针对 shift.rs 增加失败用例。18:00 未稳仍 93。罚分后同步评级为 83，验证立即交班及续诊。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M2，更新日志与交接。
+
+### Task 7: M3
+- [ ] 复现 node more-ui.cjs，针对 web.rs bridge.js 增加失败用例。开启提示高亮 0。玩法设置刷新选项和分数，测试开关及折扣。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M3，更新日志与交接。
+
+### Task 8: M4
+- [ ] 复现 node catalog.cjs，针对 presentation.js bridge.js 增加失败用例。图鉴缺转介、留观。按路径列前置和替代动作，验证无药监护及专科例外。
+- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 M4，更新日志与交接。
+
+### Task 9: M5
+- [ ] 复现 node probes.cjs，针对 clinical.rs doctor.rs 增加失败用例。多余 5 项同为 144。按新增项计费，验证差额 15 和无重复扣费。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M5，更新日志与交接。
+
+### Task 10: M6
+- [ ] 复现 node more-ui.cjs，针对 browser.js bridge.js 增加失败用例。拒读关窗后空白。可重试且不写未知档。
+- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 M6，更新日志与交接。
+
+### Task 11: L1
+- [ ] 复现 node ui.cjs，针对 dialogs.js 增加失败用例。病房可再入院和锁床可腾。过滤无效操作，留合法出院。
+- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L1，更新日志与交接。
+
+### Task 12: L2
+- [ ] 复现 node ui.cjs，针对 game-ui.js 增加失败用例。右移后 Enter 仍精神科。确认焦点科室并检查鼠标。
+- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L2，更新日志与交接。
+
+### Task 13: L3
+- [ ] 复现 node ui.cjs / node probes.cjs，针对 dialogs.js screens.js 增加失败用例。留观多选零分与教程权重冲突。提交前说明和按科室模式生成教程。
+- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L3，更新日志与交接。
+
+### Task 14: L4
+- [ ] 复现 node ui.cjs，针对 i18n.js 增加失败用例。英语仍显示中文下一步。准确标注覆盖范围。
+- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L4，更新日志与交接。
+
+### Task 15: L5
+- [ ] 复现 node probes.cjs，针对 shift.rs 增加失败用例。1 分钟交班恢复。按满 5 分钟计，验证中断与读档。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 L5，更新日志与交接。
+
+### Task 16: B1
+- [ ] 复现 node pairs.cjs，针对 clinical.rs 增加失败用例。11 科 880 条无双稳。限定地狱普通双人有效模块条件，测试 55 分钟、既有 +25 与单人边界。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B1，更新日志与交接。
+
+### Task 17: B2
+- [ ] 复现 node probes.cjs / node balance.cjs / node active-aware.cjs，针对 shift.rs 增加失败用例。种子 23451 零处置全三星。区分晋级与星级，主动、被动和死亡对照。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B2，更新日志与交接。
+
+### Task 18: B3
+- [ ] 复现 node catalog.cjs，针对 options.rs database/*/cases.json 增加失败用例。转介首项 488/491 命中及 6 例重复。按患者稳定排列并验证唯一性。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B3，更新日志与交接。
+
+### Task 19: B4
+- [ ] 复现 node probes.cjs / node active-aware.cjs，针对 clinical.rs doctor.rs shift.rs 增加失败用例。重复诊断提状态，提前离岗查体五轮赚 100。约束重复正收益并检查正常留存、技能购买。
+- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B4，更新日志与交接。
+## 检查点
+
+未勾选为待办。Rust 文件均位于 engine/src/。中途若修改 Rust 而未记录重建，须 python3 engine/build.py 后再测页面。
