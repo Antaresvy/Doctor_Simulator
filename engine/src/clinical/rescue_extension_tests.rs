@@ -619,3 +619,29 @@ fn valid_device_first_is_eligible_but_partial_wrong_and_unearned_target_modules_
     assert!(!used(&unreviewed, 1));
     assert_bonus(&mut g, 1, "device", 25);
 }
+
+#[test]
+fn ordinary_hell_pair_has_one_reachable_full_rescue_route() {
+    let pair = ["ext_endocrinology_ad_bilateral", "ext_endocrinology_hypercal_malignant"];
+    for first in [0, 1] {
+        let mut g = game(&pair, "hell");
+        for i in [first, 1 - first] {
+            order(&mut g, i, "diagnosis").unwrap();
+            order(&mut g, i, "drug").unwrap();
+        }
+        assert_eq!(earned_minutes(&g.patients[first]), 10);
+        order(&mut g, first, "device").unwrap();
+        assert_eq!(g.stats.deaths, 0);
+        assert_eq!(g.patients[1 - first].countdown, 5);
+        order(&mut g, 1 - first, "device").unwrap();
+        assert!(g.patients.iter().all(|p| p.stabilized && p.settled_score == 45));
+    }
+    for (difficulty, size) in [("hell", 1), ("hard", 2), ("hell", 3)] {
+        let mut g = game(&[pair[0],pair[1],pair[0]][..size], difficulty);
+        for i in 0..size.min(2) {
+            order(&mut g, i, "diagnosis").unwrap();
+            order(&mut g, i, "drug").unwrap();
+            assert_eq!(earned_minutes(&g.patients[i]), 10);
+        }
+    }
+}

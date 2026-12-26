@@ -5,6 +5,7 @@ pub(super) const WARD_DRUG_REDIRECT: &str = "普通用药不适用于本阶段�
 pub(super) const UNPLANNED_OBSERVATION: &str = "unplanned_observation";
 const UNSUPPORTED_ORDER_POINTS: i32 = 25;
 const RESCUE_EXTENSION_MINUTES: i32 = 10;
+const OVERLAPPING_HELL_RESCUE_MINUTES: i32 = 20;
 const OVERLAPPING_REVIEW_RESCUE_MINUTES: i32 = 25;
 
 fn active_rescue_window(p: &Patient) -> bool {
@@ -68,11 +69,9 @@ fn clean_rescue_module(p: &Patient, kind: &str) -> bool {
 
 // A mandatory review is additional work only when there is no authored
 // alternate treatment route that can stop the critical clock.
-fn forced_reviewed_joint_route(p: &Patient) -> bool {
+fn forced_joint_route(p: &Patient) -> bool {
     let c = p.data();
-    regimens::requires_review(c)
-        && c["interview"].is_object()
-        && regimens::has_medication_route(c)
+    regimens::has_medication_route(c)
         && !ids(c, "correctDeviceIds").is_empty()
         && !c["wardPlan"].is_object()
         && !c["carePlan"].as_array().is_some_and(|rows| !rows.is_empty())
@@ -91,7 +90,7 @@ fn runnable_rescue_window(p: &Patient) -> bool {
 fn still_has_earned_first_module(p: &Patient) -> bool {
     p.critical_rescue_extension_used
         && p.critical_rescue_extension_minutes == RESCUE_EXTENSION_MINUTES
-        && forced_reviewed_joint_route(p)
+        && forced_joint_route(p)
         && ((p.drugs_confirmed && !p.devices_confirmed && p.devices.is_empty()
             && clean_rescue_module(p, "drug"))
             || (p.devices_confirmed && !p.drugs_confirmed && p.drugs.is_empty()
@@ -399,20 +398,32 @@ impl Game {
         }
     }
 
-    fn reviewed_overlap_extension(&self, i: usize) -> bool {
+    fn overlap_extension(&self, i: usize) -> Option<i32> {
         if !matches!(self.difficulty.as_str(), "hard" | "hell") {
-            return false;
+            return None;
         }
         let p = &self.patients[i];
-        if !runnable_rescue_window(p) || !forced_reviewed_joint_route(p) {
-            return false;
+        if !runnable_rescue_window(p) || !forced_joint_route(p) {
+            return None;
         }
         let mut peers = self.patients.iter().enumerate()
             .filter(|(j, peer)| *j != i && runnable_rescue_window(peer));
-        // Exactly two runnable criticals, including the subject. Never scale
-        // the single award by the number of competing patients.
-        peers.next().is_some_and(|(_, peer)| still_has_earned_first_module(peer))
-            && peers.next().is_none()
+        let (_, peer) = peers.next()?;
+        if peers.next().is_some() || !still_has_earned_first_module(peer) {
+            return None;
+        }
+        let pair = [p.data(), peer.data()];
+        if pair.iter().all(|c| regimens::requires_review(c) && c["interview"].is_object()) {
+            Some(OVERLAPPING_REVIEW_RESCUE_MINUTES)
+        } else if self.difficulty == "hell" && pair.iter().all(|c|
+            !regimens::requires_review(c) && c["department"] != "psychiatry")
+        {
+            // Earliest last submission is minute 55. A 40 + 20 window
+            // leaves one five-minute margin, with death still winning ties.
+            Some(OVERLAPPING_HELL_RESCUE_MINUTES)
+        } else {
+            None
+        }
     }
 
     pub(crate) fn clinical(
@@ -426,8 +437,9 @@ impl Game {
             _ => Err("请选择一项"),
         };
         let night = self.level % 2 == 0;
-        let reviewed_overlap = matches!(kind, "drug" | "device")
-            && self.reviewed_overlap_extension(i);
+        let overlap = if matches!(kind, "drug" | "device") {
+            self.overlap_extension(i)
+        } else { None };
         let p = &mut self.patients[i];
         let c = p.data();
         let cost = match kind {
@@ -771,11 +783,7 @@ impl Game {
                 let p = &mut self.patients[i];
                 if eligible && active_rescue_window(p) {
                     p.critical_rescue_extension_used = true;
-                    let minutes = if reviewed_overlap {
-                        OVERLAPPING_REVIEW_RESCUE_MINUTES
-                    } else {
-                        RESCUE_EXTENSION_MINUTES
-                    };
+                    let minutes = overlap.unwrap_or(RESCUE_EXTENSION_MINUTES);
                     p.critical_rescue_extension_minutes = minutes;
                     p.countdown = p.countdown.saturating_add(minutes);
                     self.emit("change", Some(i), format!(
