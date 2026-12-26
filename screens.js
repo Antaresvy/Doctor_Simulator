@@ -1445,6 +1445,7 @@ function renderScreen() {
     </div>
   </div>`;
         container.querySelectorAll('[data-stage]:enabled').forEach(btn => btn.addEventListener('click', () => {
+            gameState.choosingNext = false;
             gameState.shiftNumber = Number(btn.dataset.stage);
             renderScreen();
             container.querySelector(`[data-stage="${gameState.shiftNumber}"]`).focus();
@@ -1537,6 +1538,7 @@ function renderScreen() {
                 return transitionToScreen('briefing');
             }
             if (!endedEarly && snapshot.level === 8) return transitionToScreen('menu', 'back');
+            gameState.choosingNext = !endedEarly;
             gameState.shiftNumber = snapshot.level + (endedEarly ? 0 : 1);
             transitionToScreen('briefing');
         });

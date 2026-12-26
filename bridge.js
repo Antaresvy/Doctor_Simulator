@@ -174,7 +174,10 @@ function resetPanels() {
 function startShift({openTutorial = false} = {}) {
     // An older save may still have a department that is closed for new shifts.
     if (!isDutyDepartmentOpen(gameState.department)) gameState.department = DUTY_DEPARTMENT_LOCK;
-    if (gameState.choosingNext) {
+    const adjacent = snapshot.phase === 'handoff' && gameState.mode === snapshot.mode &&
+        gameState.difficulty === snapshot.difficulty && gameState.shiftNumber === snapshot.level + 1;
+    if (gameState.choosingNext && adjacent &&
+        (snapshot.mode === 'endless' || gameState.department === snapshot.department)) {
         return dispatch({kind:'next', department:gameState.department});
     }
     const start = () => dispatch({

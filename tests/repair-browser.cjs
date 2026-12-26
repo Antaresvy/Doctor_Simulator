@@ -34,6 +34,43 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
         await assert.rejects(act(stale,{kind:'physical',i:0}), /其他页面/);
         assert.deepEqual(await save(),newer);
         await stale.close();
+        const load = async game => {
+            await p.evaluate(([k,v]) => localStorage.setItem(k,JSON.stringify(v)),[key,game]);
+            await p.reload();
+            await p.click('#btnContinue');
+            await p.waitForSelector('#btnDoctor');
+        };
+        const click = async selector => {
+            await p.click(selector);
+            await p.evaluate(async () => { await sequence; });
+        };
+        const cases = (await act(p,{kind:'view'})).cases;
+        const idx = cases.findIndex(c => c.id === 'exp_psy_old_ledger');
+        const seed = {...base,next_arrival:0,now:1019,patients:[{
+            ...base.patients[0],case:idx,slot:'wd-01',admitted:true,correct:true,
+            diagnosis:cases[idx].correctDiagnosisId,stabilized:true,outcome:'improved',
+            treatment_tier:'referral',settled_score:45,name:'交接实验'
+        }]};
+        for (const route of ['campaign','manual','endless','switch']) {
+            await load({...seed,mode:route === 'endless' ? 'endless' : 'campaign'});
+            await click('#btnWait');
+            assert.equal((await save()).phase,'handoff');
+            await click('#btnNextAction');
+            if (route === 'manual') await click('[data-stage="1"]');
+            if (route === 'switch') {
+                await click('#btnBriefBack');
+                await click('[data-dept="cardiology"]');
+            }
+            if (route === 'switch' || route === 'endless') await click('#btnDeptNext');
+            await click('#btnStartShift');
+            await p.waitForSelector('#btnDoctor');
+            const next = await save();
+            assert.equal(next.level,route === 'manual' ? 1 : 2);
+            assert.equal(next.department,route === 'switch' ? 'cardiology' : 'psychiatry');
+            assert.equal(next.patients.filter(x => x.carried).length,
+                ['campaign','endless'].includes(route) ? 1 : 0,route);
+        }
+        console.log('Handoff, manual selection and department changes passed');
         console.log('Concurrent and stale saves protected');
     } finally {
         await browser.close();
