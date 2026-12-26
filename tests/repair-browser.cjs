@@ -62,6 +62,20 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
             await p.evaluate(async () => { await sequence; });
         };
         const cases = (await act(p,{kind:'view'})).cases;
+        const patient = base.patients[0];
+        const beds = Array.from({length:6},(_,i) => ({
+            ...patient,slot:'wd-0'+(i+1),ward_plan_due_at:i===0 ? 530 : 0,
+            surgery_until:i===1 ? 540 : 0
+        }));
+        await load({...base,patients:[patient,...beds]});
+        await click('[data-slot="op-01"]');
+        await click('#btnTransfer');
+        await p.getByRole('button',{name:'加急腾床'}).click();
+        assert.equal(await p.locator('[data-urgent-discharge-uid]').count(),4);
+        await load({...base,patients:[beds[2]]});
+        await click('[data-slot="wd-03"]');
+        await click('#btnTransfer');
+        assert.equal(await p.getByRole('button',{name:'申请转科'}).count(),1);
         await load({...base,settings:{...base.settings,hintsEnabled:false}});
         await click('[data-slot="op-01"]');
         for (const expected of [1,0]) {

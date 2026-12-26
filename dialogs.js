@@ -644,15 +644,20 @@ function openDeviceModal(patientId) {
         });
 }
 
+function canVacateWard(item) {
+    return item?.status === 'active' && item.slotKey?.startsWith('wd-') &&
+        !item.inSurgery && !item.ward_plan_due_at;
+}
+
 function showUrgentWardVacate(p) {
     const wardPatients = gameState.patients
-        .filter(item => item.status === 'active' && item.slotKey?.startsWith('wd-') && !item.inSurgery)
+        .filter(canVacateWard)
         .sort((a, b) => a.slotKey.localeCompare(b.slotKey));
     let html = `<div class="modal-header"><h2>加急腾床 · ${escapeHtml(p.name)}</h2>
         <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
         <div class="modal-body">${wardPatients.length
             ? '<p>请选择一名当前病房患者办理出院：</p>'
-            : '<p>当前病房患者均在手术中，暂无法加急腾床。</p>'}`;
+            : '<p>当前病房患者均在手术或留观处置中，暂无法加急腾床。</p>'}`;
     wardPatients.forEach(patient => {
         html += `<div class="short-list-option" data-urgent-discharge-uid="${escapeHtml(patient.uid)}" role="button" tabindex="0" style="cursor:pointer;">
             <span>${escapeHtml(patient.name)}</span>
@@ -668,8 +673,7 @@ function showUrgentWardVacate(p) {
             const chosen = gameState.patients.find(item =>
                 item.uid === row.dataset.urgentDischargeUid
             );
-            if (!chosen || chosen.status !== 'active' ||
-                !chosen.slotKey?.startsWith('wd-')) return;
+            if (!canVacateWard(chosen)) return;
             clinical(p, 'expedite', [chosen.uid]);
         };
         row.addEventListener('click', choosePatient);
@@ -718,16 +722,10 @@ function handleTransfer(patientId) {
         }
         return;
     }
-    if (!freeWard) {
-        // 已在病房的患者保持原有转科流程。
-        showModal('病房满员', '病房已满，可以申请转科或加急腾床。', [{
-            label: '申请转科',
-            action: () => clinical(p, 'transfer'),
-            cls: 'btn-secondary'
-        }, { label: '取消', action: () => closeModal(), cls: 'btn-secondary' }]);
-        return;
-    }
-    clinical(p, 'admit');
+    showModal('申请转科', '患者已在病房，可以申请转科。', [
+        { label:'申请转科', action:() => clinical(p, 'transfer') },
+        { label:'取消', action:closeModal, cls:'btn-secondary' }
+    ]);
 }
 
 function openDoctorModal() {
