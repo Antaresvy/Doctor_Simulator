@@ -177,3 +177,7 @@
 ### C-B3 · f0b26be
 
 稳定打乱转介和精神科仪器并替换六个同科同名干扰项。原固定顺序泄露，按既有患者种子分流洗牌，保留提示标记。实包非精神科首项正确 488/491 降至 186/491，精神科仪器完整正确前缀 18/18 降至 0/18，显示重名 0。数据 1082 和 66486 组合、Rust 240 项通过。B2 主动 128 班交班 127，三星 109，原 33079 仍失败，见 replay/logs/B2-active。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib referrals_and_devices_do 通过。
+
+### C-B4 · 3b2987e
+
+限制重复诊断和中途重开的查体收益。诊断五次压力原降至 0，现仅首次正确有正收益，重交仍耗时，误诊处罚不变。零正确治疗且未正常交班时跨重开记住已领查体次数，保留余额和技能，五轮 100 降至 20，正常交班后恢复。原按次奖励测试调整为首次奖励。技能价格不变，长期经济未校准。Rust 242 项、引擎已重建。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib early_retry_cannot_loop 通过。
