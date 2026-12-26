@@ -27,8 +27,8 @@
 - [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 H2，更新日志与交接。
 
 ### Task 3: H3
-- [ ] 复现 node probes.cjs，针对 clinical.rs shift.rs 增加失败用例。延时 1035 开留观被立即交班。登记续诊，到 1095 有结果，重载一致。
-- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 H3，更新日志与交接。
+- [x] 复现 node probes.cjs，针对 clinical.rs shift.rs 增加失败用例。延时 1035 开留观被立即交班。登记续诊，到 1095 有结果，重载一致。
+- [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 H3，更新日志与交接。
 
 ### Task 4: H4
 - [ ] 复现 node more-ui.cjs / node probes.cjs，针对 clinical.rs 增加失败用例。改错再改正后 1→3 次奖励。保留首次信用，复发可补救，不重复记奖。
@@ -104,3 +104,7 @@
 ### C-H2 · 9f53a4c
 
 保留正常下一关的留观接班。闯关原来走 start，实测 0 人。交班显式传递意图，仅相邻同难度同科室使用 next，手选关卡重置意图。真实闯关及无尽均保留 1 人，手选、闯关换科均 0。 验证 node tests/repair-browser.cjs 通过。
+
+### C-H3 · 7ccc1f4
+
+登记延时接诊中新开的留观。原本只在加载时补登记，1035 分钟提前交班。提交即注册并在清空前复核，直接和重载均 1095 分钟结算 1 次。Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib new_ward_order 通过。
