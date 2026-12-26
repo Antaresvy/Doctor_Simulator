@@ -10,7 +10,10 @@ const packed = script.match(/\bconst data\s*=\s*"([A-Za-z0-9+/=]+)"/);
 assert(packed, 'missing shipped WASM');
 let engine, response, save, seed = 6;
 const read = (p, n) => Buffer.from(engine.memory.buffer, p, n).toString('utf8');
-engine = new WebAssembly.Instance(new WebAssembly.Module(gunzipSync(Buffer.from(packed[1], 'base64'))), {browser:{
+const moduleBytes = new WebAssembly.Module(gunzipSync(Buffer.from(packed[1], 'base64')));
+function freshEngine(seedValue) {
+    seed = seedValue;
+    engine = new WebAssembly.Instance(moduleBytes, {browser:{
     random_bytes(p, n) {
         const bytes = new Uint8Array(engine.memory.buffer, p, n);
         for (let i = 0; i < n; i++) {
@@ -20,7 +23,9 @@ engine = new WebAssembly.Instance(new WebAssembly.Module(gunzipSync(Buffer.from(
     },
     reply(p, n) { response = JSON.parse(read(p, n)); },
     persist(p, n) { save = JSON.parse(read(p, n)); return true; },
-}}).exports;
+    }}).exports;
+}
+freshEngine(6);
 function input(data) {
     const buf = Buffer.from(JSON.stringify(data)), ptr = engine.input(buf.length);
     new Uint8Array(engine.memory.buffer, ptr, buf.length).set(buf);
@@ -135,3 +140,50 @@ s = act({kind:'view'});
 assert.equal(notices(s, i), 0);
 assert.deepEqual([s.now,s.stats.correct_treatments,s.stats.deaths], [expired.now,0,1]);
 console.log('Ordinary treatment kept 45 points; exact expiry rejected rescue without revival.');
+
+// Naturally generated concurrent cases with a mandatory review and no faster
+// indicated treatment route. Replaying the same untouched save in the two
+// orientations checks the patient order rather than relying on slot identity.
+for (const [difficulty, seedForStart, expectedMax] of [['hard',20261226,1000],['hell',1766607419,1000]]) {
+    freshEngine(seedForStart);
+    const forced = c => c.requiresMedicationReview && c.interview &&
+        c.correctDrugIds?.length && c.correctDeviceIds?.length &&
+        !c.wardPlan && !c.carePlan?.length && !c.surgeryPlan?.correctId &&
+        c.diagnosisOptions.find(d => d.id === c.correctDiagnosisId)?.primaryDept === c.department;
+    let pair, nativeOpening;
+    for (let attempt=1; attempt<=expectedMax; attempt++) {
+        const opening = act({kind:'start',mode:'endless',department:'cardiology',difficulty,level:1});
+        pair = opening.patients.flatMap((p,i)=>p.critical&&p.status==='active'&&forced(cases[p.case])?[i]:[]);
+        if(pair.length===2 && opening.patients.every((p,i)=>pair.includes(i)||!p.critical&&!cases[p.case].canBecomeCritical)){
+            nativeOpening = save;
+            break;
+        }
+    }
+    assert(nativeOpening, 'native mandatory-review pair not found: '+difficulty);
+    for (const orderOfPatients of [pair,[...pair].reverse()]) {
+        freshEngine(20261226); // Same independent replay RNG for both orientations.
+        let current = restore(nativeOpening);
+        assert.deepEqual(orderOfPatients.map(i=>current.patients[i].countdown), [55,55]);
+        for (const [rank,i] of orderOfPatients.entries()) {
+            current = order(current,i,'diagnosis');
+            current = act({kind:'interview',i,choices:[]});
+            const prior = current;
+            current = order(current,i,'drug');
+            const bonus = rank ? 25 : 10;
+            assert.equal(current.patients[i].countdown, prior.patients[i].countdown+bonus-(current.now-prior.now));
+            assert.equal(current.patients[i].critical_rescue_extension_minutes,bonus);
+            assert.equal(current.stats.correct_treatments,0);
+            current = restore(save);
+            assert.equal(current.patients[i].critical_rescue_extension_minutes,bonus);
+        }
+        for (const i of orderOfPatients) {
+            assert.equal(current.patients[i].countdown,5);
+            current = order(current,i,'device');
+            assert(current.patients[i].stabilized);
+            assert.equal(current.patients[i].settled_score,45);
+        }
+        assert.deepEqual([current.now-nativeOpening.now,current.stats.correct_treatments,current.stats.deaths],[90,2,0]);
+        assert.deepEqual(orderOfPatients.map(i=>current.notice_log.filter(n=>n.patient===i&&n.text.includes('抢救时间 +')).length),[1,1]);
+    }
+    console.log(difficulty+': untouched native overlap, both orientations, 5 min at both final orders; 2×45, zero deaths.');
+}

@@ -170,6 +170,58 @@ async function run(browser, width, height) {
         assert.equal((await state()).critical_rescue_extension_used, false);
         assert.equal(await marker.count(), 0);
         assert.match(await correction.innerText(), /风险/);
+        // In a separate controlled two-patient opening, the first actual module
+        // earns +10 and the second +25. Use real chart actions and a save/reload,
+        // not a synthetic extension field or source-string assertion.
+        const pair = await page.evaluate(({key,template}) => {
+            const ids = ['card_hf_shock_02','card_native_valve_endocarditis_01'];
+            const idxs = ids.map(id => snapshot.cases.findIndex(c => c.id === id));
+            const cases = idxs.map(i => snapshot.cases[i]);
+            const base = template.patients.find(p => p.status === 'active');
+            const patients = idxs.map((idx,i) => ({...base,case:idx,name:['甲','乙'][i],
+                variant:0,slot:'wd-0'+(i+1),status:'active',critical:true,countdown:55,
+                critical_rescue_extension_used:false,critical_rescue_extension_minutes:0,
+                stabilized:false,unstable:false,spawn:1020,visit:1020,progression:0,
+                deterioration:25,complexity:cases[i].initialComplexity,severity:4,
+                admitted:true,needs_admission:true,outcome:'',diagnosis:'',correct:null,
+                interviewed:false,drugs:[],devices:[],drugs_confirmed:false,devices_confirmed:false}));
+            localStorage.setItem(key,JSON.stringify({...template,department:'cardiology',mode:'endless',
+                level:2,now:1020,end:1920,next_arrival:0,tutorial:false,critical_enabled:true,
+                notices:[],notice_log:[],next_notice_id:0,settings:{...template.settings,hintsEnabled:false},patients}));
+            return cases;
+        },{key,template});
+        const openPairPatient = async i => {
+            await page.reload(); await click('#btnContinue'); await page.waitForSelector('#btnDoctor');
+            await click('[data-slot="wd-0'+(i+1)+'"]');
+            if(touch) await page.waitForSelector('#leftNarrative.drawer-open');
+        };
+        for (const [i,c] of pair.entries()) {
+            await openPairPatient(i);
+            await click('#btnDiag'); await click(`[data-diag-id="${c.correctDiagnosisId}"]`); await click('#diagConfirm'); await settle();
+            await click('#btnInterview'); await settle();
+            await order('drug',c.correctDrugIds);
+            // Actual visible wording must distinguish the two earned amounts.
+            const amount = i===0 ? 10 : 25;
+            const getMarker = () => chart.getByText(`本次已争取 ${amount} 分钟 · 仍需完成处置`,{exact:true});
+            assert.equal(await getMarker().count(),1);
+            let p = await page.evaluate(i=>snapshot.patients[i],i);
+            assert.equal(p.critical_rescue_extension_minutes,amount);
+            await openPairPatient(i);
+            assert.equal(await getMarker().count(),1);
+            await getMarker().scrollIntoViewIfNeeded();
+            assert(await getMarker().isVisible());
+            assert.equal(await chart.getByText(`本次已争取 ${i===0?25:10} 分钟 · 仍需完成处置`,{exact:true}).count(),0);
+            p = await page.evaluate(i=>snapshot.patients[i],i);
+            assert.equal(p.critical_rescue_extension_minutes,amount);
+            assert.equal(await chart.locator('.hint-badge').count(),0);
+        }
+        for (const [i,c] of pair.entries()) {
+            await openPairPatient(i);
+            await order('device',c.correctDeviceIds);
+            assert.equal(await chart.getByText(/本次已争取/).count(),0);
+            assert.equal(await page.evaluate(i=>snapshot.patients[i].settled_score,i),45);
+        }
+        assert.deepEqual(await page.evaluate(()=>[snapshot.stats.correct_treatments,snapshot.stats.deaths]),[2,0]);
         assert.deepEqual(errors, []);
         console.log(`${width}x${height}: real diagnosis/drug/device, countdown, persistence, correction, surgery pause, expiry, risk and completion OK.`);
     } finally { await context.close(); }

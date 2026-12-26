@@ -434,3 +434,188 @@ fn smart_wait_honors_extended_warning_and_exact_death_once() {
     );
     assert_eq!(notices(&g, 0), 1);
 }
+
+const REVIEWED_A: &str = "card_hf_shock_02";
+const REVIEWED_B: &str = "card_native_valve_endocarditis_01";
+
+fn earned_minutes(p: &Patient) -> i32 {
+    p.critical_rescue_extension_minutes
+}
+
+fn reviewed_first_module(g: &mut Game, i: usize, kind: &str) {
+    order(g, i, "diagnosis").unwrap();
+    if kind == "drug" {
+        order(g, i, "interview").unwrap();
+    }
+    order(g, i, kind).unwrap();
+}
+
+fn assert_bonus(g: &mut Game, i: usize, kind: &str, amount: i32) {
+    let (before, now, coins, correct) = (
+        g.patients[i].countdown, g.now, g.coins, g.stats.correct_treatments,
+    );
+    order(g, i, kind).unwrap();
+    assert_eq!(g.patients[i].countdown, before + amount - (g.now - now));
+    assert_eq!(earned_minutes(&g.patients[i]), amount);
+    assert_eq!((g.coins, g.stats.correct_treatments), (coins, correct));
+    assert!(!g.patients[i].stabilized && g.patients[i].settled_score == 0);
+    assert!(g.notice_log.iter().any(|n| n.patient == Some(i)
+        && n.text == format!("病情暂时稳定，抢救时间 +{amount} 分钟（仍需完成治疗）")));
+}
+
+#[test]
+fn overlapping_reviewed_joint_second_order_buys_five_minutes_at_each_settlement() {
+    for (difficulty, pair) in [
+        ("hard", [REVIEWED_A, REVIEWED_B]),
+        ("hell", ["card_myocarditis_fulminant_01", "card_pah_rvshock_02"]),
+    ] {
+        for first in [0, 1] {
+            let second = 1 - first;
+            let mut g = game(&pair, difficulty);
+            let start = g.now;
+            assert!(g.patients.iter().all(|p| p.countdown == 55 && !p.critical_rescue_extension_used));
+            // Genuine four-action workflow per patient; no editing of clock/windows.
+            for (i, bonus) in [(first, 10), (second, 25)] {
+                order(&mut g, i, "diagnosis").unwrap();
+                order(&mut g, i, "interview").unwrap();
+                assert_bonus(&mut g, i, "drug", bonus);
+                g = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+            }
+            assert_eq!((earned_minutes(&g.patients[first]), earned_minutes(&g.patients[second])), (10, 25));
+            for (i, elapsed) in [(first, 60), (second, 75)] {
+                assert_eq!((g.now - start, g.patients[i].countdown), (elapsed, 5));
+                order(&mut g, i, "device").unwrap();
+                assert!(g.patients[i].stabilized);
+                assert_eq!(g.patients[i].settled_score, 45);
+            }
+            assert_eq!((g.now - start, g.stats.deaths, g.stats.correct_treatments), (90, 0, 2));
+        }
+    }
+}
+
+#[test]
+fn overlap_is_constrained_to_two_live_forced_reviewed_joint_patients() {
+    for (difficulty, peer, target, third, want) in [
+        ("hard", REVIEWED_A, REVIEWED_B, None, 25),
+        ("hell", REVIEWED_A, REVIEWED_B, None, 25),
+        ("easy", REVIEWED_A, REVIEWED_B, None, 10),
+        ("normal", REVIEWED_A, REVIEWED_B, None, 10),
+        ("hard", "card_stemi_shock_01", REVIEWED_B, None, 10),
+        ("hard", REVIEWED_A, "card_stemi_shock_01", None, 10),
+        ("hard", "card_dissection_a_01", REVIEWED_B, None, 10),
+        ("hard", REVIEWED_A, "card_dissection_a_01", None, 10),
+        ("hard", REVIEWED_A, REVIEWED_B, Some("card_htn_enceph_01"), 10),
+        ("hard", REVIEWED_A, REVIEWED_B, Some("card_vt_unstable_01"), 10),
+        ("hell", REVIEWED_A, REVIEWED_B, Some("card_htn_enceph_01"), 10),
+        // An ordinary Hell crisis expired before the second grant; no longer runnable.
+        ("hell", REVIEWED_A, REVIEWED_B, Some("card_vt_unstable_01"), 25),
+        ("hard", REVIEWED_A, REVIEWED_B, Some("card_myocarditis_01"), 25),
+    ] {
+        let mut cases = vec![peer, target];
+        cases.extend(third);
+        let mut g = game(&cases, difficulty);
+        assert!(g.patients[..2].iter().all(|p| p.status == "active"));
+        reviewed_first_module(&mut g, 0, "drug");
+        order(&mut g, 1, "diagnosis").unwrap();
+        order(&mut g, 1, "interview").unwrap();
+        assert_bonus(&mut g, 1, "drug", want);
+    }
+
+    let mut g = game(&[REVIEWED_A], "hard");
+    order(&mut g, 0, "diagnosis").unwrap();
+    order(&mut g, 0, "interview").unwrap();
+    assert_bonus(&mut g, 0, "drug", 10);
+}
+
+#[test]
+fn stale_unearned_off_bed_and_dirty_peer_never_amplify_reward() {
+    let mut g = game(&["card_torsades_acquired_01", REVIEWED_B], "hard");
+    reviewed_first_module(&mut g, 0, "drug");
+    order(&mut g, 1, "diagnosis").unwrap();
+    order(&mut g, 1, "interview").unwrap();
+    let c = g.patients[0].data();
+    for scenario in ["unused", "no_amount", "wrong_diagnosis", "unreviewed", "missing_order", "unconfirmed",
+        "partial", "wrong_drug", "noncritical", "stabilized", "waiting", "examining",
+        "referring", "surgery", "ward_in_progress"] {
+        let mut copy = g.clone();
+        let p = &mut copy.patients[0];
+        match scenario {
+            "unused" => p.critical_rescue_extension_used = false,
+            "no_amount" => p.critical_rescue_extension_minutes = 0,
+            "wrong_diagnosis" => p.correct = Some(false),
+            "unreviewed" => p.interviewed = false,
+            "missing_order" => {p.drugs.clear(); p.drugs_confirmed = false;},
+            "unconfirmed" => p.drugs_confirmed = false,
+            "partial" => p.drugs.truncate(1),
+            "wrong_drug" => p.drugs = vec![c["decoyDrugIds"][0].as_str().unwrap().to_owned()],
+            "noncritical" => p.critical = false,
+            "stabilized" => { p.stabilized = true; p.countdown = 0; },
+            "waiting" | "examining" | "referring" => {p.status = scenario.into(); p.slot.clear();},
+            "surgery" => p.surgery_until = copy.now + 100,
+            "ward_in_progress" => p.ward_plan_due_at = copy.now + 100,
+            _ => unreachable!(),
+        }
+        assert_bonus(&mut copy, 1, "drug", 10);
+    }
+}
+
+#[test]
+fn second_grant_is_once_only_and_expires_at_exact_extended_deadline() {
+    let mut g = game(&[REVIEWED_A, REVIEWED_B], "hell");
+    for i in [0, 1] {
+        reviewed_first_module(&mut g, i, "drug");
+    }
+    assert_eq!(earned_minutes(&g.patients[1]), 25);
+    let mut repeated = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+    let before = repeated.patients[1].countdown;
+    order(&mut repeated, 1, "drug").unwrap();
+    assert_eq!(repeated.patients[1].countdown, before - 10);
+    assert_eq!(earned_minutes(&repeated.patients[1]), 25);
+    assert_eq!(repeated.notice_log.iter().filter(|n| n.patient == Some(1) && n.text.contains("抢救时间 +")).count(), 1);
+    assert_eq!(repeated.stats.deaths, 1); // A's original +10 deadline is not moved.
+
+    let start = g.now - 60;
+    order(&mut g, 0, "device").unwrap();
+    assert_eq!(g.patients[1].countdown, 5);
+    // Once its first peer has recovered, a new peer must not inherit a second amplified grant.
+    let mut third = g.clone();
+    third.spawn(index("card_torsades_acquired_01"));
+    // Keep the valid +25 peer accessible for the controlled new-arrival branch.
+    third.patients[1].countdown = 100;
+    let p = third.patients.len() - 1;
+    order(&mut third, p, "diagnosis").unwrap();
+    order(&mut third, p, "interview").unwrap();
+    assert_bonus(&mut third, p, "drug", 10);
+
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!((g.now - start, g.patients[1].status.as_str(), g.stats.deaths), (80, "deceased", 1));
+    assert!(order(&mut g, 1, "device").is_err());
+}
+
+#[test]
+fn valid_device_first_is_eligible_but_partial_wrong_and_unearned_target_modules_are_not() {
+    let mut g = game(&["card_torsades_acquired_01", REVIEWED_B], "hard");
+    reviewed_first_module(&mut g, 0, "device"); // No interview needed yet for equipment.
+    order(&mut g, 1, "diagnosis").unwrap();
+    let c = g.patients[1].data();
+    for choices in [
+        json!([c["correctDeviceIds"][0]]),
+        json!([g.options(&g.patients[1])["device"].as_array().unwrap().iter()
+            .find(|o| !ids(c, "correctDeviceIds").iter().any(|d| *d == o["id"]))
+            .unwrap()["id"]]),
+    ] {
+        let mut dirty = g.clone();
+        submit(&mut dirty, 1, "device", choices).unwrap();
+        assert!(!used(&dirty, 1));
+        assert_eq!(earned_minutes(&dirty.patients[1]), 0);
+    }
+    let mut expired = g.clone();
+    expired.patients[1].countdown = 0;
+    order(&mut expired, 1, "device").unwrap();
+    assert_eq!(expired.patients[1].status, "deceased");
+    assert!(!used(&expired, 1));
+    let mut unreviewed = g.clone();
+    assert!(order(&mut unreviewed, 1, "drug").is_err());
+    assert!(!used(&unreviewed, 1));
+    assert_bonus(&mut g, 1, "device", 25);
+}

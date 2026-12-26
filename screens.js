@@ -1863,7 +1863,7 @@ function renderGameHUD() {
                 : `<div style="font-size:12px;color:var(--danger);font-weight:700;">危重 · 剩余约 ${Math.max(0, Math.ceil(p.deathCountdown || 0))} 分钟</div>`)
             : '';
         const rescueExtensionHtml = criticalCountdownHtml && p.status === 'active' && p.deathCountdown > 0 && p.critical_rescue_extension_used
-            ? '<small style="display:block;color:var(--muted);">本次已争取 10 分钟 · 仍需完成处置</small>'
+            ? `<small style="display:block;color:var(--muted);">本次已争取 ${Number(p.critical_rescue_extension_minutes) || 10} 分钟 · 仍需完成处置</small>`
             : '';
         const exitActionBtn = isOutpatientOrER
             ? `<button class="btn-exit-full btn-finish-diag${pendingClassFor('btnFinishDiagnosis')}" id="btnFinishDiagnosis" ${lockAttr}>${pointerTagFor('btnFinishDiagnosis')}${t('hud.finishDiag')}</button>`

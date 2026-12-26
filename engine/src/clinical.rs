@@ -5,15 +5,19 @@ pub(super) const WARD_DRUG_REDIRECT: &str = "普通用药不适用于本阶段�
 pub(super) const UNPLANNED_OBSERVATION: &str = "unplanned_observation";
 const UNSUPPORTED_ORDER_POINTS: i32 = 25;
 const RESCUE_EXTENSION_MINUTES: i32 = 10;
+const OVERLAPPING_REVIEW_RESCUE_MINUTES: i32 = 25;
 
 fn active_rescue_window(p: &Patient) -> bool {
     p.status == "active" && !p.slot.is_empty() && p.critical && !p.stabilized && p.countdown > 0
 }
 
 fn qualifies_rescue_extension(p: &Patient, kind: &str) -> bool {
+    !p.critical_rescue_extension_used && clean_rescue_module(p, kind)
+}
+
+fn clean_rescue_module(p: &Patient, kind: &str) -> bool {
     let c = p.data();
     if !active_rescue_window(p)
-        || p.critical_rescue_extension_used
         || p.correct != Some(true)
         || c["correctDiagnosisId"] != p.diagnosis
         || c["wardPlan"].is_object()
@@ -60,6 +64,38 @@ fn qualifies_rescue_extension(p: &Patient, kind: &str) -> bool {
                 _ => p.drugs.is_empty(),
             }
     })
+}
+
+// A mandatory review is additional work only when there is no authored
+// alternate treatment route that can stop the critical clock.
+fn forced_reviewed_joint_route(p: &Patient) -> bool {
+    let c = p.data();
+    regimens::requires_review(c)
+        && c["interview"].is_object()
+        && regimens::has_medication_route(c)
+        && !ids(c, "correctDeviceIds").is_empty()
+        && !c["wardPlan"].is_object()
+        && !c["carePlan"].as_array().is_some_and(|rows| !rows.is_empty())
+        && surgery_plan(c)["correctId"].is_null()
+        && p.correct == Some(true)
+        && c["correctDiagnosisId"] == p.diagnosis
+        && diagnosis(p).is_some_and(|d| d["primaryDept"] == c["department"])
+}
+
+fn runnable_rescue_window(p: &Patient) -> bool {
+    active_rescue_window(p) && p.surgery_until == 0 && p.ward_plan_due_at == 0
+}
+
+// The peer's first module must still be on the chart, not a historical
+// settled order or a partial/wrong replacement of an earlier correct order.
+fn still_has_earned_first_module(p: &Patient) -> bool {
+    p.critical_rescue_extension_used
+        && p.critical_rescue_extension_minutes == RESCUE_EXTENSION_MINUTES
+        && forced_reviewed_joint_route(p)
+        && ((p.drugs_confirmed && !p.devices_confirmed && p.devices.is_empty()
+            && clean_rescue_module(p, "drug"))
+            || (p.devices_confirmed && !p.drugs_confirmed && p.drugs.is_empty()
+                && clean_rescue_module(p, "device")))
 }
 
 fn diagnosis(p: &Patient) -> Option<&'static V> {
@@ -347,6 +383,22 @@ impl Game {
         }
     }
 
+    fn reviewed_overlap_extension(&self, i: usize) -> bool {
+        if !matches!(self.difficulty.as_str(), "hard" | "hell") {
+            return false;
+        }
+        let p = &self.patients[i];
+        if !runnable_rescue_window(p) || !forced_reviewed_joint_route(p) {
+            return false;
+        }
+        let mut peers = self.patients.iter().enumerate()
+            .filter(|(j, peer)| *j != i && runnable_rescue_window(peer));
+        // Exactly two runnable criticals, including the subject. Never scale
+        // the single award by the number of competing patients.
+        peers.next().is_some_and(|(_, peer)| still_has_earned_first_module(peer))
+            && peers.next().is_none()
+    }
+
     pub(crate) fn clinical(
         &mut self,
         i: usize,
@@ -358,6 +410,8 @@ impl Game {
             _ => Err("请选择一项"),
         };
         let night = self.level % 2 == 0;
+        let reviewed_overlap = matches!(kind, "drug" | "device")
+            && self.reviewed_overlap_extension(i);
         let p = &mut self.patients[i];
         let c = p.data();
         let cost = match kind {
@@ -697,9 +751,15 @@ impl Game {
                 let p = &mut self.patients[i];
                 if eligible && active_rescue_window(p) {
                     p.critical_rescue_extension_used = true;
-                    p.countdown = p.countdown.saturating_add(RESCUE_EXTENSION_MINUTES);
+                    let minutes = if reviewed_overlap {
+                        OVERLAPPING_REVIEW_RESCUE_MINUTES
+                    } else {
+                        RESCUE_EXTENSION_MINUTES
+                    };
+                    p.critical_rescue_extension_minutes = minutes;
+                    p.countdown = p.countdown.saturating_add(minutes);
                     self.emit("change", Some(i), format!(
-                        "病情暂时稳定，抢救时间 +{RESCUE_EXTENSION_MINUTES} 分钟（仍需完成治疗）"
+                        "病情暂时稳定，抢救时间 +{minutes} 分钟（仍需完成治疗）"
                     ));
                 }
                 if kind == "drug" {
@@ -1312,6 +1372,7 @@ impl Game {
                 // a new period. A wrong surgery must never lengthen a live countdown.
                 let cd = if p.stabilized && p.countdown == 0 {
                     p.critical_rescue_extension_used = false;
+                    p.critical_rescue_extension_minutes = 0;
                     windows.for_case(p.data())
                 } else {
                     p.countdown

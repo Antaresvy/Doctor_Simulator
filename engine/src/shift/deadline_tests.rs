@@ -110,6 +110,7 @@ fn authentic_mid_visit_conversion_opens_window_only_after_threshold() {
     let mut g = spawn(case_index("card_ppcm_02"), "hell");
     assert!(!g.patients[0].critical);
     g.patients[0].critical_rescue_extension_used = true; // previously spent, not a new episode yet
+    g.patients[0].critical_rescue_extension_minutes = 25;
     let now = g.now;
     // Native progression is 28; Hell consumes two units per actual minute.
     g.advance_patients_to(now + 13, None);
@@ -119,6 +120,7 @@ fn authentic_mid_visit_conversion_opens_window_only_after_threshold() {
     assert!(g.patients[0].critical);
     assert_eq!(g.patients[0].countdown, 55);
     assert!(!g.patients[0].critical_rescue_extension_used);
+    assert_eq!(g.patients[0].critical_rescue_extension_minutes, 0);
     g.advance_patients_to(now + 20, None);
     assert_eq!(g.patients[0].countdown, 49);
 }
@@ -150,6 +152,7 @@ fn urgent_return_and_scheduled_followup_start_fresh_windows() {
         );
         assert_eq!(returned.physical, urgent);
         assert!(!returned.critical_rescue_extension_used);
+        assert_eq!(returned.critical_rescue_extension_minutes, 0);
         if urgent {
             // Same patient record, but the fresh monitored crisis may earn its own extension.
             command(&mut g, "device").unwrap();
@@ -157,6 +160,7 @@ fn urgent_return_and_scheduled_followup_start_fresh_windows() {
             assert!(g.patients[0].critical_rescue_extension_used);
         } else {
             assert!(g.patients[0].critical_rescue_extension_used); // the old visit is untouched
+            assert_eq!(g.patients[0].critical_rescue_extension_minutes, 10);
         }
     }
 }
@@ -334,6 +338,7 @@ fn only_fresh_critical_episode_resets_extension_after_wrong_surgery() {
             (remaining, used),
             "stable={stable} prior={prior}"
         );
+        assert_eq!(p.critical_rescue_extension_minutes, if used {10} else {0});
     }
 }
 
