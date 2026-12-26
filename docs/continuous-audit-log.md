@@ -129,3 +129,7 @@
 ### C-M2 · 86819d0
 
 抢救加班封顶时立即计入未稳处罚。原来评级刷新早于罚记，93 和 1093 未扣分。登记后同步重算，续诊与立即交班均 83 和 1083，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib normal_overtime_caps 通过。
+
+### C-M3 · 93ee6ad
+
+同步临床提示选项与折扣。原设置仅回传偏好，实测即时高亮 0。首次修正后页面仍 0，发现患者视图持有旧选项。引擎切换提示时回传选项和分数，刷新患者视图，关闭保留已用。Rust 235 项与实际 WASM 开启 1 关闭 0 通过，统一重建到 M3。 验证 node tests/repair-browser.cjs 通过。
