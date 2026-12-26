@@ -363,8 +363,8 @@
         "primaryDept": "ent"
       },
       {
-        "id": "lower_gib",
-        "label": "下消化道出血",
+        "id": "gerd",
+        "label": "胃食管反流病",
         "correct": false,
         "primaryDept": "gastroenterology"
       }

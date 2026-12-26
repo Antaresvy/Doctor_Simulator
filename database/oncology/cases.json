@@ -666,8 +666,8 @@
         "primaryDept": "cardiology"
       },
       {
-        "id": "aki2",
-        "label": "其他原因急性肾损伤",
+        "id": "stone",
+        "label": "尿路结石",
         "correct": false,
         "primaryDept": "nephrology"
       }

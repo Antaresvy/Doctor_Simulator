@@ -3406,3 +3406,28 @@ fn stars_require_treatment_coverage_and_a_safe_handoff() {
         assert_eq!((g.stars, g.progress[0], g.unlocked), (stars, stars, 2));
     }
 }
+
+#[test]
+fn referrals_and_devices_do_not_reveal_the_answer_by_position() {
+    let mut g = care_game(0);
+    g.difficulty = "hell".into();
+    let mut referrals = 0;
+    let mut prefix = 0;
+    for (i,c) in all_cases().iter().enumerate() {
+        let care = c["carePlan"].as_array().filter(|v| v.len() > 1);
+        let device = c["department"] == "psychiatry" && !ids(c,"correctDeviceIds").is_empty();
+        if care.is_none() && !device { continue; }
+        g.patients[0].case = i;
+        g.department = c["department"].as_str().unwrap().into();
+        let opts = g.options(&g.patients[0]);
+        if let Some(rows) = care {
+            if rows.iter().any(|r| r["correct"] == true && r["id"] == opts["care"][0]["id"]) {
+                referrals += 1;
+            }
+        }
+        if device && c["correctDeviceIds"][0] == opts["device"][0]["id"] { prefix += 1; }
+        let again = g.options(&g.patients[0]);
+        for key in ["care","device"] { assert_eq!(opts[key], again[key]); }
+    }
+    assert!(referrals < 350 && prefix < 14, "{referrals} {prefix}");
+}

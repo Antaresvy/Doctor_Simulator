@@ -84,8 +84,8 @@
         "primaryDept": "cardiology"
       },
       {
-        "id": "gbm2",
-        "label": "抗 GBM 病",
+        "id": "iga",
+        "label": "IgA肾病",
         "correct": false,
         "primaryDept": "nephrology"
       }

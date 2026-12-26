@@ -114,3 +114,7 @@ for (const c of cases) {
     if (c.id === 'card_flutter_cti_01') assert.match(text,/监护.*→.*转介/);
     if (c.id === 'ext_psychiatry_e0985421') assert.match(text,/或.*转介/);
 }
+for (const c of cases) {
+    const labels = c.diagnosisOptions.map(o => o.primaryDept+'|'+context.diagnosisDisplayText(o.label));
+    assert.equal(new Set(labels).size, labels.length, c.id);
+}
