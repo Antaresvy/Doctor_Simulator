@@ -62,6 +62,12 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
             await p.evaluate(async () => { await sequence; });
         };
         const cases = (await act(p,{kind:'view'})).cases;
+        await p.evaluate(([k,v]) => localStorage.setItem(k,JSON.stringify(v)),
+            [key,{...base,settings:{...base.settings,language:'en'}}]);
+        await p.reload();
+        await click('#btnCampaign');
+        assert.equal(await p.locator('#btnDiffNext').innerText(),'Next');
+        assert.match(await p.evaluate(() => t('settings.languageNote')), /partial/i);
         const scoring = await p.evaluate(() => {
             gameState.department = 'cardiology';
             gameState.mode = 'endless';

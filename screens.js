@@ -1364,8 +1364,8 @@ function renderScreen() {
       <button class="difficulty-btn ${gameState.difficulty==='hell'?'selected':''}" data-diff="hell">${pixel('moon')}地狱<span class="diff-desc">危重人数不限 · 时间×1.25</span></button>
     </div>
     <div class="screen-footer-actions">
-      <button class="btn-primary" id="btnDiffNext">下一步</button>
-      <button class="btn-secondary" id="btnDiffBack">返回</button>
+      <button class="btn-primary" id="btnDiffNext">${t('wizard.next')}</button>
+      <button class="btn-secondary" id="btnDiffBack">${t('wizard.back')}</button>
     </div>
   </div>`;
         document.querySelectorAll('[data-diff]').forEach(btn => {
@@ -1396,8 +1396,8 @@ function renderScreen() {
     <h2 class="screen-sticky-title">${gameState.choosingNext ? '下一班 · ' : ''}选择科室</h2>
     <div class="dept-grid">${deptHtml}</div>
     <div class="screen-footer-actions">
-      <button class="btn-primary" id="btnDeptNext">下一步</button>
-      <button class="btn-secondary" id="btnDeptBack">返回</button>
+      <button class="btn-primary" id="btnDeptNext">${t('wizard.next')}</button>
+      <button class="btn-secondary" id="btnDeptBack">${t('wizard.back')}</button>
     </div>
   </div>`;
         container.querySelectorAll('[data-dept]:enabled').forEach(btn => {
@@ -1440,8 +1440,8 @@ function renderScreen() {
       <span>${shiftLabel}</span><span>${getDeptName(gameState.department)} · ${getDifficultyName(gameState.difficulty)}${isEndless && snapshot.endless_best > 0 ? ` · 最高第 ${snapshot.endless_best} 班` : ''}</span></div>
     </div>
     <div class="screen-footer-actions">
-      <button class="btn-primary" id="btnStartShift">开始值班</button>
-      <button class="btn-secondary" id="btnBriefBack">返回</button>
+      <button class="btn-primary" id="btnStartShift">${t('wizard.start')}</button>
+      <button class="btn-secondary" id="btnBriefBack">${t('wizard.back')}</button>
     </div>
   </div>`;
         container.querySelectorAll('[data-stage]:enabled').forEach(btn => btn.addEventListener('click', () => {
