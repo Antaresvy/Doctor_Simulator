@@ -100,3 +100,17 @@ test('interrupted monitoring never directs patients straight to referral or clai
     assert.match(format(p), /重新.*监护/);
     assert.equal(context.medicationNavigation(p).actionId, 'btnDevice');
 });
+
+// Check the actual chart formatter against every authored referral and ward route.
+context.DRUGS = [];
+for (const c of cases) {
+    const text = context.getCorrectTreatmentText(c);
+    for (const item of c.carePlan || []) {
+        if (item.correct) assert(text.includes(item.label), c.id);
+    }
+    if (c.wardPlan) {
+        for (const step of ['监护','入院','检查','留观处置']) assert(text.includes(step), c.id);
+    }
+    if (c.id === 'card_flutter_cti_01') assert.match(text,/监护.*→.*转介/);
+    if (c.id === 'ext_psychiatry_e0985421') assert.match(text,/或.*转介/);
+}

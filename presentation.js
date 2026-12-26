@@ -116,16 +116,25 @@ function applyMotionPreference() {
 }
 
 function getCorrectTreatmentText(caseData) {
-    const names = [];
-    (caseData.correctDrugIds || []).forEach(id => {
-        const drug = DRUGS.find(item => item.id === id);
-        if (drug && !names.includes(drug.displayName)) names.push(drug.displayName);
-    });
-    (caseData.correctDeviceIds || []).forEach(id => {
-        const device = DEVICES.find(item => item.id === id);
-        if (device && !names.includes(device.displayName)) names.push(device.displayName);
-    });
-    return names.length ? names.join('；') : '暂不开药';
+    const names = (ids, catalog) => [...new Set((ids || []).map(id =>
+        catalog.find(item => item.id === id)?.displayName).filter(Boolean))].join('、');
+    const drugs = names(caseData.correctDrugIds, DRUGS);
+    const devices = names(caseData.correctDeviceIds, DEVICES);
+    if (caseData.wardPlan) {
+        const checks = caseData.wardPlan.requiredExamIds?.length ? '并完成指定检查' : '';
+        return `确认诊断 → 首诊监护（${devices}）→ 收治入院${checks} → 留观处置（选一种用药并完成配套处置）→ 等待结算`;
+    }
+    const referral = (caseData.carePlan || []).filter(row => row.correct).map(row => row.label).join(' 或 ');
+    const primary = [drugs, devices].filter(Boolean).join('；');
+    if (!referral) return primary || '暂不开药';
+    const route = `评估转介（${referral}）→ 等待转介完成`;
+    if (caseData.department !== 'psychiatry') {
+        const support = devices ? `监护与支持（${devices}）→ ` : '';
+        return `确认诊断 → ${support}${route}`;
+    }
+    // Psychiatry allows a direct referral, even when devices are offered.
+    if (caseData.correctDrugIds?.length) return `${primary || '药物路线'} 或 ${route}`;
+    return devices ? `${route}；可先监护（${devices}）` : route;
 }
 
 function getCorrectDiagnosisText(caseData) {
