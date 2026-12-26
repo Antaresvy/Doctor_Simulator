@@ -859,7 +859,7 @@ impl Game {
             }
             "discharge" => {
                 self.discharge(i);
-                if self.assign_available_returns() {
+                if self.assign_available_waiters() {
                     self.refresh_rating();
                 }
                 self.finish_empty_overtime();

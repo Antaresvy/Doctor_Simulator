@@ -441,10 +441,10 @@ impl Game {
         self.free_slot(ward, classic_night)
     }
 
-    // Return visits claim a newly freed bed before the action charges any time.
-    pub(super) fn assign_available_returns(&mut self) -> bool {
+    // The queue claims a newly freed bed, returns first, before the action charges any time.
+    pub(super) fn assign_available_waiters(&mut self) -> bool {
         if self.phase == "game" && self.patients.iter().any(|p| {
-            p.status == "waiting" && p.is_returning() && self.available_waiting_slot(p).is_some()
+            p.status == "waiting" && self.available_waiting_slot(p).is_some()
         }) {
             self.assign_waiting();
             true
@@ -1112,7 +1112,7 @@ impl Game {
         }
         // Admission, expedited bed transfer, and transfer-out have already
         // updated bed occupancy; finish their placement before assigning returns.
-        self.assign_available_returns();
+        self.assign_available_waiters();
         let old = self.now;
         let limit = if self.overtime {
             self.end + 60

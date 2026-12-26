@@ -3334,3 +3334,19 @@ fn changing_diagnosis_does_not_reopen_settled_ward_orders() {
     assert!(g.apply(&care_action("ward_plan", json!(["diazepam_iv","icu","renal_support"]))).is_err());
     assert_eq!((g.coins, g.tx_streak, g.stats.correct_treatments), before);
 }
+
+#[test]
+fn ordinary_queue_claims_released_bed_before_new_arrival() {
+    for action in ["discharge", "transfer", "admit"] {
+        let mut g = care_game(0);
+        let capacity = g.outpatient_capacity() as usize;
+        for _ in 0..capacity {
+            g.spawn(0);
+        }
+        assert_eq!(g.patients[capacity].status, "waiting");
+        g.next_arrival = g.now + 1;
+        g.apply(&care_action(action, json!([]))).unwrap();
+        assert_eq!(g.patients[capacity].slot, "op-01", "{action}");
+        assert_eq!(g.patients[capacity].wait, 0);
+    }
+}
