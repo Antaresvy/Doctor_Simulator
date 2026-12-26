@@ -14,7 +14,7 @@ const HOME_DUTY_TIPS = [
     '离院通知可以查看当班评分和总分变化。结束门诊诊断后还可查看诊断完整性明细。',
     '病历和检查报告中带虚线下划线的医学缩写（如 ECG、CT、BNP）均可点击查看中文释义。',
     '诊断出超出本科诊疗范围的疾病后，「会诊」按钮会自动点亮，请对口科室协助可稳妥得分。',
-    '简单无危重；普通最多同时一名，困难最多两名，地狱不限。',
+    '精神科：简单无危重，普通最多一名，困难最多两名，地狱不限；其余科室各难度均不限危重人数。',
     '开具检查时，可输入拼音首字母快速检索，也可按名称或英文缩写查找。',
     '预约手术前先确认患者是否有手术指征。无指征手术会扣分。',
     '交班时刻仍有手术进行中的患者会在交班时自动提前结算，无需担心卡住班次。',
@@ -1358,9 +1358,9 @@ function renderScreen() {
   <div class="menu-screen sub-screen">
     <h2 class="screen-sticky-title">选择难度</h2>
     <div class="difficulty-grid">
-      <button class="difficulty-btn ${gameState.difficulty==='easy'?'selected':''}" data-diff="easy">${pixel('sun')}简单<span class="diff-desc">无危重 · 时间×0.8</span></button>
-      <button class="difficulty-btn ${gameState.difficulty==='normal'?'selected':''}" data-diff="normal">${pixel('moon')}普通<span class="diff-desc">偶有危重 · 时间×1.0</span></button>
-      <button class="difficulty-btn ${gameState.difficulty==='hard'?'selected':''}" data-diff="hard">${pixel('sun')}困难<span class="diff-desc">最多双危重 · 时间×1.1</span></button>
+      <button class="difficulty-btn ${gameState.difficulty==='easy'?'selected':''}" data-diff="easy">${pixel('sun')}简单<span class="diff-desc">精神科无危重 · 时间×0.8</span></button>
+      <button class="difficulty-btn ${gameState.difficulty==='normal'?'selected':''}" data-diff="normal">${pixel('moon')}普通<span class="diff-desc">精神科最多一名危重 · 时间×1.0</span></button>
+      <button class="difficulty-btn ${gameState.difficulty==='hard'?'selected':''}" data-diff="hard">${pixel('sun')}困难<span class="diff-desc">精神科最多两名危重 · 时间×1.1</span></button>
       <button class="difficulty-btn ${gameState.difficulty==='hell'?'selected':''}" data-diff="hell">${pixel('moon')}地狱<span class="diff-desc">危重人数不限 · 时间×1.25</span></button>
     </div>
     <div class="screen-footer-actions">
