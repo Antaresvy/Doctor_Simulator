@@ -34,6 +34,23 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
         await assert.rejects(act(stale,{kind:'physical',i:0}), /其他页面/);
         assert.deepEqual(await save(),newer);
         await stale.close();
+        const denied = await context.newPage();
+        denied.setDefaultTimeout(4000);
+        const disk = await save();
+        await denied.addInitScript(() => {
+            if (!sessionStorage.getItem('retry')) {
+                sessionStorage.setItem('retry','1');
+                Storage.prototype.getItem = () => { throw new DOMException('denied','SecurityError'); };
+            }
+        });
+        await denied.goto(url);
+        await denied.waitForSelector('#btnRetryLoad, .modal-panel');
+        assert.equal(await denied.locator('#appRoot #btnRetryLoad').count(),1);
+        assert.deepEqual(await save(),disk);
+        await denied.click('#btnRetryLoad');
+        await denied.waitForSelector('#btnContinue:enabled');
+        assert.deepEqual(await save(),disk);
+        await denied.close();
         const load = async game => {
             await p.evaluate(([k,v]) => localStorage.setItem(k,JSON.stringify(v)),[key,game]);
             await p.reload();

@@ -411,7 +411,20 @@ function dispatch(action, openTutorial = false) {
     }).catch(error => {
         hideLoadingOverlay(true);
         console.error(error);
-        if (snapshot) renderScreen();
+        if (!snapshot) {
+            // No trusted state exists yet. Retry from disk, never initialize
+            // an empty writable game over an unreadable save.
+            document.getElementById('appRoot').innerHTML = `
+                <main role="alert" class="menu-screen sub-screen">
+                    <h2>无法载入游戏</h2>
+                    <p>请检查浏览器是否允许本站使用本地存储，然后重新读取进度。</p>
+                    <p>${escapeHtml(error.message || error)}</p>
+                    <button class="btn-primary" id="btnRetryLoad">重新加载</button>
+                </main>`;
+            document.getElementById('btnRetryLoad').onclick = () => location.reload();
+            return;
+        }
+        renderScreen();
         showModal('操作未完成', escapeHtml(error.message || error), [
             {label:'知道了', action:closeModal}
         ]);
