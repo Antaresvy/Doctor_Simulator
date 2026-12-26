@@ -172,3 +172,11 @@
 ### C-B4 · 3b2987e
 
 限制重复诊断和中途重开的查体收益。诊断五次压力原降至 0，现仅首次正确有正收益，重交仍耗时，误诊处罚不变。零正确治疗且未正常交班时跨重开记住已领查体次数，保留余额和技能，五轮 100 降至 20，正常交班后恢复。原按次奖励测试调整为首次奖励。技能价格不变，长期经济未校准。Rust 242 项、引擎已重建。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib early_retry_cannot_loop 通过。
+
+## 集成验证检查点 · 39e01a2
+
+19 项代码修复均已本地提交，最后一项 3b2987e，之后 39e01a2 记录交接。上述原始起点、计划与历史记录按时间保留。当前无未提交源文件。测试会在 legacy/test-results/ 生成临时输出。本轮仅使用合成存档，未操作玩家资料、远端和部署。额度最近读取五小时 13%、周 55%，低于 10% 只交接。
+
+- 运行 NODE_PATH="$PWD/legacy/node_modules" CARGO_TARGET_DIR=/tmp/clinic-repair63/target CARGO_NET_OFFLINE=true out=/tmp/clinic-repair63/final bash /tmp/clinic-repair63/regress.sh。脚本追加结果，重跑请改用新 out 目录并先 mkdir。Rust 242 通过，生成物解压逐字节一致，engine.js SHA256 ec5d196b9d97e6009562c37b1109f9895b54030a48d1f2b76177ddbea883cc8d，WASM 9e839c78cabf54fc0311001c06a2417c3f6e450b7f19f576eb2c9f3aa5a7c18d。待核对 final/result 的 29 项退出码和浏览器日志，确认后追加终验。
+- 独立复审范围为 9b62bed..39e01a2 的生产代码差异。单次只读输出截断约 794 token，未独立重跑。未确认新增回归，仍有 H1 无 Web Locks 环境同时写入竞争。设计取舍为 B1 仅受限双人补时，B2 覆盖率门槛为初次校准，B4 仅限制零治疗中断重开刷查体及重复正确诊断，不阻止有治疗的短局赚取其他收入。未改技能定价、全局留存或正常交班解锁。英文仍部分翻译。未实测线上、实体移动设备、多周真实学习曲线。其他未编号设计与工程建议未纳入本轮，如无尽交班重载入口、提前结束时在途检查、加班不可操作按钮、CI 重建比对和发布范围。
+- 失败证据见 /tmp/clinic-repair63/*-red、L5-rounded-test-failure 和各项记录。H1 用例等待动作名曾校正，M3 首次前端未刷新，L5 首次测试受取整干扰。B2 空班及 B4 重复奖励旧预期因设计改变同步更新，保留原分数与误诊代价断言。B1 和 B2 矩阵为各项提交重建时结果，后续版本请用 replay/ 下对应脚本重放。
