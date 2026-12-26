@@ -370,3 +370,140 @@ fn transfer_and_admission_assign_referral_before_their_elapsed_time() {
         assert_eq!(returned.at, at, "return was delayed until transfer/admission finished");
     }
 }
+
+fn fill_area(g: &mut Game, ward: bool, seed: &Patient) {
+    let count = if ward { 6 } else { g.outpatient_capacity() };
+    for bed in 1..=count {
+        let mut p = seed.clone();
+        p.slot = format!("{}-{bed:02}", if ward { "wd" } else { "op" });
+        g.patients.push(p);
+    }
+}
+
+// An actual check is ordered and reported while all original-type beds are in use.
+fn waiting_exam(ward: bool, critical: bool) -> Game {
+    let mut g = game();
+    g.patients[0].slot = if ward { "wd-01" } else { "op-01" }.into();
+    let seed = g.patients[0].clone();
+    g.patients[0].critical = critical;
+    g.patients[0].unstable = !critical;
+    g.patients[0].countdown = if critical { 70 } else { 0 };
+    g.apply(&json!({"kind":"exam","i":0,"choices":["tsh"]})).unwrap();
+    fill_area(&mut g, ward, &seed);
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert!(g.patients[0].exam_returning);
+    assert_eq!(g.patients[0].status, "waiting");
+    g
+}
+
+#[test]
+fn discharge_returns_exam_immediately_without_charging_time() {
+    let mut g = waiting_exam(true, true);
+    let cd = g.patients[0].countdown;
+    g.advance(5, true);
+    assert_eq!(g.patients[0].countdown, cd, "a genuinely full ward still pauses an exam return");
+    let before = (g.now, g.patients[0].wait, g.patients.len());
+    g.apply(&json!({"kind":"discharge","i":1})).unwrap();
+    assert_eq!(g.patients[0].slot, "wd-01");
+    assert_eq!(g.patients[0].status, "active");
+    assert!(!g.patients[0].exam_returning);
+    assert_eq!((g.now, g.patients[0].wait, g.patients.len()), before);
+    assert_eq!(g.patients[0].countdown, cd);
+    assert_eq!(g.rating, g.raw_rating().clamp(-100, 100));
+}
+
+#[test]
+fn exam_bed_is_active_before_transfer_admission_or_expedited_admission_cost() {
+    for (kind, ward) in [("transfer", true), ("admit", false), ("expedite", false)] {
+        for critical in [false, true] {
+            let mut g = waiting_exam(ward, critical);
+            let mut choices = vec![];
+            if kind == "expedite" {
+                let seed = g.patients[1].clone();
+                choices.push(g.patients.len().to_string());
+                fill_area(&mut g, true, &seed);
+                // An older ward return must not take the slot reserved for admission.
+                let mut other = g.patients[0].clone();
+                other.exam_from_ward = true;
+                other.spawn -= 1;
+                g.patients.push(other);
+            }
+            let before = g.now;
+            let (wait, cd, deterioration) = {
+                let p = &g.patients[0];
+                (p.wait, p.countdown, p.deterioration)
+            };
+            g.apply(&json!({"kind":kind,"i":1,"choices":choices})).unwrap();
+            let elapsed = g.now - before;
+            assert_eq!(elapsed, 15);
+            let p = &g.patients[0];
+            assert_eq!(p.slot, if ward { "wd-01" } else { "op-01" });
+            assert_eq!(p.wait, wait, "{kind}: the bed was free before the work started");
+            assert_eq!(p.deterioration, deterioration - f64::from(elapsed));
+            if critical { assert_eq!(p.countdown, cd - elapsed); }
+            if kind == "expedite" {
+                assert_eq!(g.patients[1].slot, "wd-01");
+                assert!(g.patients.last().unwrap().slot.is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn discharge_uses_existing_return_order_and_area_rules() {
+    // Exam origin, referral origin, area freed, shift, earlier/tied completion, winner.
+    for (exam_ward, ref_ward, freed_ward, night, exam_at, ref_at, winner) in [
+        (true, true, true, false, 490, 491, "exam"),
+        (true, true, true, false, 491, 490, "ref"),
+        (true, true, true, false, 490, 490, "exam"), // equal: lower patient index
+        (true, false, true, false, 491, 490, "exam"), // ineligible earlier referral
+        (false, false, true, false, 491, 490, "exam"), // OP exam may use a ward
+        (true, true, false, true, 491, 490, "exam"), // ward exam may use night OP
+        (true, true, false, false, 491, 490, ""), // no day ward-to-OP fallback
+    ] {
+        let mut g = Game { phase: "game".into(), department: "cardiology".into(),
+            difficulty: "normal".into(), level: if night { 2 } else { 1 },
+            now: 495, end: 1020, ..Game::default() };
+        let case = all_cases().iter().position(|c| c["department"] == "cardiology").unwrap();
+        g.spawn(case);
+        let seed = g.patients.pop().unwrap();
+        fill_area(&mut g, freed_ward, &seed);
+        fill_area(&mut g, !freed_ward, &seed);
+        let first = g.patients.len();
+        for (kind, origin, at) in [("ordinary", freed_ward, 480), ("exam", exam_ward, exam_at),
+                                    ("ref", ref_ward, ref_at)] {
+            let mut p = seed.clone();
+            p.status = "waiting".into();
+            p.slot.clear();
+            p.spawn = at;
+            p.exam_from_ward = origin;
+            p.exam_returning = kind == "exam";
+            p.referral_returning = kind == "ref";
+            g.patients.push(p);
+        }
+        let freed = g.patients[0].slot.clone();
+        g.apply(&json!({"kind":"discharge","i":0})).unwrap();
+        for (idx, kind) in ["ordinary", "exam", "ref"].into_iter().enumerate() {
+            assert_eq!(g.patients[first + idx].slot, if kind == winner { &freed } else { "" },
+                "winner={winner} kind={kind} exam_ward={exam_ward} freed_ward={freed_ward} night={night}");
+        }
+    }
+}
+
+#[test]
+fn exam_overtime_only_returns_followthrough_patients_before_elapsed_work() {
+    let mut g = waiting_exam(true, true);
+    g.exam_overtime = true;
+    g.now = g.end;
+    let mut follow = g.patients[0].clone();
+    follow.exam_followthrough = true;
+    follow.spawn = g.now;
+    let due = follow.countdown;
+    g.patients.push(follow);
+    g.apply(&json!({"kind":"transfer","i":1})).unwrap();
+    assert!(g.patients[0].slot.is_empty(), "unregistered older return cannot claim the bed");
+    let follow = g.patients.last().unwrap();
+    assert_eq!(follow.slot, "wd-01");
+    assert_eq!(follow.countdown, due - (g.now - g.end));
+    assert_eq!(follow.wait, 0);
+}

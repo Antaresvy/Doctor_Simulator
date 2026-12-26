@@ -424,13 +424,27 @@ impl Game {
         })
     }
 
-    // An already-returned referral must claim an available original-type
-    // bed as soon as the current action frees it, before any time is charged.
-    pub(super) fn assign_available_referral_returns(&mut self) -> bool {
+    // Use the same bed eligibility both at release time and when draining the queue.
+    fn available_waiting_slot(&self, p: &Patient) -> Option<String> {
+        if self.exam_overtime && !p.exam_followthrough {
+            return None;
+        }
+        if p.referral_returning {
+            return self.free_slot_of_type(p.exam_from_ward);
+        }
+        let classic_night = self.department != "psychiatry" && self.night();
+        let ward = if p.exam_returning {
+            p.exam_from_ward
+        } else {
+            self.department != "psychiatry" && (self.night() || p.critical || p.needs_admission)
+        };
+        self.free_slot(ward, classic_night)
+    }
+
+    // Return visits claim a newly freed bed before the action charges any time.
+    pub(super) fn assign_available_returns(&mut self) -> bool {
         if self.phase == "game" && self.patients.iter().any(|p| {
-            p.status == "waiting" && p.referral_returning
-                && (!self.exam_overtime || p.exam_followthrough)
-                && self.free_slot_of_type(p.exam_from_ward).is_some()
+            p.status == "waiting" && p.is_returning() && self.available_waiting_slot(p).is_some()
         }) {
             self.assign_waiting();
             true
@@ -445,30 +459,12 @@ impl Game {
             .patients
             .iter()
             .enumerate()
-            .filter(|(_, p)| p.status == "waiting" && (!self.exam_overtime || p.exam_followthrough))
-            .map(|(i, p)| {
-                (
-                    !p.is_returning(),
-                    p.spawn,
-                    i,
-                    if p.is_returning() {
-                        p.exam_from_ward
-                    } else {
-                        self.department != "psychiatry"
-                            && (self.night() || p.critical || p.needs_admission)
-                    },
-                )
-            })
+            .filter(|(_, p)| p.status == "waiting")
+            .map(|(i, p)| (!p.is_returning(), p.spawn, i))
             .collect();
         queue.sort_unstable();
-        for (_, _, i, ward) in queue {
-            // A referral never changes the type of bed originally occupied.
-            let slot = if self.patients[i].referral_returning {
-                self.free_slot_of_type(ward)
-            } else {
-                self.free_slot(ward, self.department != "psychiatry" && self.night())
-            };
-            if let Some(slot) = slot {
+        for (_, _, i) in queue {
+            if let Some(slot) = self.available_waiting_slot(&self.patients[i]) {
                 let p = &mut self.patients[i];
                 p.slot = slot;
                 p.status = "active".into();
@@ -1091,7 +1087,7 @@ impl Game {
         }
         // Admission, expedited bed transfer, and transfer-out have already
         // updated bed occupancy; finish their placement before assigning returns.
-        self.assign_available_referral_returns();
+        self.assign_available_returns();
         let old = self.now;
         let limit = if self.overtime {
             self.end + 60
