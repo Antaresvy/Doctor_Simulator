@@ -23,8 +23,8 @@
 - [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 H1，更新日志与交接。
 
 ### Task 2: H2
-- [ ] 复现 node ui.cjs，针对 screens.js bridge.js 增加失败用例。闯关接班 0 人。仅相邻同科同难度使用 next，验证保留 1 人及换科。
-- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 H2，更新日志与交接。
+- [x] 复现 node ui.cjs，针对 screens.js bridge.js 增加失败用例。闯关接班 0 人。仅相邻同科同难度使用 next，验证保留 1 人及换科。
+- [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 H2，更新日志与交接。
 
 ### Task 3: H3
 - [ ] 复现 node probes.cjs，针对 clinical.rs shift.rs 增加失败用例。延时 1035 开留观被立即交班。登记续诊，到 1095 有结果，重载一致。
@@ -100,3 +100,7 @@
 ### C-H1 · 5be104a
 
 拦截旧页覆盖存档。普通写入原先只核对迁移备份，实测并发首存两次均成功。现在逐次比对原文，Web Locks 串行化，冲突回滚提示刷新。无锁环境仍做内容比对，极端同时写存在竞态。修正测试等待动作名后，cardiology-smoke.cjs 首存、设置、迁移二次写入和 Chromium 并发及旧页查体均红转绿。 验证 node tests/repair-browser.cjs 通过。
+
+### C-H2 · 9f53a4c
+
+保留正常下一关的留观接班。闯关原来走 start，实测 0 人。交班显式传递意图，仅相邻同难度同科室使用 next，手选关卡重置意图。真实闯关及无尽均保留 1 人，手选、闯关换科均 0。 验证 node tests/repair-browser.cjs 通过。
