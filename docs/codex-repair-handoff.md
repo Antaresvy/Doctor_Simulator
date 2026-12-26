@@ -35,8 +35,8 @@
 - [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 H4，更新日志与交接。
 
 ### Task 5: M1
-- [ ] 复现 node probes.cjs，针对 shift.rs clinical.rs 增加失败用例。08:40 空床被后到者抢。释放时回床优先再普通，保留加班规则。
-- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M1，更新日志与交接。
+- [x] 复现 node probes.cjs，针对 shift.rs clinical.rs 增加失败用例。08:40 空床被后到者抢。释放时回床优先再普通，保留加班规则。
+- [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M1，更新日志与交接。
 
 ### Task 6: M2
 - [ ] 复现 node probes.cjs，针对 shift.rs 增加失败用例。18:00 未稳仍 93。罚分后同步评级为 83，验证立即交班及续诊。
@@ -112,3 +112,7 @@
 ### C-H4 · c0693c4
 
 阻止改诊断后重复领取留观奖励。原判定读取可变诊断，实测重载后能重复监护。改用已持久化的完成结果与当前稳定状态，改诊断仍独立判分，真实复发清结果并沿用历史信用。重复设备与方案均被拒，金币、治疗数及连击不增，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib changing_diagnosis_does_not_reopen 通过。
+
+### C-M1 · c90b16e
+
+释放床位后及时安置普通候诊者。原入口仅有回床者才触发。现按已有资格统一分床，回床优先。出院、转科、收治后等待 0 分钟即入 op-01，保留满床计时和延时限制，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib ordinary_queue_claims 通过。
