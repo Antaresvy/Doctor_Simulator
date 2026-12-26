@@ -804,7 +804,7 @@ function openWardPlanModal(patient) {
                     ${plan.situation ? `<p>${escapeHtml(plan.situation)}</p>` : observationPendingText(plan, ready)}
                 </div>
                 ${patient.ward_plan_result ? '<p class="drug-muted">上一轮处置未完成。可修改已选项后重新提交，分数以最后一次为准。</p>' : ''}
-                ${ready ? group('drug', '用药', '可多选，避免重复镇静。') + group('care', '处置与去向', '可多选，按病情选择需要的处置。') : ''}
+                ${ready ? group('drug', '用药', '仅选一种。多选用药得 0 分，并计入额外医嘱处罚。') + group('care', '处置与去向', '可多选，按病情选择需要的处置。') : ''}
                 ${ready && !plan.missing.length ? '<p class="doctor-note">医嘱并行执行，以最长耗时为准。执行期间占床，其他患者可照常接诊。</p>' : ''}
             `}
         </div>

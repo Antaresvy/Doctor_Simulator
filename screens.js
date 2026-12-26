@@ -530,10 +530,10 @@ function buildTutorialScoringHtml() {
             </div>
             <div class="tutorial-score-card">
                 <h4>诊断完整性 & 风险扣分</h4>
-                <div class="tutorial-score-row"><span>完整性权重（换算百分制）</span><span class="tutorial-score-val">治45 · 诊25 · 检20</span></div>
+                <div class="tutorial-score-row"><span>完整性权重（换算百分制）</span><span class="tutorial-score-val">治45 · 诊25 · 检20${gameState.department === 'psychiatry' ? '' : ' · 查体10'}</span></div>
                 <div class="tutorial-score-row"><span>恶化返院 / 不稳定出院</span><span class="tutorial-score-val"><span class="score-neg">-50</span> / <span class="score-neg">-30</span></span></div>
                 <div class="tutorial-score-row"><span>危重死亡（基础扣分）</span><span class="tutorial-score-val"><span class="score-neg">-200</span></span></div>
-                <div class="tutorial-score-row"><span>失败红线</span><span class="tutorial-score-val">闯关单班死 ≥ 2</span></div>
+                <div class="tutorial-score-row"><span>失败红线</span><span class="tutorial-score-val">${gameState.mode === 'endless' ? '无尽累计死亡 ≥ 3' : '闯关单班死亡 ≥ 2'}</span></div>
                 <div class="tutorial-score-note">难度倍率：简单×0.8 · 普通×1.0 · 困难×1.1 · 地狱×1.25；星级：简单 400/700/900 · 其余 500/700/900。</div>
             </div>
         </div>

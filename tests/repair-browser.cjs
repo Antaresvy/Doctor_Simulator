@@ -62,6 +62,18 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
             await p.evaluate(async () => { await sequence; });
         };
         const cases = (await act(p,{kind:'view'})).cases;
+        const scoring = await p.evaluate(() => {
+            gameState.department = 'cardiology';
+            gameState.mode = 'endless';
+            return buildTutorialScoringHtml();
+        });
+        assert.match(scoring,/查体\s*10/);
+        assert.match(scoring,/无尽累计死亡\s*≥\s*3/);
+        const wardIndex = cases.findIndex(c => c.wardPlan);
+        await load({...base,patients:[{...base.patients[0],case:wardIndex,
+            diagnosis:cases[wardIndex].correctDiagnosisId,correct:true}]});
+        await p.evaluate(() => openWardPlanModal(gameState.patients[0]));
+        assert.match(await p.locator('#wardPlanForm').innerText(),/仅选一种.*多选.*0 分/);
         await p.reload();
         await click('#btnCampaign');
         await click('#btnDiffNext');
