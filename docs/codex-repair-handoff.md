@@ -51,8 +51,8 @@
 - [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 M4，更新日志与交接。
 
 ### Task 9: M5
-- [ ] 复现 node probes.cjs，针对 clinical.rs doctor.rs 增加失败用例。多余 5 项同为 144。按新增项计费，验证差额 15 和无重复扣费。
-- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M5，更新日志与交接。
+- [x] 复现 node probes.cjs，针对 clinical.rs doctor.rs 增加失败用例。多余 5 项同为 144。按新增项计费，验证差额 15 和无重复扣费。
+- [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M5，更新日志与交接。
 
 ### Task 10: M6
 - [ ] 复现 node more-ui.cjs，针对 browser.js bridge.js 增加失败用例。拒读关窗后空白。可重试且不写未知档。
@@ -128,3 +128,7 @@
 ### C-M4 · 43e784b
 
 补全图鉴的转介和留观阶段。原先只拼药械，card_flutter_cti_01 复现漏转介。按当前 491 个专科路线显示确诊与必要监护，精神科直接转介和药械替代分列，留观列检查及结算步骤。逐例检查转介标签和留观阶段。 验证 node tests/catalog-treatment-feedback.cjs 通过。
+
+### C-M5 · f194eec
+
+按新增多余仪器扣费。监护分支提前返回导致 5 项额外选择余额仍为 115。复用每项 3 金币规则，重复确认不再扣，转介后 129，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib monitoring_only_charges 通过。

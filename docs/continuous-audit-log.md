@@ -137,3 +137,7 @@
 ### C-M4 · 43e784b
 
 补全图鉴的转介和留观阶段。原先只拼药械，card_flutter_cti_01 复现漏转介。按当前 491 个专科路线显示确诊与必要监护，精神科直接转介和药械替代分列，留观列检查及结算步骤。逐例检查转介标签和留观阶段。 验证 node tests/catalog-treatment-feedback.cjs 通过。
+
+### C-M5 · f194eec
+
+按新增多余仪器扣费。监护分支提前返回导致 5 项额外选择余额仍为 115。复用每项 3 金币规则，重复确认不再扣，转介后 129，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib monitoring_only_charges 通过。
