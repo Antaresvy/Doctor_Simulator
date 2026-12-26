@@ -247,6 +247,8 @@ pub struct Game {
     #[serde(default, skip)]
     last_feedback_events: Vec<V>,
     used_hints: bool,
+    #[serde(default)]
+    rest_minutes: i32,
     notices: Vec<String>,
     #[serde(default)]
     notice_log: Vec<Notice>,
@@ -293,6 +295,7 @@ impl Default for Game {
             tx_streak: 0,
             last_feedback_events: Vec::new(),
             used_hints: Default::default(),
+            rest_minutes: 0,
             notices: Default::default(),
             notice_log: Default::default(),
             next_notice_id: 0,

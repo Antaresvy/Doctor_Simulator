@@ -132,6 +132,7 @@ impl Game {
             (480, 1020)
         };
         self.stats = Stats::default();
+        self.rest_minutes = 0;
         // 按 1 周 = 7 班（第 1、8 班开始）重置医生四项数值；过劳失败后重试也重置以避免死循环。
         if self.level <= 1 || (self.level - 1) % 7 == 0 || self.doctor.exhausted() {
             self.doctor = doctor::Doctor::default();
@@ -514,11 +515,8 @@ impl Game {
         }
         // 按检查实际回报时的士气发奖，整段待命与拆分待命应等价。
         if standby {
-            for at in (start.saturating_add(5)..=end).step_by(5) {
+            for at in (start.saturating_add(5 - self.rest_minutes.rem_euclid(5))..=end).step_by(5) {
                 events.push((at, Event::Rest));
-            }
-            if (1..5).contains(&(end - start)) {
-                events.push((end, Event::Rest));
             }
         }
         if self.next_arrival > 0 && self.next_arrival <= end {
@@ -1135,6 +1133,10 @@ impl Game {
             return;
         }
         self.process_events(target, standby, work, interrupt_on_event);
+        if standby {
+            // A return can interrupt the planned wait. Carry only elapsed minutes.
+            self.rest_minutes = (self.rest_minutes.rem_euclid(5) + self.now - old) % 5;
+        }
         if self.phase != "game" {
             self.refresh_rating();
             return;

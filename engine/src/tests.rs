@@ -3371,3 +3371,25 @@ fn monitoring_only_charges_new_extra_devices_once() {
     g.apply(&json!({"kind":"standby_until_event"})).unwrap();
     assert_eq!(g.coins, 129);
 }
+
+#[test]
+fn rest_requires_five_elapsed_minutes_even_at_handoff() {
+    let mut end = care_game(0);
+    end.now = 1019;
+    end.next_arrival = 0;
+    end.advance(15, true);
+    assert_eq!(end.view()["doctor"]["stress"], 10);
+    let mut g = care_game(0);
+    g.next_arrival = 481;
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.now, 481);
+    let mut g = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+    g.next_arrival = 484;
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.now, 484);
+    assert_eq!(g.view()["doctor"]["stress"], 10);
+    g.next_arrival = 485;
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.now, 485);
+    assert_eq!(g.view()["doctor"]["stress"], 9);
+}
