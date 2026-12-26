@@ -79,8 +79,8 @@
 - [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 L5，更新日志与交接。
 
 ### Task 16: B1
-- [ ] 复现 node pairs.cjs，针对 clinical.rs 增加失败用例。11 科 880 条无双稳。限定地狱普通双人有效模块条件，测试 55 分钟、既有 +25 与单人边界。
-- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B1，更新日志与交接。
+- [x] 复现 node pairs.cjs，针对 clinical.rs 增加失败用例。11 科 880 条无双稳。限定地狱普通双人有效模块条件，测试 55 分钟、既有 +25 与单人边界。
+- [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B1，更新日志与交接。
 
 ### Task 17: B2
 - [ ] 复现 node probes.cjs / node balance.cjs / node active-aware.cjs，针对 shift.rs 增加失败用例。种子 23451 零处置全三星。区分晋级与星级，主动、被动和死亡对照。
@@ -156,3 +156,7 @@
 ### C-L5 · c6fb78c
 
 按实际累计等待时间恢复。原来收班前 1 分钟会额外恢复。首次全量 236 过 1 失败，测试 advance(3) 会向上取整为 5 分钟，改用真实到达事件断言时钟。班内保存余数，新班清零。1 分钟收班不恢复，中断后重载再等 3 加 1 才恢复，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib rest_requires_five 通过。
+
+### C-B1 · 396e1f5
+
+给地狱常规双危重留出可达路径。两名非精神科无捷径、无需复核、仅两名可操作危重且首人 +10 有效模块仍在时，第二人首次合格模块给总计 +20。最早第 55 分钟提交余 5 分钟，保持等时死亡。首人、单人、困难普通组合及三人仍 +10，强制复核 +25 不变。Rust 238 项，重建后 replay/pairs.cjs 11 科各 12/80 双稳，合计 0 到 132。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib rescue_extension_tests 通过。
