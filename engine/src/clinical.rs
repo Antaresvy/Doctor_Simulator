@@ -261,12 +261,13 @@ impl Patient {
     }
 
     pub(super) fn ward_plan_complete(&self) -> bool {
+        // A settled result belongs to this episode. Editing the diagnosis
+        // changes diagnosis scoring, but only a real relapse clears the result.
         self.data()["wardPlan"].is_object()
             && self.outcome == "improved"
             && self.stabilized
             && !self.unstable
             && !self.treated_wrong_dx
-            && self.correct == Some(true)
             && number(&self.ward_plan_result["medication"]) > 0
             && number(&self.ward_plan_result["care"]) == 10
     }

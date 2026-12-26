@@ -3315,3 +3315,22 @@ fn new_ward_order_keeps_overtime_alive_with_or_without_reload() {
         assert_eq!(run.stats.correct_treatments, 1);
     }
 }
+
+#[test]
+fn changing_diagnosis_does_not_reopen_settled_ward_orders() {
+    let mut g = ready_ward_patient();
+    submit_ward(&mut g);
+    g.apply(&json!({"kind":"standby","minutes":60})).unwrap();
+    let c = g.patients[0].data();
+    let wrong = g.options(&g.patients[0])["diagnosis"].as_array().unwrap().iter()
+        .find(|row| row["id"] != c["correctDiagnosisId"]).unwrap()["id"].clone();
+    let before = (g.coins, g.tx_streak, g.stats.correct_treatments);
+    assert_eq!(before.2, 1);
+    g.apply(&care_action("diagnosis", json!([wrong]))).unwrap();
+    g = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+    assert_eq!(g.patients[0].correct, Some(false));
+    assert!(g.apply(&care_action("device", c["correctDeviceIds"].clone())).is_err());
+    g.apply(&care_action("diagnosis", json!([c["correctDiagnosisId"]]))).unwrap();
+    assert!(g.apply(&care_action("ward_plan", json!(["diazepam_iv","icu","renal_support"]))).is_err());
+    assert_eq!((g.coins, g.tx_streak, g.stats.correct_treatments), before);
+}
