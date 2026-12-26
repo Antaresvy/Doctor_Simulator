@@ -67,8 +67,8 @@
 - [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L2，更新日志与交接。
 
 ### Task 13: L3
-- [ ] 复现 node ui.cjs / node probes.cjs，针对 dialogs.js screens.js 增加失败用例。留观多选零分与教程权重冲突。提交前说明和按科室模式生成教程。
-- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L3，更新日志与交接。
+- [x] 复现 node ui.cjs / node probes.cjs，针对 dialogs.js screens.js 增加失败用例。留观多选零分与教程权重冲突。提交前说明和按科室模式生成教程。
+- [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L3，更新日志与交接。
 
 ### Task 14: L4
 - [ ] 复现 node ui.cjs，针对 i18n.js 增加失败用例。英语仍显示中文下一步。准确标注覆盖范围。
@@ -144,3 +144,7 @@
 ### C-L2 · 30faf3c
 
 让键盘确认当前科室。原右移到肝胆内科后 Enter 仍进精神科。方向键同步选择，Tab 聚焦后 Enter 也激活当前项，保留鼠标切换测试。 验证 node tests/repair-browser.cjs 通过。
+
+### C-L3 · d4a5367
+
+说明留观单选规则和实际教程分权。原说明允许多选但药物得零分，保留可选错误的机制并提前提示。教程按科室列查体 10 分，按模式列失败线。浏览器分别复现后通过。 验证 node tests/repair-browser.cjs 通过。
