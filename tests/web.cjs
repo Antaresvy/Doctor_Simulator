@@ -119,13 +119,13 @@ async function run(browser, width, height, errors) {
         assert.equal((await page.textContent('.title-english')).trim(), 'doctor simulator');
         assert.equal(await page.evaluate(() => snapshot.cases.length), 1082);
         const tips = await page.evaluate(() => HOME_DUTY_TIPS);
-        assert(tips.some(t => t.includes('精神科') && t.includes('其余科室') && t.includes('不限危重人数')),
+        assert(tips.some(t => t.includes('精神科') && t.includes('同时最多') && t.includes('其余科室') && t.includes('不限危重人数')),
             'Home difficulty tip distinguishes psychiatry from other departments');
         await click('#btnCampaign');
         for (const [diff, expected] of [
             ['easy', '精神科无危重 · 时间×0.8'],
-            ['normal', '精神科最多一名危重 · 时间×1.0'],
-            ['hard', '精神科最多两名危重 · 时间×1.1'],
+            ['normal', '精神科同时最多一名危重 · 时间×1.0'],
+            ['hard', '精神科同时最多两名危重 · 时间×1.1'],
             ['hell', '危重人数不限 · 时间×1.25']
         ]) assert.equal(await page.locator(`[data-diff=${diff}] .diff-desc`).textContent(), expected);
         await click('[data-diff=easy]');
