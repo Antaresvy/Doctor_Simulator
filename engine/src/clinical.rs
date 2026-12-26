@@ -650,6 +650,7 @@ impl Game {
                 p.clear_feedback(ClinicalFeedbackKind::Ward);
                 p.ward_plan_due_at = self.now + duration;
                 p.ward_plan_orders = choices;
+                self.register_exam_followthrough();
                 self.emit(
                     "change",
                     Some(i),

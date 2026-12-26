@@ -1011,6 +1011,8 @@ impl Game {
         if self.phase != "game" {
             return;
         }
+        // Reconcile in-flight work before deciding the last visit has ended.
+        self.register_exam_followthrough();
         if self.exam_overtime {
             self.assign_waiting();
             if !self.patients.iter().any(|p| {

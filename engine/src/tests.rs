@@ -3271,3 +3271,47 @@ fn male_appendicitis_optional_hcg_reports_no_sample_without_reward() {
     assert_eq!(exams["score"], 0);
     assert_eq!(exams["detail"], "完成 0/2 项推荐检查");
 }
+
+fn ready_ward_patient() -> Game {
+    let idx = cases().iter().position(|c| c["id"] == "psy_acute_toxic_delirium_huang").unwrap();
+    let mut g = Game {
+        phase: "game".into(), now: 480, end: 1020, critical_enabled: true,
+        ..Game::default()
+    };
+    g.spawn(idx);
+    for (kind, choices) in [
+        ("diagnosis", json!([cases()[idx]["correctDiagnosisId"]])),
+        ("device", cases()[idx]["correctDeviceIds"].clone()),
+        ("admit", json!([])), ("exam", json!(["renal","abg"])),
+    ] {
+        g.apply(&json!({"kind":kind,"choices":choices,"i":0})).unwrap();
+    }
+    g.apply(&json!({"kind":"standby","minutes":30})).unwrap();
+    g
+}
+
+fn submit_ward(g: &mut Game) {
+    g.apply(&json!({"kind":"ward_plan","i":0,
+        "choices":["diazepam_iv","icu","renal_support"]})).unwrap();
+}
+
+#[test]
+fn new_ward_order_keeps_overtime_alive_with_or_without_reload() {
+    let mut g = ready_ward_patient();
+    g.now = 1035;
+    g.next_arrival = 0;
+    g.exam_overtime = true;
+    g.spawn(0);
+    g.patients[1].exam_followthrough = true;
+    submit_ward(&mut g);
+    assert_eq!(g.patients[0].ward_plan_due_at, 1095);
+    let reloaded = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+    for mut run in [g, reloaded] {
+        run.apply(&json!({"kind":"discharge","i":1})).unwrap();
+        assert_eq!(run.phase, "game");
+        assert!(run.patients[0].exam_followthrough);
+        run.apply(&json!({"kind":"standby_until_event"})).unwrap();
+        assert_eq!(run.now, 1095);
+        assert_eq!(run.stats.correct_treatments, 1);
+    }
+}
