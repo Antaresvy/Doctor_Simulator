@@ -748,6 +748,14 @@ impl Game {
         p.severity = tier(p.complexity).max(m["currentSeverityTier"].as_i64().unwrap_or(0) as i32);
         let current_critical = m["currentCritical"] == true;
         p.reopen_credited_treatment();
+        // The completed visit's orders remain in its discharge report. Start a
+        // fresh submission on the same chart without inheriting those orders.
+        p.settled_drugs.clear();
+        p.settled_devices.clear();
+        p.drugs.clear();
+        p.devices.clear();
+        p.drugs_confirmed = false;
+        p.devices_confirmed = false;
         if p.data()["wardPlan"].is_object() && p.first_treatment_credit.is_none() {
             // The return is a new treatment attempt. Keep the previous discharge report,
             // but do not let an old plan lock or score the new round.

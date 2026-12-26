@@ -128,6 +128,16 @@ impl Patient {
         }
     }
 
+    // A successful rescue resolves the current deterioration, not the original
+    // operation, its score, an unrelated warning, or a redundant-operation warning.
+    fn resolve_postoperative_instability(&mut self) {
+        if self.surgery_history.last().is_some_and(|entry|
+            matches!(entry["kind"].as_str(), Some("wrong" | "unindicated"))
+        ) {
+            self.clear_feedback(ClinicalFeedbackKind::Surgery);
+        }
+    }
+
     // 专科方案是可选的复核情境。读档后依据现有接诊记录重新判断，无需新存档字段。
     pub(super) fn medication_ready(&self) -> bool {
         self.medication_missing().is_empty()
@@ -268,6 +278,11 @@ impl Patient {
                 wrong_dx: self.treated_wrong_dx,
             });
         } else if self.first_treatment_credit.is_none() {
+            // A completed monitoring stage retains its stage points, but is no
+            // longer a current prerequisite after a new deterioration.
+            if self.outcome == "partial" && self.treatment_tier == "monitoring" {
+                self.treatment_tier = "monitoring_interrupted".into();
+            }
             return;
         }
         self.outcome = "relapsed".into();
@@ -444,7 +459,9 @@ impl Game {
                     if p.correct != Some(true) {
                         return Err("请先确认首诊诊断".into());
                     }
-                    if !ids(c, "correctDeviceIds").is_empty() && p.treatment_tier != "monitoring" {
+                    if !ids(c, "correctDeviceIds").is_empty()
+                        && (p.treatment_tier != "monitoring" || !p.ward_monitor_ready())
+                    {
                         return Err("请先落实当前病例的床旁监护与支持".into());
                     }
                 }
@@ -660,6 +677,7 @@ impl Game {
                             }
                             p.stabilized = true;
                             p.unstable = false;
+                            p.resolve_postoperative_instability();
                             p.countdown = 0;
                             p.outcome = "partial".into();
                             p.treatment_tier = "ward_monitoring".into();
@@ -892,6 +910,7 @@ impl Game {
                 }
                 p.stabilized = true;
                 p.unstable = false;
+                p.resolve_postoperative_instability();
                 p.countdown = 0;
                 p.severity = (p.severity - 1).max(0);
                 p.settled_score = treatment_score(p).0;
@@ -1053,13 +1072,18 @@ impl Game {
             }
             p.stabilized = true;
             p.unstable = false;
+            p.resolve_postoperative_instability();
             p.countdown = 0;
             p.outcome = "partial".into();
             p.treatment_tier = "monitoring".into();
             p.settled_devices = std::mem::take(&mut p.devices);
             p.devices_confirmed = false;
             p.settled_score = treatment_score(p).0;
-            let base = format!("{}。", device_stage_feedback(c));
+            let base = if let Some(credit) = &p.first_treatment_credit {
+                format!("{}；{}。", device_stage_feedback(c), retained_credit_label(credit))
+            } else {
+                format!("{}。", device_stage_feedback(c))
+            };
             if extra_devices > 0 {
                 // The extra-order warning stays relevant even after the later
                 // referral. Do not persist the transient "still needs referral" text.
@@ -1090,6 +1114,7 @@ impl Game {
             }
             p.stabilized = true;
             p.unstable = false;
+            p.resolve_postoperative_instability();
             if unstable_face(p) {
                 p.face = "F1".into();
             }
@@ -1130,8 +1155,8 @@ impl Game {
             let (tx_pts, _) = treatment_score(p);
             p.settled_score = tx_pts;
             reward = Some(extra_drugs + extra_devices);
-            let base = if p.first_treatment_credit.is_some() {
-                format!("本次处置后病情已重新稳定；保留首次治疗得分 {tx_pts}/45，不重复奖励")
+            let base = if let Some(credit) = &p.first_treatment_credit {
+                format!("{}；{}，不重复奖励", credited_episode_status(p), retained_credit_label(credit))
             } else {
                 completed_treatment_feedback(p, plan.penalty, tx_pts)
             };
@@ -1558,13 +1583,34 @@ fn completed_treatment_feedback(p: &Patient, penalty: i32, tx_pts: i32) -> Strin
     }
 }
 
+fn retained_credit_label(credit: &FirstTreatmentCredit) -> String {
+    let diagnosis = if credit.wrong_dx { "（首次治疗时诊断未确认/有误）" } else { "" };
+    format!("保留首次治疗得分 {}/45{diagnosis}", credit.score)
+}
+
+fn credited_episode_status(p: &Patient) -> &'static str {
+    if p.outcome == "partial" && p.treatment_tier == "monitoring" && p.ward_monitor_ready() {
+        return device_stage_feedback(p.data());
+    }
+    if !p.treatment_complete() {
+        return "当前补救处置未完成";
+    }
+    if matches!(p.treatment_tier.as_str(), "first_line" | "effective" | "secondary") {
+        if !p.treated_wrong_dx {
+            return "本次已完成补救处置，补救时诊断已确认，病情已重新稳定";
+        }
+        return if no_drug_feedback(p.data()) || device_only_feedback(p.data()) || p.data()["treatmentFeedbackKind"] == "support" {
+            "本次补救处置已完成，诊断未确认/有误，非病因治疗"
+        } else {
+            "本次仅对症改善：补救时诊断未确认/有误，非病因治疗"
+        };
+    }
+    "本次已完成补救处置，病情已重新稳定"
+}
+
 fn treatment_score(p: &Patient) -> (i32, &'static str) {
     if let Some(credit) = &p.first_treatment_credit {
-        return (credit.score, if p.treatment_complete() {
-            "本次已完成补救处置，保留首次治疗得分"
-        } else {
-            "当前补救处置未完成，保留首次治疗得分"
-        });
+        return (credit.score, credited_episode_status(p));
     }
     if p.data()["wardPlan"].is_object() {
         let monitor = if p.ward_monitor_ready() { 25 } else { 0 };
@@ -1575,8 +1621,12 @@ fn treatment_score(p: &Patient) -> (i32, &'static str) {
             "首诊监护与留观处置分阶段计分",
         );
     }
-    if p.outcome == "partial" && p.treatment_tier == "monitoring" {
-        return (25, device_stage_feedback(p.data()));
+    if p.outcome == "partial" && matches!(p.treatment_tier.as_str(), "monitoring" | "monitoring_interrupted") {
+        return (25, if p.treatment_tier == "monitoring" && p.ward_monitor_ready() {
+            device_stage_feedback(p.data())
+        } else {
+            "先前监护已计分；需重新落实床旁监护后再转介"
+        });
     }
     if p.outcome == "improved" {
         let tier_penalty = if p.treatment_tier == "secondary" {
@@ -1786,11 +1836,7 @@ fn assessment(p: &Patient, leaving: bool) -> V {
     } - extra_penalty;
     let referral = p.treatment_tier == "referral";
     let tx_detail = if let Some(credit) = &p.first_treatment_credit {
-        if credit.wrong_dx {
-            format!("{tx_status}（首次治疗时诊断未确认/有误）")
-        } else {
-            tx_status.to_owned()
-        }
+        format!("{tx_status}；{}", retained_credit_label(credit))
     } else if referral {
         format!("已完成转介 · {}", p.referral)
     } else if c["wardPlan"].is_object() {
@@ -1857,16 +1903,11 @@ impl Game {
         });
         p.report["patientId"] = json!(i);
         p.report["repeatFinish"] = json!(!first_finish);
-        p.report["finalDrugs"] = json!(if p.settled_drugs.is_empty() {
-            &p.drugs
-        } else {
-            &p.settled_drugs
-        });
-        p.report["finalDevices"] = json!(if p.settled_devices.is_empty() {
-            &p.devices
-        } else {
-            &p.settled_devices
-        });
+        // Pending modules form one in-progress submission; never combine one
+        // with a different, previously settled order in the discharge snapshot.
+        let pending = p.drugs_confirmed || p.devices_confirmed;
+        p.report["finalDrugs"] = json!(if pending { &p.drugs } else { &p.settled_drugs });
+        p.report["finalDevices"] = json!(if pending { &p.devices } else { &p.settled_devices });
         let adjustment = number(&p.report["ratingDelta"]) - previous_rating;
         let mut base_delta = number(&p.report["scoreDelta"]) - previous_score;
         self.stats.completeness_rating += adjustment;

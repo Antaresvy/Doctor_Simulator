@@ -355,14 +355,20 @@ function syncLeadingAge(text, age) {
 }
 
 function effectivePatientOrders(p) {
-    const rep = p.lastCompletenessReport;
-    const drugs = (Array.isArray(rep?.finalDrugs) && rep.finalDrugs.length)
-        ? rep.finalDrugs
-        : (p.settledDrugs?.length ? p.settledDrugs : (p.drugsUsed || []));
-    const devices = (Array.isArray(rep?.finalDevices) && rep.finalDevices.length)
-        ? rep.finalDevices
-        : (p.settledDevices?.length ? p.settledDevices : (p.devicesUsed || []));
-    return { drugs, devices };
+    // A returning patient shares their chart with the previous discharge. A
+    // prior report is not a live order, and two submissions must never be mixed.
+    const pending = p.drugsConfirmed || p.devicesConfirmed;
+    const drugs = pending ? (p.drugsUsed || []) : (p.settledDrugs || []);
+    const devices = pending ? (p.devicesUsed || []) : (p.settledDevices || []);
+    const rep = p.status === 'discharged' ? p.lastCompletenessReport : null;
+    return {
+        drugs: Array.isArray(rep?.finalDrugs) ? rep.finalDrugs : drugs,
+        devices: Array.isArray(rep?.finalDevices) ? rep.finalDevices : devices
+    };
+}
+
+function currentReferralMonitoring(p) {
+    return p.treatmentTier === 'monitoring' && p.stabilized && !p.unstable;
 }
 
 // Navigation describes existing controls; it never chooses an order or dispatches a clinical action.
@@ -389,7 +395,7 @@ function medicationNavigation(p) {
     }
     if (reason === 'no_options') return {text:'当前没有可开立的药物选项。'};
     if (reason === 'no_route' || !policy.hasDrugRoute) {
-        if (policy.canOrderDevice && !(p.treatmentTier === 'monitoring' && care)) {
+        if (policy.canOrderDevice && !(currentReferralMonitoring(p) && care)) {
             return {text:'本病例无普通用药方案，可在「仪器」中处置。', actionId:'btnDevice', label:'打开仪器'};
         }
         if (care) {
@@ -445,12 +451,21 @@ function renderMedicationReviewNote(patient) {
 }
 
 function formatTreatmentFeedback(p) {
-    if (p.first_treatment_credit && (p.outcome === 'relapsed' || p.outcome === 'improved')) {
-        const credit = p.first_treatment_credit;
-        const history = `保留首次治疗得分 ${credit.score}/45${credit.wrong_dx ? '（当时诊断未确认/有误）' : ''}`;
+    const credit = p.first_treatment_credit;
+    const history = credit ? `保留首次治疗得分 ${credit.score}/45${credit.wrong_dx ? '（当时诊断未确认/有误）' : ''}` : '';
+    if (credit && (p.outcome === 'relapsed' || p.outcome === 'improved')) {
         if (p.outcome === 'relapsed') return `病情再次不稳，需重新处置；${history}。`;
+        if (p.treatedWrongDx && ['first_line','effective','secondary'].includes(p.treatmentTier)) {
+            const c = p.caseData || {};
+            const nonCausal = c.treatmentFeedbackKind === 'support' ||
+                (c.correctDrugIds?.length === 1 && c.correctDrugIds[0] === 'no_drug') ||
+                (p.options?.treatment?.hasDrugRoute === false && c.correctDeviceIds?.length);
+            const current = nonCausal ? '本次补救处置已完成' : '本次仅对症改善';
+            return `${current}：补救时诊断未确认/有误，非病因治疗；${history}，不重复奖励。`;
+        }
         const route = {surgical_rescue:'手术补救', referral:'评估转介', ward_treatment:'留观处置'}[p.treatmentTier] || '补救处置';
-        return `${route}已完成；${history}，不重复奖励。`;
+        const diagnosis = ['first_line','effective','secondary'].includes(p.treatmentTier) ? '，补救时诊断已确认' : '';
+        return `${route}已完成${diagnosis}；${history}，不重复奖励。`;
     }
     if (p.referral) return p.treatmentTier === 'referral'
         ? `已完成评估转介：${p.referral}`
@@ -458,7 +473,8 @@ function formatTreatmentFeedback(p) {
     if (p.outcome === 'improved') {
         const authored = p.caseData?.correctDrugIds || [];
         const noDrugCase = authored.length === 1 && authored[0] === 'no_drug';
-        const txPts = p.lastCompletenessReport?.breakdown?.[0]?.score ?? p.settledScore;
+        const txPts = p.status === 'discharged'
+            ? (p.lastCompletenessReport?.breakdown?.[0]?.score ?? p.settledScore) : p.settledScore;
         const scoreTag = txPts > 0 ? ` ${txPts}/45` : '';
         const dxNote = p.treatedWrongDx ? '；诊断未确认/有误，治疗分折减 15' : '';
         if (noDrugCase) {
@@ -483,7 +499,8 @@ function formatTreatmentFeedback(p) {
         return `病因治疗好转（一线/等效方案${scoreTag}）`;
     }
     if (p.options.wardPlan && p.outcome === 'partial' && p.stabilized) return '首诊监护已完成，仍需完成留观治疗';
-    if (p.outcome === 'partial' && p.treatmentTier === 'monitoring') {
+    if (p.outcome === 'partial' && ['monitoring', 'monitoring_interrupted'].includes(p.treatmentTier)) {
+        if (!currentReferralMonitoring(p)) return '需重新落实床旁监护后再转介；' + (history || '先前监护已计分（25/45）');
         const required = p.caseData?.correctDeviceIds || [];
         const classifications = required.map(id => DEVICES.find(d => d.id === id)?.category);
         const monitor = classifications.includes('监护');
@@ -491,7 +508,7 @@ function formatTreatmentFeedback(p) {
         const stage = monitor
             ? (other ? '已完成监护与其他仪器处置' : '已完成监护稳定')
             : '已完成辅助仪器处置（检查/支持/操作等）';
-        return `${stage}，仍需评估转介（25/45）`;
+        return `${stage}，仍需评估转介${history ? '；' + history : '（25/45）'}`;
     }
     if (p.outcome === 'partial') return '治疗不完整：已包含部分有效药物/仪器，但未构成完整方案';
     if (p.outcome === 'worsened') return '治疗后病情加重';

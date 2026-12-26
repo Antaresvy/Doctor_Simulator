@@ -109,6 +109,7 @@ async function run(browser, width, height) {
         const pill = page.locator('#patientWorkbench .workflow-pill').filter({hasText:'治疗'});
         assert.doesNotMatch(await pill.getAttribute('class'), /is-done/);
         assert.match(await chart.locator('.pill-info').innerText(), /待重新处置/);
+        const relapsed = await page.evaluate(k => localStorage.getItem(k), key);
         const coins = await page.evaluate(() => snapshot.coins);
         await order('drug', c.correctDrugIds); await checkActive(40);
         await resume(); await order('device', c.correctDeviceIds);
@@ -118,6 +119,19 @@ async function run(browser, width, height) {
         assert.match(await chart.locator('.pill-info').innerText(), /已完成补救处置/);
         assert.deepEqual(await page.evaluate(() => [snapshot.stats.correct_treatments, snapshot.stats.stabilized,
             snapshot.stats.wrong_surgeries, snapshot.tx_streak, snapshot.coins]), [1, 2, 1, 1, coins]);
+
+        assert.equal(await chart.locator('.clinical-correction').count(), 0, 'resolved surgery warning must not remain current');
+        assert.match(await chart.locator('.info-block').filter({has: page.locator('h4', {hasText:'手术记录'})}).innerText(), /术后恶化/);
+        await page.evaluate(({key,relapsed}) => localStorage.setItem(key, relapsed), {key,relapsed});
+        await resume();
+        await diagnose('heat_stroke', false);
+        await order('drug', ['ns_iv','lorazepam']); await order('device', c.correctDeviceIds);
+        await resume();
+        const feedback = chart.locator('.info-block').filter({has: page.locator('h4', {hasText:'治疗反馈'})});
+        assert.match(await feedback.innerText(), /本次仅对症改善.*首次治疗得分 45\/45/);
+        assert.match(await chart.locator('.clinical-correction').innerText(), /本次仅对症改善/);
+        assert.deepEqual((await state()).settled_drugs.sort(), ['lorazepam','ns_iv']);
+        assert.equal((await state()).settled_score, 45);
 
         // A legitimately earned grant can coexist with an incomplete-order
         // correction. No missing device names are exposed while hints are off.

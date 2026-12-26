@@ -299,3 +299,155 @@ fn mild_ward_relapse_is_an_unstable_discharge_even_without_a_critical_face() {
         .unwrap()
         .contains("未完成"));
 }
+
+#[test]
+fn rescue_diagnosis_text_and_points_distinguish_this_order_from_the_first_credit() {
+    for (first_wrong, current_wrong, credit) in [(false, true, 45), (true, false, 30)] {
+        let mut g = completed(NMS, first_wrong);
+        surgery(&mut g, WRONG);
+        let c = g.patients[0].data();
+        let diagnosis = if current_wrong {
+            "heat_stroke"
+        } else {
+            c["correctDiagnosisId"].as_str().unwrap()
+        };
+        act(&mut g, "diagnosis", json!([diagnosis])).unwrap();
+        let before = (g.coins, g.tx_streak, g.stats.correct_treatments);
+        orders(&mut g);
+        let notice = g
+            .notice_log
+            .iter()
+            .rev()
+            .find(|n| n.text.contains("首次治疗得分"))
+            .unwrap();
+        let message = notice.text.as_str();
+        let p = &g.patients[0];
+        assert_eq!(p.treated_wrong_dx, current_wrong);
+        assert_eq!((g.coins, g.tx_streak, g.stats.correct_treatments), before);
+        let row = &assessment(p, false)["breakdown"][0];
+        assert_eq!(row["score"], credit);
+        for text in [message, row["detail"].as_str().unwrap()] {
+            assert_eq!(text.contains("本次仅对症改善"), current_wrong, "{text}");
+            assert_eq!(text.contains("补救时诊断已确认"), !current_wrong, "{text}");
+            assert_eq!(
+                text.contains("首次治疗时诊断未确认/有误"),
+                first_wrong,
+                "{text}"
+            );
+            assert!(!text.contains("折减 15"), "no second reduction: {text}");
+        }
+        if current_wrong {
+            assert!(p
+                .clinical_feedback
+                .as_ref()
+                .unwrap()
+                .text
+                .contains("本次仅对症改善"));
+        }
+    }
+}
+
+#[test]
+fn nonoperative_rescue_retires_only_the_active_postoperative_deterioration_warning() {
+    let mut g = completed(NMS, false);
+    surgery(&mut g, WRONG);
+    let past = g.patients[0].surgery_history.clone();
+    assert_eq!(
+        g.patients[0].clinical_feedback.as_ref().unwrap().kind,
+        ClinicalFeedbackKind::Surgery
+    );
+    let mut unrelated = g.clone();
+    act(&mut unrelated, "reassess", json!([UNPLANNED_OBSERVATION])).unwrap();
+    let unrelated_warning = unrelated.patients[0]
+        .clinical_feedback
+        .as_ref()
+        .unwrap()
+        .text
+        .clone();
+    orders(&mut unrelated);
+    assert_eq!(
+        unrelated.patients[0]
+            .clinical_feedback
+            .as_ref()
+            .unwrap()
+            .text,
+        unrelated_warning
+    );
+    orders(&mut g);
+    assert!(
+        g.patients[0].clinical_feedback.is_none(),
+        "old warning is no longer current: {:?}",
+        g.patients[0].clinical_feedback
+    );
+    assert_eq!(g.stats.wrong_surgeries, 1);
+    assert_eq!(g.patients[0].surgery_history, past);
+    assert!(past[0]["summary"].as_str().unwrap().contains("-60"));
+}
+
+#[test]
+fn same_record_return_shows_only_this_visits_orders_and_preserves_the_prior_report() {
+    let mut g = game(NMS);
+    let c = g.patients[0].data();
+    act(&mut g, "diagnosis", json!([c["correctDiagnosisId"]])).unwrap();
+    surgery(&mut g, WRONG);
+    orders(&mut g);
+    act(&mut g, "discharge", json!([])).unwrap();
+    let first = g.patients[0].report.clone();
+    assert_eq!(first["finalDrugs"], c["correctDrugIds"]);
+    g.patients[0].monitor["returnRoll"] = json!(0.0);
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.patients[0].returns, 1);
+    assert!(g.patients[0].settled_drugs.is_empty() && g.patients[0].settled_devices.is_empty());
+    let second = json!(["ns_iv", "lorazepam"]);
+    act(&mut g, "drug", second.clone()).unwrap();
+    assert_eq!(json!(g.patients[0].drugs), second);
+    act(&mut g, "device", c["correctDeviceIds"].clone()).unwrap();
+    assert_eq!(json!(g.patients[0].settled_drugs), second);
+    assert_eq!(g.patients[0].report, first);
+    act(&mut g, "discharge", json!([])).unwrap();
+    assert_eq!(g.patients[0].report["finalDrugs"], second);
+}
+
+#[test]
+fn real_monitoring_referral_relapse_requires_fresh_monitoring_and_keeps_earned_credit() {
+    let mut g = game("ext_general_surgery_gastric_perforation");
+    let c = g.patients[0].data();
+    act(&mut g, "diagnosis", json!([c["correctDiagnosisId"]])).unwrap();
+    act(&mut g, "device", c["correctDeviceIds"].clone()).unwrap();
+    let care = json!(["specialty_targeted"]);
+    for previous_referral in [false, true] {
+        let mut run = g.clone();
+        if previous_referral {
+            act(&mut run, "care", care.clone()).unwrap();
+            let due = run.patients[0].pending_referral.as_ref().unwrap().due_at;
+            wait(&mut run, due);
+        }
+        surgery(&mut run, "lap_appendectomy");
+        let before = run.now;
+        assert!(act(&mut run, "care", care.clone())
+            .unwrap_err()
+            .contains("监护"));
+        assert_eq!(run.now, before);
+        if !previous_referral {
+            let mut corrected = run.clone();
+            surgery(&mut corrected, "gi_perforation_repair");
+            assert!(corrected.patients[0].stabilized);
+            assert!(
+                act(&mut corrected, "care", care.clone()).is_err(),
+                "surgery does not resubmit the monitoring order"
+            );
+        }
+        act(&mut run, "device", c["correctDeviceIds"].clone()).unwrap();
+        assert!(run.patients[0].clinical_feedback.is_none());
+        let row = &assessment(&run.patients[0], false)["breakdown"][0];
+        assert_eq!(row["score"], if previous_referral { 45 } else { 25 });
+        assert!(row["detail"].as_str().unwrap().contains("仍需评估转介"));
+        act(&mut run, "care", care.clone()).unwrap();
+        let due = run.patients[0].pending_referral.as_ref().unwrap().due_at;
+        wait(&mut run, due);
+        assert_eq!(
+            (run.patients[0].settled_score, run.stats.correct_treatments),
+            (45, 1)
+        );
+    }
+}
