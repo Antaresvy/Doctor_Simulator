@@ -67,7 +67,8 @@ async function checkCaseMigration(current) {
     assert.deepEqual(migrated.variants, {220: ['card_acs_01__v1']});
     const reload = loadBrowserBridge();
     assert.equal((await reload({kind: 'view'})).patients[0].case, 220);
-    await reload(save);
+    await reload({kind:'settings', settings:{masterVolume:34}});
+    await assert.rejects(resume(save), /其他页面/);
     assert.equal(storage.get(backup), original);
 
     legacy.collection.push(1082);
@@ -91,6 +92,8 @@ async function checkCaseMigration(current) {
     const base = await init({kind: 'view'});
     assert.equal(base.cases.length, 1082);
     assert.equal(base.cases.filter(c => c.department === 'cardiology').length, 58);
+    const staleNew = loadBrowserBridge();
+    await staleNew({kind:'view'});
     const start = await init({kind: 'start', mode: 'campaign', difficulty: 'easy', level: 1, department: 'cardiology'});
     assert.equal(start.department, 'cardiology');
     assert(start.patients.length > 0);
@@ -98,6 +101,15 @@ async function checkCaseMigration(current) {
 
     // Load a stable outpatient fixture through the same persisted format the app uses.
     const saved = JSON.parse(storage.get(key));
+    const change = {kind:'settings', settings:{masterVolume:12}};
+    await assert.rejects(staleNew(change), /其他页面/);
+    const stale = loadBrowserBridge();
+    await stale({kind:'view'});
+    await init(change);
+    const written = storage.get(key);
+    await assert.rejects(stale({kind:'standby_until_event'}), /其他页面/);
+    assert.equal(storage.get(key), written);
+    assert.equal((await stale({kind:'view'})).now, saved.now);
     await checkCaseMigration(saved);
     const template = saved.patients.find(p => p.status === 'active');
     const index = base.cases.findIndex(c => c.id === caseId);

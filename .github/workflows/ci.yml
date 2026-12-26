@@ -58,6 +58,7 @@ jobs:
       - name: Run active browser end-to-end tests
         run: |
           NODE_PATH="$PWD/legacy/node_modules" node tests/web.cjs
+          NODE_PATH="$PWD/legacy/node_modules" node tests/repair-browser.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/medication.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/clinical-feedback.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/rescue-extension-browser.cjs
