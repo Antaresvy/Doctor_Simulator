@@ -63,8 +63,8 @@
 - [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L1，更新日志与交接。
 
 ### Task 12: L2
-- [ ] 复现 node ui.cjs，针对 game-ui.js 增加失败用例。右移后 Enter 仍精神科。确认焦点科室并检查鼠标。
-- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L2，更新日志与交接。
+- [x] 复现 node ui.cjs，针对 game-ui.js 增加失败用例。右移后 Enter 仍精神科。确认焦点科室并检查鼠标。
+- [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L2，更新日志与交接。
 
 ### Task 13: L3
 - [ ] 复现 node ui.cjs / node probes.cjs，针对 dialogs.js screens.js 增加失败用例。留观多选零分与教程权重冲突。提交前说明和按科室模式生成教程。
@@ -140,3 +140,7 @@
 ### C-L1 · 8b7fc47
 
 按床位资格显示操作。原腾床列表过滤手术却遗漏留观，实测 5 项。统一筛选与提交条件，6 床有两张锁床时仅显示 4 项，已住院患者只显示转科及取消。 验证 node tests/repair-browser.cjs 通过。
+
+### C-L2 · 30faf3c
+
+让键盘确认当前科室。原右移到肝胆内科后 Enter 仍进精神科。方向键同步选择，Tab 聚焦后 Enter 也激活当前项，保留鼠标切换测试。 验证 node tests/repair-browser.cjs 通过。
