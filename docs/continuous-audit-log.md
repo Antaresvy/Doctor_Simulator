@@ -125,3 +125,7 @@
 ### C-M1 · c90b16e
 
 释放床位后及时安置普通候诊者。原入口仅有回床者才触发。现按已有资格统一分床，回床优先。出院、转科、收治后等待 0 分钟即入 op-01，保留满床计时和延时限制，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib ordinary_queue_claims 通过。
+
+### C-M2 · 86819d0
+
+抢救加班封顶时立即计入未稳处罚。原来评级刷新早于罚记，93 和 1093 未扣分。登记后同步重算，续诊与立即交班均 83 和 1083，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib normal_overtime_caps 通过。

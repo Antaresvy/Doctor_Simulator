@@ -39,8 +39,8 @@
 - [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M1，更新日志与交接。
 
 ### Task 6: M2
-- [ ] 复现 node probes.cjs，针对 shift.rs 增加失败用例。18:00 未稳仍 93。罚分后同步评级为 83，验证立即交班及续诊。
-- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M2，更新日志与交接。
+- [x] 复现 node probes.cjs，针对 shift.rs 增加失败用例。18:00 未稳仍 93。罚分后同步评级为 83，验证立即交班及续诊。
+- [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M2，更新日志与交接。
 
 ### Task 7: M3
 - [ ] 复现 node more-ui.cjs，针对 web.rs bridge.js 增加失败用例。开启提示高亮 0。玩法设置刷新选项和分数，测试开关及折扣。
@@ -116,3 +116,7 @@
 ### C-M1 · c90b16e
 
 释放床位后及时安置普通候诊者。原入口仅有回床者才触发。现按已有资格统一分床，回床优先。出院、转科、收治后等待 0 分钟即入 op-01，保留满床计时和延时限制，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib ordinary_queue_claims 通过。
+
+### C-M2 · 86819d0
+
+抢救加班封顶时立即计入未稳处罚。原来评级刷新早于罚记，93 和 1093 未扣分。登记后同步重算，续诊与立即交班均 83 和 1083，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib normal_overtime_caps 通过。
