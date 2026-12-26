@@ -87,8 +87,8 @@
 - [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B2，更新日志与交接。
 
 ### Task 18: B3
-- [ ] 复现 node catalog.cjs，针对 options.rs database/*/cases.json 增加失败用例。转介首项 488/491 命中及 6 例重复。按患者稳定排列并验证唯一性。
-- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B3，更新日志与交接。
+- [x] 复现 node catalog.cjs，针对 options.rs database/*/cases.json 增加失败用例。转介首项 488/491 命中及 6 例重复。按患者稳定排列并验证唯一性。
+- [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B3，更新日志与交接。
 
 ### Task 19: B4
 - [ ] 复现 node probes.cjs / node active-aware.cjs，针对 clinical.rs doctor.rs shift.rs 增加失败用例。重复诊断提状态，提前离岗查体五轮赚 100。约束重复正收益并检查正常留存、技能购买。
@@ -164,3 +164,7 @@
 ### C-B2 · d448249
 
 区分通关和星级。种子 23451 八班纯等待原全三星，改后均零星且分数与解锁不变。至少正确治疗 1 人，二星覆盖新患者四分之一，三星至少一半且零死亡，沿用分数线。提前离岗空班星级测试按新规则更新。Rust 239 项，已重建，主动策略结果另记。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib stars_require 通过。
+
+### C-B3 · f0b26be
+
+稳定打乱转介和精神科仪器并替换六个同科同名干扰项。原固定顺序泄露，按既有患者种子分流洗牌，保留提示标记。实包非精神科首项正确 488/491 降至 186/491，精神科仪器完整正确前缀 18/18 降至 0/18，显示重名 0。数据 1082 和 66486 组合、Rust 240 项通过。B2 主动 128 班交班 127，三星 109，原 33079 仍失败，见 replay/logs/B2-active。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib referrals_and_devices_do 通过。
