@@ -515,6 +515,8 @@ function applyScreenEnterAnimation(container) {
     setTimeout(cleanup, 400);
 }
 
+const starRule = '正常交班即可晋级。正确治疗至少 1 人才有星，达到本班新患者的 25% 才可获二星，达到 50% 且零死亡才可获三星。仍需满足分数线。';
+
 function buildTutorialScoringHtml() {
     const hintsOn = Boolean(gameState.settings && gameState.settings.hintsEnabled);
     return `
@@ -534,7 +536,7 @@ function buildTutorialScoringHtml() {
                 <div class="tutorial-score-row"><span>恶化返院 / 不稳定出院</span><span class="tutorial-score-val"><span class="score-neg">-50</span> / <span class="score-neg">-30</span></span></div>
                 <div class="tutorial-score-row"><span>危重死亡（基础扣分）</span><span class="tutorial-score-val"><span class="score-neg">-200</span></span></div>
                 <div class="tutorial-score-row"><span>失败红线</span><span class="tutorial-score-val">${gameState.mode === 'endless' ? '无尽累计死亡 ≥ 3' : '闯关单班死亡 ≥ 2'}</span></div>
-                <div class="tutorial-score-note">难度倍率：简单×0.8 · 普通×1.0 · 困难×1.1 · 地狱×1.25；星级：简单 400/700/900 · 其余 500/700/900。</div>
+                <div class="tutorial-score-note">难度倍率：简单×0.8 · 普通×1.0 · 困难×1.1 · 地狱×1.25；星级：简单 400/700/900 · 其余 500/700/900。${starRule}</div>
             </div>
         </div>
         <div class="tutorial-hints-callout">
@@ -1507,6 +1509,7 @@ function renderScreen() {
       <p class="coin-summary">${coinIcon()} 本班经济 <strong>${signedPoints(snapshot.doctor.net)}</strong> · 全局余额 <strong>${snapshot.coins}</strong></p>
       <p>总分：<strong>${score}</strong>（${getDifficultyName(gameState.difficulty)} × ${getDifficultyMultiplier(gameState.difficulty)}${gameState.usedHintsThisShift?' ×0.80 提示局':''}）</p>
       <div class="settle-stars">${starStr}</div>
+      <p>${starRule}</p>
       <p>班次难度评级：${gameState.shiftRating > 0 ? '+' : ''}${gameState.shiftRating}</p>
       ${(gameState.successfulSurgeries > 0 || gameState.wrongSurgeries > 0 || gameState.redundantSurgeries > 0) ? `<p style="font-size:12px;color:var(--muted);">手术记录：成功 ${gameState.successfulSurgeries || 0} 台${gameState.wrongSurgeries > 0 ? ' · 失误 ' + gameState.wrongSurgeries + ' 台' : ''}${gameState.redundantSurgeries > 0 ? ' · 重复 ' + gameState.redundantSurgeries + ' 台' : ''}</p>` : ''}
       ${gameState.returnHospitalCount > 0 ? `<p style="color:var(--danger);font-size:12px;">离院后病情恶化返院：${gameState.returnHospitalCount} 人次</p>` : ''}

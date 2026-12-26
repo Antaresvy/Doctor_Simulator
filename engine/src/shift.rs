@@ -1235,13 +1235,26 @@ impl Game {
             - 30 * s.redundant_surgeries
             + self.rating;
         self.score = (raw.max(0) as f64 * self.multiplier()).floor() as i32;
-        self.stars = match self.score {
+        // Keep survival-based unlocks and the raw score separate from stars.
+        // Carried reviews cannot earn another initial treatment this shift.
+        let patients = self.patients.iter().filter(|p| !p.carried).count() as i32;
+        let treated = s.correct_treatments;
+        let ceiling = if treated == 0 {
+            0
+        } else if treated * 4 < patients {
+            1
+        } else if treated * 2 < patients || s.deaths > 0 {
+            2
+        } else {
+            3
+        };
+        self.stars = ceiling.min(match self.score {
             900.. => 3,
             700.. => 2,
             500.. => 1,
             400.. if self.easy() => 1,
             _ => 0,
-        };
+        });
     }
 
     pub(crate) fn finish(&mut self, early: bool) {
@@ -1975,12 +1988,12 @@ mod tests {
     fn early_handoff_does_not_record_progress() {
         let mut g = day();
         g.finish(true);
-        assert_eq!((g.stars, g.progress[0], g.unlocked), (3, 0, 1));
+        assert_eq!((g.stars, g.progress[0], g.unlocked), (0, 0, 1));
         g.phase = "game".into();
         g.now = 1015;
         g.advance(15, true);
         assert_eq!(g.phase, "handoff");
-        assert_eq!((g.now, g.progress[0], g.unlocked), (1020, 3, 2));
+        assert_eq!((g.now, g.progress[0], g.unlocked), (1020, 0, 2));
     }
 
     #[test]

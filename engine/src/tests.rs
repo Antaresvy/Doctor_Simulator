@@ -3393,3 +3393,16 @@ fn rest_requires_five_elapsed_minutes_even_at_handoff() {
     assert_eq!(g.now, 485);
     assert_eq!(g.view()["doctor"]["stress"], 9);
 }
+
+#[test]
+fn stars_require_treatment_coverage_and_a_safe_handoff() {
+    for (treated, deaths, stars) in [(0,0,0), (1,0,1), (2,0,2), (4,0,3), (5,1,2)] {
+        let mut g = care_game(0);
+        g.difficulty = "hell".into();
+        for _ in 1..8 { g.spawn(0); }
+        g.stats.correct_treatments = treated;
+        g.stats.deaths = deaths;
+        g.finish(false);
+        assert_eq!((g.stars, g.progress[0], g.unlocked), (stars, stars, 2));
+    }
+}
