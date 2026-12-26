@@ -19,8 +19,8 @@
 复现原始证据请按 /tmp/clinic-codex-astra63-audit/REPRODUCE.md 第 1 节另建临时目录，运行 node 名称.cjs，对照原 logs/名称.log。原脚本含旧行为断言，修复后用项目回归判断。执行每项均先按下表入口增加失败断言，再修复、复测，提交后在持续日志和本交接追加证据。最终运行 cargo test --manifest-path engine/Cargo.toml、构建脚本、数据校验和 tests/*.cjs 全部脚本，比较实际内嵌 WASM。
 
 ### Task 1: H1
-- [ ] 复现 node ui.cjs，针对 browser.js 增加失败用例。旧页查体将 534 写回 490。以最后读写原文核对版本，串行写入，验证首次、设置、冲突回滚。
-- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 H1，更新日志与交接。
+- [x] 复现 node ui.cjs，针对 browser.js 增加失败用例。旧页查体将 534 写回 490。以最后读写原文核对版本，串行写入，验证首次、设置、冲突回滚。
+- [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 H1，更新日志与交接。
 
 ### Task 2: H2
 - [ ] 复现 node ui.cjs，针对 screens.js bridge.js 增加失败用例。闯关接班 0 人。仅相邻同科同难度使用 next，验证保留 1 人及换科。
@@ -96,3 +96,7 @@
 ## 检查点
 
 未勾选为待办。Rust 文件均位于 engine/src/。中途若修改 Rust 而未记录重建，须 python3 engine/build.py 后再测页面。
+
+### C-H1 · 5be104a
+
+拦截旧页覆盖存档。普通写入原先只核对迁移备份，实测并发首存两次均成功。现在逐次比对原文，Web Locks 串行化，冲突回滚提示刷新。无锁环境仍做内容比对，极端同时写存在竞态。修正测试等待动作名后，cardiology-smoke.cjs 首存、设置、迁移二次写入和 Chromium 并发及旧页查体均红转绿。 验证 node tests/repair-browser.cjs 通过。
