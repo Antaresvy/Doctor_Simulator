@@ -180,3 +180,43 @@
 - 运行 NODE_PATH="$PWD/legacy/node_modules" CARGO_TARGET_DIR=/tmp/clinic-repair63/target CARGO_NET_OFFLINE=true out=/tmp/clinic-repair63/final bash /tmp/clinic-repair63/regress.sh。脚本追加结果，重跑请改用新 out 目录并先 mkdir。Rust 242 通过，生成物解压逐字节一致，engine.js SHA256 ec5d196b9d97e6009562c37b1109f9895b54030a48d1f2b76177ddbea883cc8d，WASM 9e839c78cabf54fc0311001c06a2417c3f6e450b7f19f576eb2c9f3aa5a7c18d。待核对 final/result 的 29 项退出码和浏览器日志，确认后追加终验。
 - 独立复审范围为 9b62bed..39e01a2 的生产代码差异。单次只读输出截断约 794 token，未独立重跑。未确认新增回归，仍有 H1 无 Web Locks 环境同时写入竞争。设计取舍为 B1 仅受限双人补时，B2 覆盖率门槛为初次校准，B4 仅限制零治疗中断重开刷查体及重复正确诊断，不阻止有治疗的短局赚取其他收入。未改技能定价、全局留存或正常交班解锁。英文仍部分翻译。未实测线上、实体移动设备、多周真实学习曲线。其他未编号设计与工程建议未纳入本轮，如无尽交班重载入口、提前结束时在途检查、加班不可操作按钮、CI 重建比对和发布范围。
 - 失败证据见 /tmp/clinic-repair63/*-red、L5-rounded-test-failure 和各项记录。H1 用例等待动作名曾校正，M3 首次前端未刷新，L5 首次测试受取整干扰。B2 空班及 B4 重复奖励旧预期因设计改变同步更新，保留原分数与误诊代价断言。B1 和 B2 矩阵为各项提交重建时结果，后续版本请用 replay/ 下对应脚本重放。
+
+## 最终交接 · 用户要求停止
+
+五小时额度最后读数 11%，周额度 55%。立即停止新修复、审查和后续测试。工作树 /home/krvy/.cache/clinic-standby-interrupt，分支 fix/interrupt-standby-on-return。基线 9b62bed，最后代码和生成物 3b2987e，文档检查点 bc7a1cb，最终 HEAD 为本节所在文档提交，可用 git log -1 --oneline 获取。19 项均已实施并通过各项针对性回归，详情见以上逐项记录。未推送、合并或发布。未接触真实存档。
+
+|编号|代码提交|完成内容|
+|---|---|---|
+|H1|5be104a|拦截旧页覆盖存档|
+|H2|9f53a4c|保留正常下一关的留观接班|
+|H3|7ccc1f4|登记延时接诊中新开的留观|
+|H4|c0693c4|阻止改诊断后重复领取留观奖励|
+|M1|c90b16e|释放床位后及时安置普通候诊者|
+|M2|86819d0|抢救加班封顶时立即计入未稳处罚|
+|M3|93ee6ad|同步临床提示选项与折扣|
+|M4|43e784b|补全图鉴的转介和留观阶段|
+|M5|f194eec|按新增多余仪器扣费|
+|M6|56a804c|为读取失败保留重试入口|
+|L1|8b7fc47|按床位资格显示操作|
+|L2|30faf3c|让键盘确认当前科室|
+|L3|d4a5367|说明留观单选规则和实际教程分权|
+|L4|1bdd6f6|修正英语选关导航和覆盖承诺|
+|L5|c6fb78c|按实际累计等待时间恢复|
+|B1|396e1f5|给地狱常规双危重留出可达路径|
+|B2|d448249|区分通关和星级|
+|B3|f0b26be|稳定打乱转介和精神科仪器并替换六个同科同名干扰项|
+|B4|3b2987e|限制重复诊断和中途重开的查体收益|
+
+### 当前构建与未完项
+
+- 实包 engine.js SHA256 ec5d196b9d97e6009562c37b1109f9895b54030a48d1f2b76177ddbea883cc8d，解压 WASM 9e839c78cabf54fc0311001c06a2417c3f6e450b7f19f576eb2c9f3aa5a7c18d，与本机构建相同。
+- 截止交接 /tmp/clinic-repair63/final/result 已确认通过 27/29 项，含 Rust 242 测试。通过项目为 alternate-feedback-matrix.cjs, cardiology-smoke.cjs, cargo, catalog-treatment-feedback.cjs, clinical-feedback.cjs, feedback-coverage-wasm.cjs, lab-guide.cjs, legacy-check, legacy-ui, legacy-unit, medication-wasm.cjs, medication.cjs, ordinary-consult.cjs, ordinary-feedback-matrix.cjs, overtime-standby-browser.cjs, patient-status-browser.cjs, patient-status.cjs, playtest-wasm.cjs, repair-browser.cjs, rescue-extension-browser.cjs, rescue-extension-wasm.cjs, shift-review-return-browser.cjs, shift-review-return.cjs, syntax, timing-wasm.cjs, treatment-routes.cjs, validate。
+- 已返回非零退出码的终验项目为 无。无最终退出码的项目为 tutorial.cjs, web.cjs。停止时已启动的脚本可能仍在写日志，未开始或未取得退出码都不能视为通过。原始失败与修正见逐项记录，保留日志。
+- 无未提交源代码。未跟踪目录 legacy/node_modules/ 为原有依赖，legacy/test-results/ 为隔离测试输出，两者均原样保留。只提交两份文档。
+- Dot 接手后先核对 git status --short、git log -1 和上述 result。获准继续后在 Web 根目录只补跑下列缺失或失败项目，检查退出码和日志，再更新审计记录。不要将本轮视为已完整验收。
+
+    NODE_PATH="$PWD/legacy/node_modules" node tests/tutorial.cjs
+
+    NODE_PATH="$PWD/legacy/node_modules" node tests/web.cjs
+
+关键限制包括无 Web Locks 时的极端竞态、英语部分翻译、B1 未覆盖任意三危重、B2 星级门槛与 B4 跨局收入尚未真人长期校准。B2 主动策略 127/128 交班，109 三星。独立差异复审存在输出截断，未独立复跑。分阶段探针未在最后生成物上全数重跑。技能定价及未编号建议见交接文件上一节。
