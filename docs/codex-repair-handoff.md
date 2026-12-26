@@ -55,8 +55,8 @@
 - [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M5，更新日志与交接。
 
 ### Task 10: M6
-- [ ] 复现 node more-ui.cjs，针对 browser.js bridge.js 增加失败用例。拒读关窗后空白。可重试且不写未知档。
-- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 M6，更新日志与交接。
+- [x] 复现 node more-ui.cjs，针对 browser.js bridge.js 增加失败用例。拒读关窗后空白。可重试且不写未知档。
+- [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 M6，更新日志与交接。
 
 ### Task 11: L1
 - [ ] 复现 node ui.cjs，针对 dialogs.js 增加失败用例。病房可再入院和锁床可腾。过滤无效操作，留合法出院。
@@ -132,3 +132,7 @@
 ### C-M5 · f194eec
 
 按新增多余仪器扣费。监护分支提前返回导致 5 项额外选择余额仍为 115。复用每项 3 金币规则，重复确认不再扣，转介后 129，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib monitoring_only_charges 通过。
+
+### C-M6 · 56a804c
+
+为读取失败保留重试入口。无快照时原本关窗白屏，现在显示持续可见的加载失败页。Chromium 拒读后恢复权限重试成功，两次核对磁盘均未改变。 验证 node tests/repair-browser.cjs 通过。
