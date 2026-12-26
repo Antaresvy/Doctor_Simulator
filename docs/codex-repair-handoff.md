@@ -75,8 +75,8 @@
 - [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 L4，更新日志与交接。
 
 ### Task 15: L5
-- [ ] 复现 node probes.cjs，针对 shift.rs 增加失败用例。1 分钟交班恢复。按满 5 分钟计，验证中断与读档。
-- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 L5，更新日志与交接。
+- [x] 复现 node probes.cjs，针对 shift.rs 增加失败用例。1 分钟交班恢复。按满 5 分钟计，验证中断与读档。
+- [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 L5，更新日志与交接。
 
 ### Task 16: B1
 - [ ] 复现 node pairs.cjs，针对 clinical.rs 增加失败用例。11 科 880 条无双稳。限定地狱普通双人有效模块条件，测试 55 分钟、既有 +25 与单人边界。
@@ -152,3 +152,7 @@
 ### C-L4 · 1bdd6f6
 
 修正英语选关导航和覆盖承诺。英语下实测下一步仍为中文，现为 Next，返回和开始同步翻译。中英文设置均注明部分翻译，病例与其他界面仍有中文。 验证 node tests/repair-browser.cjs 通过。
+
+### C-L5 · c6fb78c
+
+按实际累计等待时间恢复。原来收班前 1 分钟会额外恢复。首次全量 236 过 1 失败，测试 advance(3) 会向上取整为 5 分钟，改用真实到达事件断言时钟。班内保存余数，新班清零。1 分钟收班不恢复，中断后重载再等 3 加 1 才恢复，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib rest_requires_five 通过。

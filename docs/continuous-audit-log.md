@@ -161,3 +161,7 @@
 ### C-L4 · 1bdd6f6
 
 修正英语选关导航和覆盖承诺。英语下实测下一步仍为中文，现为 Next，返回和开始同步翻译。中英文设置均注明部分翻译，病例与其他界面仍有中文。 验证 node tests/repair-browser.cjs 通过。
+
+### C-L5 · c6fb78c
+
+按实际累计等待时间恢复。原来收班前 1 分钟会额外恢复。首次全量 236 过 1 失败，测试 advance(3) 会向上取整为 5 分钟，改用真实到达事件断言时钟。班内保存余数，新班清零。1 分钟收班不恢复，中断后重载再等 3 加 1 才恢复，Rust 全量通过。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib rest_requires_five 通过。
