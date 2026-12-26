@@ -762,6 +762,15 @@ impl Game {
             p.outcome.clear();
             p.ward_plan_result = V::Null;
             p.settled_score = 0;
+        } else if p.first_treatment_credit.is_none()
+            && p.treatment_tier != "monitoring_interrupted"
+            && matches!(p.outcome.as_str(), "partial" | "worsened")
+        {
+            // Old incomplete orders have been cleared for this returned visit.
+            // Keep their discharge report, not a stale current-treatment hint.
+            p.outcome.clear();
+            p.treatment_tier.clear();
+            p.settled_score = 0;
         }
         p.stabilized = false;
         p.critical = allow_critical && (current_critical || p.severity >= 5);

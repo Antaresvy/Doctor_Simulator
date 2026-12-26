@@ -451,3 +451,35 @@ fn real_monitoring_referral_relapse_requires_fresh_monitoring_and_keeps_earned_c
         );
     }
 }
+
+#[test]
+fn uncredited_partial_treatment_return_starts_with_no_current_orders_or_outcome() {
+    for worsened in [false, true] {
+        let mut g = game(NMS);
+        let c = g.patients[0].data();
+        // Use a longer controlled clock for the wrong-order control only;
+        // the normal partial path retains its natural hard deadline.
+        if worsened { g.patients[0].countdown = 200; }
+        act(&mut g, "diagnosis", json!([c["correctDiagnosisId"]])).unwrap();
+        act(&mut g, "drug", if worsened { json!([c["decoyDrugIds"][0]]) } else { json!(["ns_iv"]) }).unwrap();
+        act(&mut g, "device", c["correctDeviceIds"].clone()).unwrap();
+        assert_eq!(g.patients[0].outcome, if worsened { "worsened" } else { "partial" });
+        assert!(g.patients[0].first_treatment_credit.is_none());
+        let before_rewards = g.stats.correct_treatments;
+        act(&mut g, "discharge", json!([])).unwrap();
+        let prior_report = g.patients[0].report.clone();
+        g.patients[0].monitor["returnRoll"] = json!(0.0);
+        g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+        let p = &g.patients[0];
+        assert_eq!(p.returns, 1);
+        assert_eq!(p.report, prior_report);
+        assert!(p.drugs.is_empty() && p.devices.is_empty() && p.settled_drugs.is_empty() && p.settled_devices.is_empty());
+        assert_eq!(p.outcome, "", "no current treatment has been submitted");
+        assert_eq!(p.settled_score, 0);
+        assert!(p.first_treatment_credit.is_none());
+        assert_eq!(g.stats.correct_treatments, before_rewards);
+        orders(&mut g);
+        assert_eq!(g.patients[0].settled_score, 45);
+        assert_eq!(g.stats.correct_treatments, before_rewards + 1);
+    }
+}
