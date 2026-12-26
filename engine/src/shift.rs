@@ -697,7 +697,7 @@ impl Game {
             prior_exams,
             diag_rewarded: p.diag_rewarded,
             first_wrong_tx_forgiven: p.first_wrong_tx_forgiven,
-            prior_success: p.prior_success || p.outcome == "improved",
+            prior_success: p.prior_success || p.outcome == "improved" || p.first_treatment_credit.is_some(),
             case: p.case,
             name: format!("{}（复诊）", p.name),
             age: p.age,
@@ -746,7 +746,9 @@ impl Game {
             .unwrap_or((base - 10) as i64) as i32;
         p.complexity = current.min(base - 4).max(-100);
         p.severity = tier(p.complexity).max(m["currentSeverityTier"].as_i64().unwrap_or(0) as i32);
-        if p.data()["wardPlan"].is_object() {
+        let current_critical = m["currentCritical"] == true;
+        p.reopen_credited_treatment();
+        if p.data()["wardPlan"].is_object() && p.first_treatment_credit.is_none() {
             // The return is a new treatment attempt. Keep the previous discharge report,
             // but do not let an old plan lock or score the new round.
             p.outcome.clear();
@@ -754,7 +756,7 @@ impl Game {
             p.settled_score = 0;
         }
         p.stabilized = false;
-        p.critical = allow_critical && (m["currentCritical"] == true || p.severity >= 5);
+        p.critical = allow_critical && (current_critical || p.severity >= 5);
         p.countdown = 0;
         if p.critical {
             p.critical_rescue_extension_used = false;

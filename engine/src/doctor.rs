@@ -177,7 +177,7 @@ impl Doctor {
         self.adjust(-6, 0, 3, 4);
     }
 
-    fn excess(&mut self, coins: &mut i32, at: i32, p: &Patient, extra: i32) {
+    pub(super) fn excess(&mut self, coins: &mut i32, at: i32, p: &Patient, extra: i32) {
         if extra > 0 {
             self.record(
                 coins,

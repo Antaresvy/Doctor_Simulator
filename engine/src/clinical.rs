@@ -225,6 +225,26 @@ impl Patient {
             && number(&self.ward_plan_result["care"]) == 10
     }
 
+    pub(super) fn reopen_credited_treatment(&mut self) {
+        if self.outcome == "improved" {
+            self.first_treatment_credit.get_or_insert(FirstTreatmentCredit {
+                score: self.settled_score,
+                wrong_dx: self.treated_wrong_dx,
+            });
+        } else if self.first_treatment_credit.is_none() {
+            return;
+        }
+        self.outcome = "relapsed".into();
+        self.treatment_tier.clear();
+        self.referral.clear();
+        self.ward_plan_result = V::Null;
+        // Settled orders are chart history, not currently submitted orders.
+        self.drugs.clear();
+        self.devices.clear();
+        self.drugs_confirmed = false;
+        self.devices_confirmed = false;
+    }
+
     fn treatment_complete(&self) -> bool {
         if self.data()["wardPlan"].is_object() {
             self.ward_plan_complete()
@@ -311,6 +331,15 @@ impl Game {
 
     fn reward_treatment(&mut self, i: usize, extra: i32) {
         let p = &self.patients[i];
+        if p.first_treatment_credit.is_some() {
+            // A repeat rescue can incur ordinary excess-order costs, but never
+            // a second correct-treatment count, coin/streak or doctor-state bonus.
+            self.doctor.excess(&mut self.coins, self.now, p, extra);
+            return;
+        }
+        if !p.treated_wrong_dx {
+            self.stats.correct_treatments += 1;
+        }
         let score = number(&assessment(p, false)["totalScore"]);
         self.doctor.success(&mut self.coins, self.now, p, score, extra);
         if !p.treated_wrong_dx && !p.prior_success {
@@ -806,7 +835,6 @@ impl Game {
                 p.countdown = 0;
                 p.severity = (p.severity - 1).max(0);
                 p.settled_score = treatment_score(p).0;
-                self.stats.correct_treatments += 1;
                 self.reward_treatment(i, 0);
                 self.emit("change", Some(i), "评估转介完成".into());
             } else {
@@ -992,9 +1020,6 @@ impl Game {
         let result = if let Some(plan) = complete {
             let wrong_dx = p.correct != Some(true);
             p.treated_wrong_dx = wrong_dx;
-            if !wrong_dx {
-                self.stats.correct_treatments += 1;
-            }
             if p.critical {
                 if !p.stabilized {
                     self.stats.stabilized += 1;
@@ -1045,7 +1070,11 @@ impl Game {
             let (tx_pts, _) = treatment_score(p);
             p.settled_score = tx_pts;
             reward = Some(extra_drugs + extra_devices);
-            let base = completed_treatment_feedback(p, plan.penalty, tx_pts);
+            let base = if p.first_treatment_credit.is_some() {
+                format!("本次处置后病情已重新稳定；保留首次治疗得分 {tx_pts}/45，不重复奖励")
+            } else {
+                completed_treatment_feedback(p, plan.penalty, tx_pts)
+            };
             // Keep existing outcome and score; risk and unnecessary choices are
             // important even when the required combination was present.
             let risky_devices = ids(c, "decoyDeviceIds");
@@ -1192,9 +1221,6 @@ impl Game {
         if complete {
             p.outcome = "improved".into();
             p.treatment_tier = "ward_treatment".into();
-            if !legacy_already_counted {
-                self.stats.correct_treatments += 1;
-            }
         } else {
             p.outcome = "partial".into();
         }
@@ -1234,7 +1260,7 @@ impl Game {
             .iter()
             .find(|s| s["id"] == p.surgery_id)
             .and_then(|s| s["displayName"].as_str())
-            .unwrap_or(&p.surgery_id);
+            .unwrap_or(&p.surgery_id).to_owned();
         let (kind, summary) = if p.surgery_done {
             self.stats.redundant_surgeries += 1;
             p.complexity = (p.complexity - 6).max(-100);
@@ -1250,6 +1276,15 @@ impl Game {
             };
             p.wrong_surgeries = 0;
             p.surgery_done = true;
+            if p.first_treatment_credit.is_some() && !p.data()["wardPlan"].is_object() && p.outcome != "improved" {
+                // Correcting the operation remains a valid alternative rescue.
+                p.outcome = "improved".into();
+                p.treatment_tier = "surgical_rescue".into();
+                p.drugs.clear();
+                p.devices.clear();
+                p.drugs_confirmed = false;
+                p.devices_confirmed = false;
+            }
             p.complexity = (p.complexity + 35).min(-10);
             p.severity = tier(p.complexity);
             if p.critical && !p.stabilized {
@@ -1267,6 +1302,9 @@ impl Game {
         } else {
             self.stats.wrong_surgeries += 1;
             p.wrong_surgeries += 1;
+            if p.stabilized || p.outcome == "improved" {
+                p.reopen_credited_treatment();
+            }
             p.complexity = (p.complexity - 16).max(-100);
             p.severity = tier(p.complexity).max(p.severity + 1).min(5);
             if p.critical {
@@ -1460,6 +1498,13 @@ fn completed_treatment_feedback(p: &Patient, penalty: i32, tx_pts: i32) -> Strin
 }
 
 fn treatment_score(p: &Patient) -> (i32, &'static str) {
+    if let Some(credit) = &p.first_treatment_credit {
+        return (credit.score, if p.treatment_complete() {
+            "本次已完成补救处置，保留首次治疗得分"
+        } else {
+            "当前补救处置未完成，保留首次治疗得分"
+        });
+    }
     if p.data()["wardPlan"].is_object() {
         let monitor = if p.ward_monitor_ready() { 25 } else { 0 };
         let followup =
@@ -1679,7 +1724,13 @@ fn assessment(p: &Patient, leaving: bool) -> V {
         _ => -70,
     } - extra_penalty;
     let referral = p.treatment_tier == "referral";
-    let tx_detail = if referral {
+    let tx_detail = if let Some(credit) = &p.first_treatment_credit {
+        if credit.wrong_dx {
+            format!("{tx_status}（首次治疗时诊断未确认/有误）")
+        } else {
+            tx_status.to_owned()
+        }
+    } else if referral {
         format!("已完成转介 · {}", p.referral)
     } else if c["wardPlan"].is_object() {
         let medication = number(&p.ward_plan_result["medication"]);
@@ -1720,7 +1771,9 @@ impl Game {
         let easy = self.easy();
         let p = &mut self.patients[i];
         let op = p.slot.starts_with("op-");
-        let unstable = !p.treatment_complete() && (unstable_face(p) || op);
+        // A mild-looking face does not cancel documented instability after relapse.
+        let unstable = !p.treatment_complete()
+            && (unstable_face(p) || op || (p.first_treatment_credit.is_some() && p.unstable));
         let previous_score = number(&p.report["scoreDelta"]);
         let previous_rating = number(&p.report["ratingDelta"]);
         let previous_ward_exam_penalty = number(&p.report["wardExamPenalty"]);
@@ -2460,3 +2513,6 @@ mod rescue_extension_tests;
 
 #[cfg(test)]
 mod ordinary_consult_tests;
+
+#[cfg(test)]
+mod surgical_relapse_tests;

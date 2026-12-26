@@ -45,3 +45,18 @@ for (const [id, expected, reject] of [
 }
 assert.deepEqual(errors, []);
 console.log('Catalog treatment presentation: 8 fixtures passed.');
+
+for (const [outcome, tier, expected] of [
+    ['relapsed', '', '需重新处置'],
+    ['improved', 'first_line', '补救处置已完成'],
+    ['improved', 'surgical_rescue', '手术补救已完成'],
+    ['improved', 'referral', '评估转介已完成'],
+    ['improved', 'ward_treatment', '留观处置已完成']
+]) {
+    const p = mockPatient('psy_nms_01', {outcome, treatmentTier:tier, settledScore:30,
+        first_treatment_credit:{score:30, wrong_dx:true}, referral:tier==='referral' ? '已提交的转介' : ''});
+    const text = format(p);
+    assert.ok(text.includes(expected) && text.includes('首次') && text.includes('30/45'), text);
+    assert.doesNotMatch(text, /一线|45\/45|ns_iv|恶性综合征/);
+}
+console.log('Relapsed and rescued charts: 5 feedback fixtures passed.');

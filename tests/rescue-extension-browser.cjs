@@ -95,6 +95,30 @@ async function run(browser, width, height) {
         assert.equal(await chart.getByText(/危重 · 剩余约/).count(), 0);
         await resume(); assert.equal(await marker.count(), 0);
 
+        // Reproduce a genuine second episode, not a synthetic countdown edit.
+        await click('#btnSurgery'); await click('[data-surgery-id]'); await click('#surgeryConfirm'); await settle();
+        if (touch) await click('#btnCloseDrawer');
+        for (let waits = 0; (await state()).surgery_until > 0; waits++) {
+            assert(waits < 10, 'booked operation did not return');
+            if (touch) await click('#btnMobileMore');
+            await click('#btnWait'); await settle();
+        }
+        await resume();
+        assert.equal((await state()).countdown, 40);
+        assert(await page.locator('#btnDrug').isEnabled() && await page.locator('#btnDevice').isEnabled());
+        const pill = page.locator('#patientWorkbench .workflow-pill').filter({hasText:'治疗'});
+        assert.doesNotMatch(await pill.getAttribute('class'), /is-done/);
+        assert.match(await chart.locator('.pill-info').innerText(), /待重新处置/);
+        const coins = await page.evaluate(() => snapshot.coins);
+        await order('drug', c.correctDrugIds); await checkActive(40);
+        await resume(); await order('device', c.correctDeviceIds);
+        assert.equal((await state()).countdown, 0);
+        assert.equal(await marker.count(), 0);
+        assert.match(await pill.getAttribute('class'), /is-done/);
+        assert.match(await chart.locator('.pill-info').innerText(), /已完成补救处置/);
+        assert.deepEqual(await page.evaluate(() => [snapshot.stats.correct_treatments, snapshot.stats.stabilized,
+            snapshot.stats.wrong_surgeries, snapshot.tx_streak, snapshot.coins]), [1, 2, 1, 1, coins]);
+
         // A legitimately earned grant can coexist with an incomplete-order
         // correction. No missing device names are exposed while hints are off.
         await seed(true);

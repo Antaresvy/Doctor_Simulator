@@ -445,6 +445,13 @@ function renderMedicationReviewNote(patient) {
 }
 
 function formatTreatmentFeedback(p) {
+    if (p.first_treatment_credit && (p.outcome === 'relapsed' || p.outcome === 'improved')) {
+        const credit = p.first_treatment_credit;
+        const history = `保留首次治疗得分 ${credit.score}/45${credit.wrong_dx ? '（当时诊断未确认/有误）' : ''}`;
+        if (p.outcome === 'relapsed') return `病情再次不稳，需重新处置；${history}。`;
+        const route = {surgical_rescue:'手术补救', referral:'评估转介', ward_treatment:'留观处置'}[p.treatmentTier] || '补救处置';
+        return `${route}已完成；${history}，不重复奖励。`;
+    }
     if (p.referral) return p.treatmentTier === 'referral'
         ? `已完成评估转介：${p.referral}`
         : `已选转介：${p.referral}。尚未完成评估，可重新选择。`;

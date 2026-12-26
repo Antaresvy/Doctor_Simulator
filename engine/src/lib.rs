@@ -79,6 +79,14 @@ struct ClinicalFeedback {
     hint_text: Option<String>,
 }
 
+// A new illness episode on the same chart can require treatment again. Its
+// clinical outcome is live; its first successful treatment award is final.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct FirstTreatmentCredit {
+    score: i32,
+    wrong_dx: bool,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 struct Patient {
     case: usize,
@@ -143,6 +151,8 @@ struct Patient {
     settled_devices: Vec<String>,
     #[serde(default)]
     settled_score: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    first_treatment_credit: Option<FirstTreatmentCredit>,
     #[serde(default, skip_serializing_if = "V::is_null")]
     ward_plan_result: V,
     #[serde(default)]

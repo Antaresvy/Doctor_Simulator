@@ -52,3 +52,8 @@ expect('transferred to a different service',{...treated,status:'transferred_out'
 expect('left before visit',{status:'left'},{},'已离院');
 expect('variant marker retained',{...treated,variant:1},{},'已完成首轮处置（变体）');
 console.log('Patient status labels: '+checked+' fixtures passed.');
+expect('monitored return with a previous success is not fresh intake',
+    {...diagnosed,returns:1,outcome:'relapsed',first_treatment_credit:{score:45}}, {}, '病情再次不稳 · 待重新处置');
+expect('successful repeat treatment is not a new first treatment',
+    {...treated,first_treatment_credit:{score:45}}, {}, '已完成补救处置');
+console.log('Return and rescue stage labels passed.');

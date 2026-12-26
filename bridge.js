@@ -41,13 +41,14 @@ function visitStageLabel(p, options, chiefComplaint) {
     if (options.wardPlan && (p.correct === true || p.outcome)) return '留观处置待完成';
     if (p.outcome === 'worsened') return '病情加重 · 待重新处置';
     if (p.unstable && p.wrong_surgeries > 0) return '术后病情不稳 · 待重新处置';
+    if (p.outcome === 'relapsed') return '病情再次不稳 · 待重新处置';
     if (p.outcome === 'improved') {
         if (options.reassessment && !options.reassessment.fallback && !p.reassessment_result)
             return '首轮处置完成 · 待留观复评';
         // An offered operation is not an indication. Respect hints-off mode.
         if (!p.surgery_done && options.surgery?.some(choice => choice.hint))
             return '首轮处置完成 · 待评估手术';
-        return '已完成首轮处置';
+        return p.first_treatment_credit ? '已完成补救处置' : '已完成首轮处置';
     }
     if (p.drugs_confirmed || p.devices_confirmed) return '医嘱待补齐';
     if (p.outcome === 'partial') return '处置未完成';
