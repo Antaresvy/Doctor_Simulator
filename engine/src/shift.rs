@@ -1038,6 +1038,7 @@ impl Game {
                         .any(|p| p.status == "active" && p.critical && !p.stabilized)
                 {
                     self.stats.unstable_prognosis += 1;
+                    self.refresh_rating();
                 }
                 self.overtime = false;
                 self.overtime_settled = true;
@@ -2082,13 +2083,23 @@ mod tests {
         let mut g = day();
         g.now = g.end - 5;
         g.spawn(1);
+        g.patients[0].complexity = -92;
+        g.patients[0].deterioration = 500.;
         g.advance(15, false);
         assert!(g.overtime);
         g.advance(50, false);
+        let mut extended = g.clone();
+        extended.exam_overtime = true;
+        extended.patients[0].exam_followthrough = true;
+        extended.advance(15, false);
+        assert_eq!(extended.phase, "game");
+        assert_eq!((extended.rating, extended.score), (83, 1083));
         assert_eq!(g.now, 1070);
         g.advance(15, false);
         assert_eq!(g.phase, "handoff");
         assert_eq!((g.now, g.stats.unstable_prognosis), (1080, 1));
+        assert_eq!(g.rating, 83);
+        assert_eq!(g.score, 1000 + g.rating);
     }
 
     #[test]
