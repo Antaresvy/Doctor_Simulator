@@ -37,6 +37,7 @@ jobs:
           node tests/playtest-wasm.cjs
           node tests/catalog-treatment-feedback.cjs
           node tests/patient-status.cjs
+          node tests/ordinary-consult.cjs
           node tests/feedback-coverage-wasm.cjs
           node tests/ordinary-feedback-matrix.cjs
           node tests/alternate-feedback-matrix.cjs

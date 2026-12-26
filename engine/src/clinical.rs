@@ -479,6 +479,9 @@ impl Game {
                 return Ok(());
             }
             "consult" if !c["wardPlan"].is_object() => {
+                if p.consulted {
+                    return Err("本次接诊已完成会诊".into());
+                }
                 let dept = single()?;
                 let target = &diagnosis(p).ok_or("请先给出诊断")?["primaryDept"];
                 if *target == self.department || dept == self.department {
@@ -488,11 +491,18 @@ impl Game {
                     .iter()
                     .find(|d| d["id"] == dept)
                     .ok_or("没有该会诊科室")?;
-                if *target == dept {
+                if p.correct == Some(true)
+                    && c["correctDiagnosisId"] == p.diagnosis
+                    && *target == dept
+                {
                     self.stats.consults += 1;
                     p.consulted = true;
                     p.clear_feedback(ClinicalFeedbackKind::Consult);
+                    if p.critical && !p.stabilized {
+                        self.stats.stabilized += 1;
+                    }
                     p.stabilized = true;
+                    p.countdown = 0;
                     self.emit(
                         "change",
                         Some(i),
@@ -2158,7 +2168,7 @@ mod tests {
         let mut g = game();
         act(&mut g, "diagnosis", &["hyperthyroid"]);
         act(&mut g, "consult", &["endocrinology"]);
-        assert_eq!(g.stats.consults, 1);
+        assert_eq!((g.stats.consults, g.stats.wrong_treatments), (0, 1));
         act(&mut g, "diagnosis", &["anxiety"]);
         assert_eq!((g.stats.correct_diagnoses, g.stats.wrong_diagnoses), (1, 0));
         assert_eq!(g.collection, vec![0]);
@@ -2447,3 +2457,6 @@ mod referral_timing_tests;
 
 #[cfg(test)]
 mod rescue_extension_tests;
+
+#[cfg(test)]
+mod ordinary_consult_tests;

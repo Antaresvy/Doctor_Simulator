@@ -262,6 +262,11 @@ function updateConsultButtonState(p) {
         btnConsult.title = btnConsult.disabled ? '当前不可申请会诊' : '申请会诊';
         return;
     }
+    if (p.consultCompleted) {
+        btnConsult.disabled = true;
+        btnConsult.title = '本次接诊已完成会诊';
+        return;
+    }
     const diag = p.caseData.diagnosisOptions.find(o => o.id === p.diagnosisId);
     if (!diag || diag.primaryDept === gameState.department) {
         btnConsult.disabled = true;
@@ -378,7 +383,7 @@ function openSurgeryModal(patientId) {
 function openConsultModal(patientId) {
     const p = gameState.patients.find(pp => pp.uid === patientId);
     if (!p || p.inSurgery) return;
-    if (!p.diagnosisId) return;
+    if (!p.diagnosisId || (!p.options.wardPlan && p.consultCompleted)) return;
     const diag = p.caseData.diagnosisOptions.find(o => o.id === p.diagnosisId);
     if (!diag || (p.options.wardPlan ? !p.options.treatment.canOrderConsult : diag.primaryDept === gameState.department)) return;
     const showHint = !p.options.wardPlan && isClinicalHintActive('consult');
