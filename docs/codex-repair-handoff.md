@@ -47,8 +47,8 @@
 - [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 M3，更新日志与交接。
 
 ### Task 8: M4
-- [ ] 复现 node catalog.cjs，针对 presentation.js bridge.js 增加失败用例。图鉴缺转介、留观。按路径列前置和替代动作，验证无药监护及专科例外。
-- [ ] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 M4，更新日志与交接。
+- [x] 复现 node catalog.cjs，针对 presentation.js bridge.js 增加失败用例。图鉴缺转介、留观。按路径列前置和替代动作，验证无药监护及专科例外。
+- [x] 修复后运行 Node 或 Chromium 对应脚本，预期 0 失败。独立提交 M4，更新日志与交接。
 
 ### Task 9: M5
 - [ ] 复现 node probes.cjs，针对 clinical.rs doctor.rs 增加失败用例。多余 5 项同为 144。按新增项计费，验证差额 15 和无重复扣费。
@@ -124,3 +124,7 @@
 ### C-M3 · 93ee6ad
 
 同步临床提示选项与折扣。原设置仅回传偏好，实测即时高亮 0。首次修正后页面仍 0，发现患者视图持有旧选项。引擎切换提示时回传选项和分数，刷新患者视图，关闭保留已用。Rust 235 项与实际 WASM 开启 1 关闭 0 通过，统一重建到 M3。 验证 node tests/repair-browser.cjs 通过。
+
+### C-M4 · 43e784b
+
+补全图鉴的转介和留观阶段。原先只拼药械，card_flutter_cti_01 复现漏转介。按当前 491 个专科路线显示确诊与必要监护，精神科直接转介和药械替代分列，留观列检查及结算步骤。逐例检查转介标签和留观阶段。 验证 node tests/catalog-treatment-feedback.cjs 通过。
