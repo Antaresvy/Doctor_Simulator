@@ -748,6 +748,9 @@ impl Game {
         p.severity = tier(p.complexity).max(m["currentSeverityTier"].as_i64().unwrap_or(0) as i32);
         let current_critical = m["currentCritical"] == true;
         p.reopen_credited_treatment();
+        // A completed or failed referral from an earlier visit is history,
+        // not a pending assessment for this new return.
+        p.referral.clear();
         // The completed visit's orders remain in its discharge report. Start a
         // fresh submission on the same chart without inheriting those orders.
         p.settled_drugs.clear();

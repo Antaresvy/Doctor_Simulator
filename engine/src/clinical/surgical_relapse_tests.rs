@@ -483,3 +483,35 @@ fn uncredited_partial_treatment_return_starts_with_no_current_orders_or_outcome(
         assert_eq!(g.stats.correct_treatments, before_rewards + 1);
     }
 }
+
+#[test]
+fn unfinished_referral_return_does_not_inherit_previous_failed_referral_label() {
+    let mut g = game("ext_general_surgery_gastric_perforation");
+    let c = g.patients[0].data();
+    act(&mut g, "diagnosis", json!([c["correctDiagnosisId"]])).unwrap();
+    act(&mut g, "device", c["correctDeviceIds"].clone()).unwrap();
+    let wrong = json!([c["carePlan"].as_array().unwrap().iter().find(|row| row["correct"] != true).unwrap()["id"]]);
+    let right = json!([c["carePlan"].as_array().unwrap().iter().find(|row| row["correct"] == true).unwrap()["id"]]);
+    act(&mut g, "care", wrong).unwrap();
+    let due = g.patients[0].pending_referral.as_ref().unwrap().due_at;
+    wait(&mut g, due);
+    assert!(!g.patients[0].referral.is_empty());
+    act(&mut g, "discharge", json!([])).unwrap();
+    let prior_report = g.patients[0].report.clone();
+    g.patients[0].monitor["returnRoll"] = json!(0.0);
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.patients[0].returns, 1);
+    assert_eq!(g.patients[0].report, prior_report);
+    assert_eq!(g.patients[0].treatment_tier, "monitoring_interrupted");
+    assert_eq!(treatment_score(&g.patients[0]).0, 25);
+    assert!(g.patients[0].pending_referral.is_none());
+    assert!(g.patients[0].referral.is_empty(), "old failed referral is not a new current referral");
+    assert!(act(&mut g, "care", right.clone()).is_err());
+    act(&mut g, "device", c["correctDeviceIds"].clone()).unwrap();
+    act(&mut g, "care", right).unwrap();
+    let due = g.patients[0].pending_referral.as_ref().unwrap().due_at;
+    wait(&mut g, due);
+    assert_eq!(g.patients[0].settled_score, 45);
+    assert_eq!(g.stats.correct_treatments, 1);
+    assert_eq!(g.patients[0].report, prior_report);
+}
