@@ -169,3 +169,7 @@
 ### C-B1 · 396e1f5
 
 给地狱常规双危重留出可达路径。两名非精神科无捷径、无需复核、仅两名可操作危重且首人 +10 有效模块仍在时，第二人首次合格模块给总计 +20。最早第 55 分钟提交余 5 分钟，保持等时死亡。首人、单人、困难普通组合及三人仍 +10，强制复核 +25 不变。Rust 238 项，重建后 replay/pairs.cjs 11 科各 12/80 双稳，合计 0 到 132。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib rescue_extension_tests 通过。
+
+### C-B2 · d448249
+
+区分通关和星级。种子 23451 八班纯等待原全三星，改后均零星且分数与解锁不变。至少正确治疗 1 人，二星覆盖新患者四分之一，三星至少一半且零死亡，沿用分数线。提前离岗空班星级测试按新规则更新。Rust 239 项，已重建，主动策略结果另记。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib stars_require 通过。

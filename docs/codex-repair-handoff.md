@@ -83,8 +83,8 @@
 - [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B1，更新日志与交接。
 
 ### Task 17: B2
-- [ ] 复现 node probes.cjs / node balance.cjs / node active-aware.cjs，针对 shift.rs 增加失败用例。种子 23451 零处置全三星。区分晋级与星级，主动、被动和死亡对照。
-- [ ] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B2，更新日志与交接。
+- [x] 复现 node probes.cjs / node balance.cjs / node active-aware.cjs，针对 shift.rs 增加失败用例。种子 23451 零处置全三星。区分晋级与星级，主动、被动和死亡对照。
+- [x] 修复后运行 cargo test --manifest-path engine/Cargo.toml --lib，预期 0 失败。独立提交 B2，更新日志与交接。
 
 ### Task 18: B3
 - [ ] 复现 node catalog.cjs，针对 options.rs database/*/cases.json 增加失败用例。转介首项 488/491 命中及 6 例重复。按患者稳定排列并验证唯一性。
@@ -160,3 +160,7 @@
 ### C-B1 · 396e1f5
 
 给地狱常规双危重留出可达路径。两名非精神科无捷径、无需复核、仅两名可操作危重且首人 +10 有效模块仍在时，第二人首次合格模块给总计 +20。最早第 55 分钟提交余 5 分钟，保持等时死亡。首人、单人、困难普通组合及三人仍 +10，强制复核 +25 不变。Rust 238 项，重建后 replay/pairs.cjs 11 科各 12/80 双稳，合计 0 到 132。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib rescue_extension_tests 通过。
+
+### C-B2 · d448249
+
+区分通关和星级。种子 23451 八班纯等待原全三星，改后均零星且分数与解锁不变。至少正确治疗 1 人，二星覆盖新患者四分之一，三星至少一半且零死亡，沿用分数线。提前离岗空班星级测试按新规则更新。Rust 239 项，已重建，主动策略结果另记。 验证 cargo test --locked --manifest-path engine/Cargo.toml --lib stars_require 通过。
