@@ -45,6 +45,19 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
             await p.evaluate(async () => { await sequence; });
         };
         const cases = (await act(p,{kind:'view'})).cases;
+        await load({...base,settings:{...base.settings,hintsEnabled:false}});
+        await click('[data-slot="op-01"]');
+        for (const expected of [1,0]) {
+            await click('#btnHudSettings');
+            await click('[data-settings-tab=general]');
+            await click('[data-setting=hintsEnabled]');
+            await click('#settingsClose');
+            await click('#btnDiag');
+            assert.equal(await p.locator('.diag-option.hint-highlight').count(),expected);
+            assert.equal(await p.evaluate(() => snapshot.used_hints),true);
+            assert.equal(await p.evaluate(() => snapshot.score),(await save()).score);
+            await click('#diagClose');
+        }
         const idx = cases.findIndex(c => c.id === 'exp_psy_old_ledger');
         const seed = {...base,next_arrival:0,now:1019,patients:[{
             ...base.patients[0],case:idx,slot:'wd-01',admitted:true,correct:true,

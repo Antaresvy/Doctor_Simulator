@@ -501,6 +501,7 @@ impl Game {
                 }
                 if self.phase == "game" && self.settings["hintsEnabled"] == true {
                     self.used_hints = true;
+                    self.refresh_score();
                 }
             }
             "tutorial" => {

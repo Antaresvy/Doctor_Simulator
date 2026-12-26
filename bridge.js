@@ -348,7 +348,13 @@ function dispatch(action, openTutorial = false) {
         const view = await window.__TAURI__.core.invoke('action', {a:action});
         if (preference) {
             if (action.kind === 'settings') {
-                if (snapshot && view && view.settings) snapshot.settings = view.settings;
+                if (snapshot && view?.settings) {
+                    Object.assign(snapshot, view);
+                    if (view.options && gameState.screen === 'game') {
+                        syncView(snapshot);
+                        renderHUD();
+                    }
+                }
             } else {
                 snapshot = view;
                 if (gameState.screen === 'game') {
