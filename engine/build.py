@@ -8,8 +8,11 @@ import subprocess
 root = Path(__file__).resolve().parent
 target = 'wasm32-unknown-unknown'
 out = Path(os.environ.get('CARGO_TARGET_DIR', root / 'target')).resolve()
-subprocess.run(['cargo', 'build', '--lib', '--locked', '--release', '--target', target,
-                '--target-dir', out], cwd=root, check=True)
+# Compress relocation encodings only for the stripped release bundle; a
+# debug Wasm build must retain its original code offsets for DWARF.
+subprocess.run(['cargo', 'rustc', '--lib', '--locked', '--release', '--target', target,
+                '--target-dir', out, '--', '-C', 'link-arg=--compress-relocations'],
+               cwd=root, check=True)
 wasm = (out / target / 'release/clinic_web.wasm').read_bytes()
 # Keep the offline build a single asset, below static-hosting size limits.
 packed = gzip.compress(wasm, compresslevel=9, mtime=0)

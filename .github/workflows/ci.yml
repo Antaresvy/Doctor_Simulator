@@ -37,6 +37,8 @@ jobs:
           git diff --exit-code -- database/simulated-labs.json
       - name: Run active Rust engine regressions
         run: cargo test --locked --manifest-path engine/Cargo.toml --lib
+      - name: Verify debug WebAssembly build remains supported
+        run: cargo build --lib --locked --target wasm32-unknown-unknown --manifest-path engine/Cargo.toml
       - name: Rebuild shipped WebAssembly bundle
         id: build_wasm
         run: python3 engine/build.py
