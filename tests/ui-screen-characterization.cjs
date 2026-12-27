@@ -12,20 +12,22 @@ const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
 
 async function characterize(browser,width,height){
-    const touch=width<1024, rows=[];
+    const touch=width<1024, rows=[], errors=[];
     const clinic=await openClinicPage({browser,url,contextOptions:{
         viewport:{width,height},isMobile:touch,hasTouch:touch,reducedMotion:'reduce'
-    },fixture:async page=>page.addInitScript(()=>{
+    },fixture:async page=>{
+        page.on('pageerror',e=>errors.push(e.message));
+        page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+        await page.addInitScript(()=>{
         // WASM scenarios are repeatable; deterministic UI randomness is not
         // shared with the engine random stream.
         Object.defineProperty(crypto,'getRandomValues',{value:array=>{array.fill(21);return array;}});
         let seed=0x2e91343a;
         Math.random=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296;};
-    })});
-    const {page}=clinic, errors=[];
+        });
+    }});
+    const {page}=clinic;
     page.setDefaultTimeout(20000);
-    page.on('pageerror',e=>errors.push(e.message));
-    page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
     async function click(selector){
         const target=page.locator(selector).first();
         await target[touch?'tap':'click']();
