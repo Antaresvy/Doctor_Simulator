@@ -861,7 +861,7 @@ impl Game {
                             })
                             .ok_or("无法为此患者办理出院")?;
                         let s = target.slot.clone();
-                        self.discharge(j);
+                        self.discharge(j, false);
                         s
                     }
                     ("admit", None) => return Err("病房已满，请申请转科或加急腾床".into()),
@@ -881,11 +881,7 @@ impl Game {
                 15
             }
             "discharge" => {
-                self.discharge(i);
-                if self.assign_available_waiters() {
-                    self.refresh_rating();
-                }
-                self.finish_empty_overtime();
+                self.discharge(i, true);
                 return Ok(());
             }
             _ => return Err("未知诊疗操作".into()),
@@ -1896,7 +1892,7 @@ fn unstable_face(p: &Patient) -> bool {
 }
 
 impl Game {
-    fn discharge(&mut self, i: usize) {
+    fn discharge(&mut self, i: usize, direct: bool) {
         let before = self.rating;
         self.refresh_score();
         let raw = self.raw_rating();
@@ -1992,18 +1988,10 @@ impl Game {
         {
             p.followup = rng.gen_range(earliest..latest);
         }
-        let raw_delta = self.raw_rating() - raw;
+        let mut raw_delta = self.raw_rating() - raw;
         self.refresh_rating();
-        let net = self.rating - before;
-        let score_net = self.score - score;
-        let receipt = json!({
-            "ratingBefore":before,"rawBefore":raw,"scoreBefore":score,"previousRating":previous_rating,
-            "previousScore":previous_score,"ratingAfter":self.rating,"ratingNet":net,"scoreAfter":self.score,
-            "scoreNet":score_net,"loadDelta":raw_delta-adjustment,"adjustment":net-raw_delta,
-            "baseDelta":base_delta,"multiplier":(self.multiplier()*10000.).round()/10000.,
-            "monitoring":self.patients[i].monitor["shouldDeteriorate"],"windowMinutes":5
-        });
-        self.patients[i].report["receipt"] = receipt;
+        let initial_net = self.rating - before;
+        let initial_score_net = self.score - score;
         if let Some((name, total_score, wrong_items, misdiagnosed, treated_effective)) =
             discharge_settlement
         {
@@ -2018,11 +2006,42 @@ impl Game {
             );
             self.check_stress();
         }
-        self.emit(
-            "followup",
-            Some(i),
-            format!("{summary} · 当班净变化 {net:+} · 总分 {score_net:+}"),
-        );
+        // Keep the historical notice order (departure, then admission/return).
+        // Only a direct discharge includes the same-instant queue reconciliation;
+        // the discharge inside expedited admission has its own patient-local receipt.
+        let original = format!("{summary} · 当班净变化 {initial_net:+} · 总分 {initial_score_net:+}");
+        self.emit("followup", Some(i), original.clone());
+        let notice_id = self.next_notice_id;
+        if direct {
+            let raw_without_clamp = self.raw_rating() - self.rating_clamp_offset;
+            if self.assign_available_waiters() {
+                self.refresh_rating();
+            }
+            self.finish_empty_overtime();
+            // Preserve both original rating refreshes and their clamp offsets:
+            // the receipt's raw delta should include actual changes in the state,
+            // not the accumulated clipping from either refresh.
+            raw_delta += self.raw_rating() - self.rating_clamp_offset - raw_without_clamp;
+        }
+        let net = self.rating - before;
+        let score_net = self.score - score;
+        self.patients[i].report["receipt"] = json!({
+            "ratingBefore":before,"rawBefore":raw,"scoreBefore":score,"previousRating":previous_rating,
+            "previousScore":previous_score,"ratingAfter":self.rating,"ratingNet":net,"scoreAfter":self.score,
+            "scoreNet":score_net,"loadDelta":raw_delta-adjustment,"adjustment":net-raw_delta,
+            "baseDelta":base_delta,"multiplier":(self.multiplier()*10000.).round()/10000.,
+            "monitoring":self.patients[i].monitor["shouldDeteriorate"],"windowMinutes":5
+        });
+        if (net, score_net) != (initial_net, initial_score_net) {
+            let settled = format!("{summary} · 当班净变化 {net:+} · 总分 {score_net:+}");
+            if let Some(notice) = self.notice_log.iter_mut().find(|n| n.id == notice_id) {
+                notice.text = settled.clone();
+            }
+            let original = format!("{} · {original}", self.patients[i].name);
+            if let Some(notice) = self.notices.iter_mut().rev().find(|n| **n == original) {
+                *notice = format!("{} · {settled}", self.patients[i].name);
+            }
+        }
     }
 }
 

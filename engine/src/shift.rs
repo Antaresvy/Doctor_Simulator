@@ -2364,6 +2364,125 @@ mod tests {
     }
 
     #[test]
+    fn discharge_receipt_includes_same_minute_bed_assignment() {
+        for level in [1, 2] {
+            for kind in ["none", "ordinary", "exam", "referral", "critical", "exam_overtime"] {
+                let mut g = day();
+                g.level = level;
+                g.unlocked = level;
+                g.difficulty = "easy".into();
+                g.critical_enabled = false;
+                g.now = if level == 1 { 480 } else { 1020 };
+                g.end = if level == 1 { 1020 } else { 1920 };
+                g.next_arrival = 0;
+                g.spawn(0);
+                // Populate the real outpatient capacity with quiet, distinct occupants.
+                let template = g.patients[0].clone();
+                for bed in 2..=g.outpatient_capacity() {
+                    let mut p = template.clone();
+                    p.slot = format!("op-{bed:02}");
+                    g.patients.push(p);
+                }
+                let target_slot = g.patients[0].slot.clone();
+                if kind != "none" {
+                    let mut p = template.clone();
+                    p.status = "waiting".into();
+                    p.slot.clear();
+                    p.complexity = -60;
+                    if kind == "critical" {
+                        g.difficulty = "hard".into();
+                        g.critical_enabled = true;
+                        p.critical = true;
+                        p.unstable = true;
+                        p.countdown = 21;
+                    }
+                    p.exam_returning = matches!(kind, "exam" | "exam_overtime");
+                    p.referral_returning = kind == "referral";
+                    p.exam_batch_done = if p.exam_returning { vec!["tsh".into()] } else { vec![] };
+                    if kind == "exam_overtime" {
+                        g.now = g.end;
+                        g.exam_overtime = true;
+                        p.exam_followthrough = true;
+                        g.patients[0].exam_followthrough = true;
+                    }
+                    g.patients.push(p);
+                }
+                g.refresh_rating();
+                let (before, score_before, now) = (g.rating, g.score, g.now);
+                g.apply(&json!({"kind":"discharge","i":0})).unwrap();
+                assert_eq!(g.now, now);
+                assert_eq!(g.patients[0].status, "discharged");
+                if kind != "none" { assert_eq!(g.patients.last().unwrap().slot, target_slot); }
+                if kind == "critical" { assert_eq!(g.patients.last().unwrap().countdown, 21); }
+                let report = &g.patients[0].report;
+                let r = &report["receipt"];
+                assert_eq!(r["ratingBefore"], before, "{level}/{kind}");
+                assert_eq!(r["scoreBefore"], score_before, "{level}/{kind}");
+                assert_eq!(r["ratingAfter"], g.rating, "{level}/{kind}");
+                assert_eq!(r["scoreAfter"], g.score, "{level}/{kind}");
+                assert_eq!(r["ratingNet"], g.rating-before, "{level}/{kind}");
+                assert_eq!(r["scoreNet"], g.score-score_before, "{level}/{kind}");
+                let points = |v: &V| v.as_i64().unwrap() as i32;
+                assert_eq!(points(&r["loadDelta"]) + points(&report["ratingDelta"]) - points(&r["previousRating"]) + points(&r["adjustment"]), g.rating-before);
+                let suffix = format!("当班净变化 {:+} · 总分 {:+}", g.rating-before, g.score-score_before);
+                let notice = g.notice_log.iter().find(|n| n.kind == "followup" && n.patient == Some(0)).unwrap();
+                assert!(notice.text.ends_with(&suffix), "{level}/{kind}: {}", notice.text);
+                if kind != "none" {
+                    let arrival = g.notice_log.iter().rev().find(|n| n.patient == Some(g.patients.len()-1)).unwrap();
+                    assert!(arrival.id > notice.id, "discharge notice precedes new/returning bed assignment");
+                }
+                assert!(g.notices.iter().any(|n| n.ends_with(&suffix)));
+                let restored = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+                assert_eq!(restored.patients[0].report, *report);
+            }
+        }
+    }
+
+    #[test]
+    fn discharge_receipt_final_action_includes_last_followthrough_handoff() {
+        let mut g = day();
+        g.difficulty = "easy".into();
+        g.critical_enabled = false;
+        g.spawn(0);
+        g.now = g.end + 10;
+        g.exam_overtime = true;
+        g.patients[0].exam_followthrough = true;
+        g.next_arrival = 0;
+        g.refresh_rating();
+        g.apply(&json!({"kind":"discharge","i":0})).unwrap();
+        assert_eq!((g.now, g.phase.as_str()), (1030, "handoff"));
+        let r = &g.patients[0].report["receipt"];
+        assert_eq!(r["scoreAfter"], g.score);
+        assert_eq!(r["ratingAfter"], g.rating);
+        assert_eq!(g.stats.finished, 1);
+    }
+
+    #[test]
+    fn expedited_bed_release_receipt_stays_with_discharged_patient() {
+        let mut g = day();
+        g.difficulty = "easy".into();
+        g.critical_enabled = false;
+        g.next_arrival = 0;
+        g.spawn(0);
+        let template = g.patients[0].clone();
+        for bed in 1..=6 {
+            let mut p = template.clone();
+            p.slot = format!("wd-{bed:02}");
+            p.admitted = true;
+            g.patients.push(p);
+        }
+        g.refresh_rating();
+        let mut discharge_only = g.clone();
+        discharge_only.apply(&json!({"kind":"discharge","i":1})).unwrap();
+        let expected = discharge_only.patients[1].report["receipt"].clone();
+        g.apply(&json!({"kind":"expedite","i":0,"choices":["1"]})).unwrap();
+        assert_eq!(g.patients[0].slot, "wd-01");
+        assert_eq!(g.patients[1].status, "discharged");
+        assert!(g.now > discharge_only.now);
+        assert_eq!(g.patients[1].report["receipt"], expected);
+    }
+
+    #[test]
     fn opening_score_keeps_displayed_rating_for_handoff_and_receipt() {
         let mut g = day();
         g.spawn(0);
