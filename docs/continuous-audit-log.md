@@ -594,3 +594,8 @@ C1/U 补验：同一精确 release WASM6e36b56c...、确定性种子、原146b9e
 独立 source 5039a95、初验4c7e3a1、终验4266700 已整合 e578f3c/d07ff33/06d9578。保留根布局，将原 presentation/dialogs 修改准确映射到 web/ui/presentation.js、web/ui/dialogs.js；新 web/ui/clinical-workflow.js 唯一经典脚本入口在 index.html 的 web/ui/workflow.js 前，所有消费者原有显示文案/合法操作规则不变。现役 VM 独立测试显式加载新 helper 再加载实际 web/ui/presentation 或 dialogs，不生成根路径兼容副本；已有本地药名、W2、U、P1、D1逻辑保持。新 engine eligibility reason code 仅映射身份和交互，不依赖翻译决定跳转，确实提交时仍由引擎拒绝不合法 action。
 
 独立实际 4 配 4+1 浏览器轮通过、aux9/9；同正式146b9ea独立包的16科×四难度256状态、192合法动作、666患者view对比药物导航、完整workflow与手术资格 JSON 均零差异。详见 docs/refactor/web-eligibility-ui.md。本次组合静态复核 clinical-workflow-ui/ordinary-consult/catalog-treatment-feedback/shift-review-return/hud-queue-model 全通过（含正确新路径）；runner分类3/3，45必测+2观测，D2本地发布闭包39/39、静态测试8/8，递归JS语法79/79。生成包/engine源码/数据库相对17447bc未改变，仍待后续 C2/P2 整合后统一正式重建、真实浏览器全矩阵错峰复测；不以独立证据冒称最终组合验证通过。全程本机，不启动重型并行编译/Chromium，不触发CI或推送。
+
+### C2a · 评分投影与处置反馈职责
+以精确 C1 源码005532a、正式同源实包 b218bec 为基线；不将源码提交内的旧包误作当前包。先锁定223完整C1 action（实际55控制、48拒绝，新增严格保留所有missingCodes）、129完整治疗/处置反馈/奖励/收据步（13场景，含B4五路、双向药械、不完整医嘱/误方、正确会诊、留观、手术、转介）、171危重/时间线步，共523个原包完整回复/存档/随机流哈希，独立重复完全一致。
+
+新增 clinical/assessment.rs（治疗得分、先前信用、查询完整性/检查数/处罚与完整性报告）与 clinical/feedback.rs（保留最新纠正、操作成功/失败提示、提示安全与文案分类）。仅移动原判定与公式，不改变数值、提示或规则。现有94项临床原生测试、523真实包逐步差分全部通过。未触碰C1 eligibility/选项/公开字段、数据、主分支或远端。
