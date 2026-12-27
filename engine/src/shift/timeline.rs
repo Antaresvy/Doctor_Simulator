@@ -52,16 +52,11 @@ impl Game {
                 };
                 (service.due_at, event)
             }));
-            if p.status == "discharged" && !p.followup_done && p.followup > 0 && p.followup <= end {
-                events.push((p.followup, Event::Followup(i)));
+            if let Some(due) = p.scheduled_followup_due(end) {
+                events.push((due, Event::Followup(i)));
             }
-            if p.status == "discharged" && p.monitor["active"] == true {
-                // Assess once per action, but not later than the end of this
-                // monitor's window: a deferred follow-up may start right then.
-                let window = p.monitor["windowMinutes"].as_i64().unwrap_or(0).max(0);
-                let discharged = p.monitor["dischargedAt"].as_i64().unwrap_or(i64::from(start));
-                let at = discharged.saturating_add(window).max(i64::from(start));
-                events.push((at.min(i64::from(end)) as i32, Event::Monitor(i)));
+            if let Some(at) = p.monitor_checkpoint(start, end) {
+                events.push((at, Event::Monitor(i)));
             }
         }
         let checkpoint = if self.night() { 1380 } else { 696 };
