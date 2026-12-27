@@ -64,6 +64,7 @@ async function run(browser,width,height) {
         for(const sel of ['#btnCampaign','[data-diff=hard]','#btnDiffNext','[data-dept=psychiatry]',
             '#btnDeptNext','#btnTutorialDecline','#btnStartShift']) await click(sel);
         await page.waitForSelector('#btnDoctor'); await settle();
+        const initialSave=await page.evaluate(key=>localStorage.getItem(key),key);
         const c=await page.evaluate(key=>{
             const idx=snapshot.cases.findIndex(c=>c.id==='psy_nms_01'), c=snapshot.cases[idx];
             const g=JSON.parse(localStorage.getItem(key)), base=g.patients.find(p=>p.status==='active');
@@ -144,8 +145,46 @@ async function run(browser,width,height) {
         assert.doesNotMatch(await page.locator('.review-list-sub').innerText(),/上次离院/);
         assert.match(await page.locator('.review-detail').innerText(),/返院重结：仅更新评分/);
         assert.deepEqual((await state()).report,second);
+
+        // Replay a genuine oncology disposition plus an inappropriate extra
+        // medication. Only the initial case is injected; all diagnosis/order/
+        // discharge and review commands are driven by actual controls.
+        const rectal=await page.evaluate(({key,initialSave})=>{
+            const g=JSON.parse(initialSave);
+            const index=snapshot.cases.findIndex(c=>c.id==='onc_rectal_01');
+            const c=snapshot.cases[index], base=g.patients.find(p=>p.status==='active');
+            g.patients=[{...base,case:index,variant:0,slot:'op-01',status:'active',
+                critical:false,unstable:false,stabilized:false,countdown:0,progression:0,
+                deterioration:120,complexity:c.initialComplexity,severity:1,spawn:480,visit:480,
+                admitted:false,needs_admission:false,outcome:'',diagnosis:'',correct:null,
+                drugs:[],devices:[],drugs_confirmed:false,devices_confirmed:false}];
+            Object.assign(g,{department:'oncology',difficulty:'normal',mode:'endless',
+                level:1,now:480,end:1020,next_arrival:0,tutorial:false,critical_enabled:true,
+                notices:[],notice_log:[],next_notice_id:0});
+            g.settings.hintsEnabled=false;
+            localStorage.setItem(key,JSON.stringify(g));
+            return c;
+        },{key,initialSave});
+        await load(); await pick(); await diagnose(rectal.correctDiagnosisId,true);
+        const coinsBefore=await page.evaluate(()=>snapshot.coins);
+        await order('drug',['no_drug','loperamide']);
+        assert.equal((await state()).settled_score,35);
+        assert.equal((await state()).harmful,1);
+        assert.equal(await page.evaluate(()=>snapshot.coins),coinsBefore+26);
+        await click('#btnFinishDiagnosis'); await settle();
+        const mixedReport=(await state()).report;
+        assert.deepEqual([...mixedReport.finalDrugs].sort(),['loperamide','no_drug']);
+        const extraName=await page.evaluate(()=>drugDisplayName('loperamide',gameState.patients[0].caseData));
+        await finish();
+        assert((await drugRow.innerText()).includes('暂不开药；另选：'+extraName));
+        const chartText=await page.locator('#reviewPatientChart').innerText();
+        assert(chartText.includes('暂不开药') && chartText.includes(extraName));
+        assert.match(await page.locator('.review-detail').innerText(),/暂不开药方案已选/);
+        assert.match(await page.locator('.review-ledger').innerText(),/有效处置/);
+        assert.match(await page.locator('.review-ledger').innerText(),/多余治疗 × 1/);
+        assert.deepEqual((await state()).report,mixedReport);
         assert.deepEqual(errors,[]);
-        console.log(width+'x'+height+': active returned diagnosis, actual current orders, historical receipt, explicit prior detail and second discharge OK');
+        console.log(width+'x'+height+': active returned diagnosis, actual current orders, historical receipt, explicit prior detail, second discharge and mixed no-drug disposition OK');
     } finally {await context.close();}
 }
 (async()=>{

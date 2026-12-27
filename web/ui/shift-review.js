@@ -56,7 +56,13 @@ function renderShiftReviewScreen(container) {
             ? effectivePatientOrders(p)
             : { drugs: p.drugsUsed || [], devices: p.devicesUsed || [] };
         const outcomeText = (typeof formatTreatmentFeedback === 'function' && formatTreatmentFeedback(p)) || '未结算治疗';
-        const drugsList = displayDrugOrders(finalDrugs.filter(id => id !== 'no_drug'), c) || (finalDrugs.includes('no_drug') ? '暂不开药' : '无');
+        // A mixed submission includes the disposition as well as the other
+        // selected medicines. List both without suggesting the extra medicine
+        // was effective; the treatment feedback and ledger explain the result.
+        const medicationNames = displayDrugOrders(finalDrugs.filter(id => id !== 'no_drug'), c);
+        const drugsList = finalDrugs.includes('no_drug')
+            ? '暂不开药' + (medicationNames ? '；另选：' + medicationNames : '')
+            : medicationNames || '无';
         const devicesList = finalDevices.map(id => nameOf(DEVICES, id)).join('、') || '无';
         const recExamIds = new Set((c.exams || []).map(e => e.id));
         const examPolicy = new Map((p.options.exam || []).map(e => [e.id, e]));

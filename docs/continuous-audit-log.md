@@ -633,3 +633,11 @@ doctor.rs 保留原 serde 状态模型和默认值；doctor/activity.rs 负责�
 按独立 C2 从 C1 005532a 之行为基线的七个有序源/测试/审计提交 b579dab、d6ac721、11068b0、3b360db、ac43552、9910b72、1ea11fb 整合。原临床动作解析保持 C1 的 action.rs/gate/稳定 missingCodes；clinical.rs只编排明确一次 ClinicalEffect，抽诊断/药械/服务/留观/手术/收治与出院，纯 assess_orders 匹配与风险/分数/阶段同源，独立 apply_order_assessment 写真实患者/信用/反馈；doctor activity 和 ledger 各自拥有疲劳/活动与账本操作，保存模型字段不变。保持先前 B4 matched_kind/no_drug 实际处置说明和评分、首次信用、预评估救命补时单次总額、跨班/T2服务时界及最终收据。源整合前比对全部 C2 路径与 1ea11fb 完全一致，集成只规范三个新Rust文件 EOF多余空行（不改表达式），保留 D1/build、Web C1消费、U、W2、P1及局部药名和真实新-root入口。
 
 独立作者本机完整原生303/303，223+129+171=523真实回复/存档/RNG全等，4,328路线、136时序、17,038反馈三报告除实际产物指纹外相等，2,164结构反馈、82,707化验、B4/交班收据/危重真实合同、debug和WABT过。详见 docs/refactor/engine-clinical-ownership.md 及上方原C2逐步审计。不提取独立生成包 bbea7be；当前统一源码待合P2后用本机官方入口在 web/generated/engine.js 重新生成。登记既有 engine-action-eligibility.cjs --exact 与新增 engine-treatment-characterization.cjs，均通过共用测试 harness 默认真实新包路径，清单3/3=46必测+2观测，新增脚本语法通过。只做静态合并和小检查，不占 P2 测试窗口，不推送、不触发CI，最终R8完整组合证据仍待。
+
+### 最终预审 F4 · 混选「暂不开药」的复盘显示遗漏
+
+从精确统一源75ae4f2独立检查。原复盘 `web/ui/shift-review.js` 把所有 no_drug 从展示列表滤掉，仅当余下药名为空时补“暂不开药”。这使真实 `onc_rectal_01` 提交 no_drug+loperamide 已按暂不开药处置匹配（35/45、有有效处置+9、多余治疗-3）时，复盘却只显示洛哌丁胺；完整病历原有两项且正确。该缺口是记录展示不一致，不是治疗分、判定、匹配、经济或风险计算错误。
+
+先用真实 C1 正式同语义 WASM（JS a561310d...、raw 6e36b56c...；在75ae4f2独立树临时取用，未提交生成包）的原 `treatment-ledger.cjs` 确定性病例动作，再用实际 patientView、renderShiftReviewScreen、renderVisitSupplement 输出 HTML。原代码混选渲染断言明确 RED：实际只“盐酸洛哌丁胺胶囊（易蒙停）”，预期“暂不开药；另选：盐酸洛哌丁胺胶囊（易蒙停）”。最小修复改为保留所有选择：无医嘱“无”、仅药维持病历部门药名、仅no_drug仍“暂不开药”、混选则追加“；另选：药名”，明确不是宣称额外药物有效。原完整病历和局部药名映射不变。
+
+独立 GREEN：实际病例的无医嘱、仅no_drug、仅药、混选、真实出院report都经生产渲染断言验证；原五项实际引擎账本（含错诊两项）的分、金币、风险、提示、结算和全部原始存档合同未放宽，混选真实出院照样显示两项，渲染前后快照与原保存完全不变。辅助9/9 commands（包括历史复盘5项）通过、改动脚本语法检查和diff --check通过。扩大现有browser组 `shift-review-return-browser.cjs`：保留原返回和历史全部断言，真实桌面/移动控件诊断、混选、出院、交班复盘检查35/45、+26、风险及两项药物/有效处置/多余医嘱；该新增浏览器场景只做了本机语法和实际WASM/生产VM对应合同，因其他代理的重型窗口尚占用，待统一最终单 Chromium runner 按两视口实测，不宣称已独立运行。证据目录 `/tmp/clinic-mixed-review.VBfJnA`，未修改Rust、病例、数值、存档及发布资料；仅本机、无CI/push。
