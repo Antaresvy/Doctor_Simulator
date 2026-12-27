@@ -74,7 +74,7 @@ mod browser {
             return Ok(patch);
         }
         let state = current.render_state(kind == "view");
-        current.last_feedback_events.clear();
+        if kind != "view" { current.last_feedback_events.clear(); }
         Ok(state)
     }
 

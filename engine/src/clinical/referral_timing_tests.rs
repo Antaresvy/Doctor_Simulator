@@ -279,14 +279,15 @@ fn stabilized_referral_survives_wait_for_bed_without_duplicate_reward() {
 }
 
 #[test]
-fn ordinary_and_exam_return_waiting_keep_their_previous_progression_rule() {
+fn ordinary_and_exam_return_waiting_keep_fork_critical_countdown() {
     for exam_returning in [false, true] {
         let mut g = full_ward_referral("choice_a");
         let p = &mut g.patients[0];
         p.referral_returning = false;
         p.exam_returning = exam_returning;
         p.exam_from_ward = true;
-        // Waiting ordinary/returning examinations retain their old countdown behavior.
+        // Preserve the fork's pre-existing rule: critical patients consume their
+        // countdown while waiting for admission or an examination-return bed.
         // Fill OP as well; an ordinary waiting psychiatry patient otherwise gets OP.
         let seed = g.patients[1].clone();
         for bed in 1..=g.outpatient_capacity() {
@@ -295,9 +296,9 @@ fn ordinary_and_exam_return_waiting_keep_their_previous_progression_rule() {
             g.patients.push(p);
         }
         g.apply(&json!({"kind":"standby","minutes":15})).unwrap();
-        assert_eq!(g.patients[0].status, "waiting");
-        assert_eq!(g.patients[0].countdown, 10);
-        assert_eq!(g.stats.deaths, 0);
+        assert_eq!(g.patients[0].status, "deceased");
+        assert_eq!(g.patients[0].countdown, 0);
+        assert_eq!(g.stats.deaths, 1);
     }
 }
 
@@ -401,14 +402,14 @@ fn discharge_returns_exam_immediately_without_charging_time() {
     let mut g = waiting_exam(true, true);
     let cd = g.patients[0].countdown;
     g.advance(5, true);
-    assert_eq!(g.patients[0].countdown, cd, "a genuinely full ward still pauses an exam return");
+    assert_eq!(g.patients[0].countdown, cd - 5, "five minutes waiting still consume the critical clock");
     let before = (g.now, g.patients[0].wait, g.patients.len());
     g.apply(&json!({"kind":"discharge","i":1})).unwrap();
     assert_eq!(g.patients[0].slot, "wd-01");
     assert_eq!(g.patients[0].status, "active");
     assert!(!g.patients[0].exam_returning);
     assert_eq!((g.now, g.patients[0].wait, g.patients.len()), before);
-    assert_eq!(g.patients[0].countdown, cd);
+    assert_eq!(g.patients[0].countdown, cd - 5, "bed assignment itself is instantaneous");
     assert_eq!(g.rating, g.raw_rating().clamp(-100, 100));
 }
 
@@ -506,4 +507,54 @@ fn exam_overtime_only_returns_followthrough_patients_before_elapsed_work() {
     assert_eq!(follow.slot, "wd-01");
     assert_eq!(follow.countdown, due - (g.now - g.end));
     assert_eq!(follow.wait, 0);
+}
+
+#[test]
+fn merge_waiting_critical_deadline_and_bed_priority() {
+    for exam in [false,true] {
+        let mut g = full_ward_referral("choice_a");
+        let seed = g.patients[1].clone();
+        for bed in 1..=g.outpatient_capacity() {
+            let mut p = seed.clone();
+            p.slot = format!("op-{bed:02}");
+            g.patients.push(p);
+        }
+        let p = &mut g.patients[0];
+        p.referral_returning = false; p.exam_returning = exam; p.exam_from_ward = true;
+        p.countdown = 21;
+        g.standby_until_event().unwrap();
+        assert_eq!((g.now,g.patients[0].countdown), (491,20));
+        // A waiting patient and a bed occupant die at the same boundary.
+        // The returned survivor, not the expired queue entry, claims the bed.
+        g.mode = "endless".into();
+        g.patients[1].critical = true; g.patients[1].stabilized = false; g.patients[1].countdown = 1;
+        g.patients[0].countdown = 1;
+        let mut survivor = seed.clone(); survivor.stabilized = true;
+        survivor.status = "waiting".into(); survivor.slot.clear(); survivor.exam_returning = true; survivor.exam_from_ward = true;
+        g.patients.push(survivor);
+        g.standby_until_event().unwrap();
+        assert_eq!((g.now,g.stats.deaths),(492,2));
+        assert_eq!(g.patients[0].status,"deceased");
+        assert_eq!(g.patients.last().unwrap().slot,"wd-01");
+    }
+}
+
+#[test]
+fn merge_capped_rescue_allows_only_immediately_needed_followthrough_bed_release() {
+    let mut g = waiting_exam(true, false);
+    g.end = g.now-61; g.exam_overtime = true; g.overtime = false; g.overtime_settled = true;
+    g.patients[0].exam_followthrough = true;
+    let mut unrelated = g.patients[1].clone(); unrelated.slot = "op-01".into();
+    g.patients.push(unrelated);
+    let wrong = g.patients.len()-1;
+    let before = g.now;
+    assert!(g.apply(&json!({"kind":"discharge","i":wrong})).is_err());
+    assert!(g.apply(&json!({"kind":"physical","i":1})).is_err());
+    let mut ineligible = g.clone();
+    ineligible.patients[0].exam_followthrough = false;
+    assert!(ineligible.apply(&json!({"kind":"discharge","i":1})).is_err());
+    g.apply(&json!({"kind":"discharge","i":1})).unwrap();
+    assert_eq!((g.now,g.patients[0].slot.as_str(),g.patients[1].status.as_str()),(before,"wd-01","discharged"));
+    assert!(g.apply(&json!({"kind":"discharge","i":2})).is_err(), "no pending bed release left");
+    assert_eq!(g.stats.finished,1);
 }

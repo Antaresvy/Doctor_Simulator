@@ -12,6 +12,7 @@ const bridge = vm.createContext({
     window:{__TAURI__:{core:{invoke:()=>new Promise(()=>{})}}},
     getSurgeryById:()=>null
 });
+vm.runInContext(fs.readFileSync(path.join(root,'i18n.js'),'utf8'),bridge);
 vm.runInContext(fs.readFileSync(path.join(root,'bridge.js'),'utf8'),bridge);
 const base={case:0,status:'active',surgery_until:0,ward_plan_due_at:0,variant:0,diagnosis:'',correct:null,outcome:''};
 const diagnosed={diagnosis:c.correctDiagnosisId,correct:true};
@@ -51,9 +52,20 @@ expect('terminal outcome',{...treated,status:'deceased'},{},'已死亡');
 expect('transferred to a different service',{...treated,status:'transferred_out'},{},'已转科');
 expect('left before visit',{status:'left'},{},'已离院');
 expect('variant marker retained',{...treated,variant:1},{},'已完成首轮处置（变体）');
-console.log('Patient status labels: '+checked+' fixtures passed.');
+for (const [preparing, label, phase] of [[true,'术前准备','preparing'],[false,'手术中','operating']]) {
+    const patient = {...base,surgery_id:'procedure',surgery_until:635,surgery_prep_until:preparing ? 600 : 0,surgery_preparing:preparing};
+    bridge.view={now:592,cases:[c],options:[{}]};
+    vm.runInContext('snapshot=view',bridge);
+    const model=bridge.patientView(patient,0);
+    assert.equal(model.label,label,'authoritative surgery phase');
+    assert.equal(model.inSurgery,true);
+    assert.equal(model.surgeryState.phase,phase);
+    assert.equal(model.surgeryState.completeAt,preparing ? 600 : 635);
+    assert.equal(model.surgeryState.remainingMinutes,preparing ? 8 : 43);
+    checked++;
+}
 expect('monitored return with a previous success is not fresh intake',
     {...diagnosed,returns:1,outcome:'relapsed',first_treatment_credit:{score:45}}, {}, '病情再次不稳 · 待重新处置');
 expect('successful repeat treatment is not a new first treatment',
     {...treated,first_treatment_credit:{score:45}}, {}, '已完成补救处置');
-console.log('Return and rescue stage labels passed.');
+console.log('Patient status labels: '+checked+' fixtures passed (including return, rescue and both surgery phases).');

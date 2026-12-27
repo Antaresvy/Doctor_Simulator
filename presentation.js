@@ -387,7 +387,7 @@ function medicationNavigation(p) {
     const reason = policy.drugBlockReason;
     const care = p.options.care?.length && !p.options.careFallback;
     if (p.status !== 'active' || reason === 'inactive') return {text:'患者当前不在接诊中，暂不能开药。'};
-    if (p.inSurgery || reason === 'surgery') return {text:'手术进行中，暂不能开药。'};
+    if (p.inSurgery || reason === 'surgery') return {text:p.surgeryState?.phase === 'preparing' ? '术前准备中，暂不能开药。' : '手术进行中，暂不能开药。'};
     if (ward?.until || reason === 'ward_in_progress') return {text:'留观处置执行中，暂不能更改医嘱。'};
     // A legacy first-visit outcome is not proof that the independent ward plan is complete.
     if (ward ? ward.complete : p.outcome === 'improved' || reason === 'completed') return {text:'治疗已完成，无需重复开药。'};
@@ -555,7 +555,7 @@ function renderVisitSupplement(p) {
     const feedback = formatTreatmentFeedback(p);
     if (feedback) addNote('治疗反馈', feedback);
     if (p.inSurgery && p.surgeryState) {
-        addNote('手术中', `${p.surgeryState.displayName}（预计 ${formatTime(p.surgeryState.completeAt)} 回床）`);
+        addNote(surgeryStageName(p.surgeryState.phase), `${p.surgeryState.displayName}（${surgeryStageTiming(p.surgeryState)}）`);
     }
     if (p.surgeryHistory?.length) {
         const rows = p.surgeryHistory.map(s => `<div><dt>${escapeHtml(s.completedAt)}</dt>

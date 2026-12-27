@@ -68,6 +68,12 @@ const I18N_MESSAGES = {
         'hud.device': '仪器',
         'hud.consult': '会诊',
         'hud.surgery': '预约手术',
+        'surgery.preparing': '术前准备',
+        'surgery.operating': '手术中',
+        'surgery.preparingTime': '剩余 {minutes} 分钟 · 预计 {time} 开始手术',
+        'surgery.operatingTime': '剩余 {minutes} 分钟 · 预计 {time} 回床',
+        'surgery.preparingNote': '准备期间危重倒计时继续，暂不能办理转床或重复预约。',
+        'surgery.operatingNote': '手术期间暂停危重倒计时并锁定常规操作。',
         'hud.fullChart': '查看完整病历',
         'hud.finishDiag': '结束诊断',
         'hud.discharge': '办理出院'
@@ -140,6 +146,12 @@ const I18N_MESSAGES = {
         'hud.device': 'Devices',
         'hud.consult': 'Consult',
         'hud.surgery': 'Surgery',
+        'surgery.preparing': 'Preparing for surgery',
+        'surgery.operating': 'In surgery',
+        'surgery.preparingTime': '{minutes} min left · surgery starts at {time}',
+        'surgery.operatingTime': '{minutes} min left · return to bed at {time}',
+        'surgery.preparingNote': 'The critical countdown continues during preparation. Transfer and rebooking are unavailable.',
+        'surgery.operatingNote': 'The critical countdown and routine actions are paused during surgery.',
         'hud.fullChart': 'Full Chart',
         'hud.finishDiag': 'Finish Visit',
         'hud.discharge': 'Discharge'
@@ -160,4 +172,13 @@ function applyLanguagePreference() {
     if (typeof document !== 'undefined') {
         document.documentElement.lang = currentLanguage();
     }
+}
+
+function surgeryStageName(phase) {
+    return t(phase === 'preparing' ? 'surgery.preparing' : 'surgery.operating');
+}
+
+function surgeryStageTiming(state) {
+    return t(state.phase === 'preparing' ? 'surgery.preparingTime' : 'surgery.operatingTime')
+        .replace('{minutes}', String(state.remainingMinutes)).replace('{time}', formatTime(state.completeAt));
 }

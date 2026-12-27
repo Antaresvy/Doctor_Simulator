@@ -210,7 +210,10 @@ impl Patient {
     }
 
     pub(super) fn can_carry(&self) -> bool {
-        self.data()["reassessment"].is_object()
+        let surgery_in_progress = matches!(self.status.as_str(), "active" | "waiting")
+            && self.surgery_until > 0
+            && !self.surgery_id.is_empty();
+        let reassessment_pending = self.data()["reassessment"].is_object()
             && self.reassessment_result.is_null()
             && !self.carried
             && self.status == "active"
@@ -220,7 +223,8 @@ impl Patient {
             && !self.unstable
             && self.correct == Some(true)
             && !self.treated_wrong_dx
-            && self.report.is_null()
+            && self.report.is_null();
+        surgery_in_progress || reassessment_pending
     }
 
     pub(super) fn reassessment_requirements(&self) -> Vec<&'static str> {
@@ -437,6 +441,7 @@ impl Game {
             _ => Err("请选择一项"),
         };
         let night = self.level % 2 == 0;
+        let prep_minutes = self.minutes(10);
         let overlap = if matches!(kind, "drug" | "device") {
             self.overlap_extension(i)
         } else { None };
@@ -544,7 +549,7 @@ impl Game {
                     return Err("交接患者已完成首诊，请继续留观复评".into());
                 }
                 // 诊断更正或返院后再次开具诊断时，先撤销上一笔计分，避免同一患者重复累计。
-                match p.correct {
+                match p.current_shift_diagnosis {
                     Some(true) => {
                         self.stats.correct_diagnoses = (self.stats.correct_diagnoses - 1).max(0)
                     }
@@ -570,11 +575,16 @@ impl Game {
                 }
                 let correct = c["correctDiagnosisId"] == id;
                 p.correct = Some(correct);
-                if correct {
-                    self.stats.correct_diagnoses += 1;
+                p.current_shift_diagnosis = if correct && p.prior_shift_correct_diagnosis {
+                    None
                 } else {
-                    self.stats.wrong_diagnoses += 1;
-                }
+                    if correct {
+                        self.stats.correct_diagnoses += 1;
+                    } else {
+                        self.stats.wrong_diagnoses += 1;
+                    }
+                    Some(correct)
+                };
                 if !self.collection.contains(&p.case) {
                     self.collection.push(p.case);
                 }
@@ -826,16 +836,10 @@ impl Game {
                     self.doctor.surgery(&mut self.coins, self.now, p);
                 }
                 // 医生只在术前准备阶段耗时，手术本身与其他患者的诊疗并行。
-                p.surgery_until = self.now + 10 + duration;
+                p.surgery_prep_until = self.now.saturating_add(prep_minutes);
+                p.surgery_until = p.surgery_prep_until.saturating_add(duration);
+                p.surgery_preparing = true;
                 self.advance(10, false);
-                if self.phase == "game" && self.patients[i].surgery_until > 0 {
-                    self.patients[i].surgery_until = self.now + duration;
-                    self.emit(
-                        "surgery_sched",
-                        Some(i),
-                        format!("已预约手术 · 预计 {duration} 分钟后回床"),
-                    );
-                }
                 return Ok(());
             }
             "admit" | "expedite" => {
@@ -946,12 +950,10 @@ impl Game {
         let p = &mut self.patients[i];
         p.status = "waiting".into();
         p.referral_returning = true;
+        p.return_queue_due = Some(pending.due_at);
         p.spawn = self.now;
         p.wait = 0;
-        self.assign_waiting();
-        if self.patients[i].status == "waiting" {
-            self.emit("referral", Some(i), "转介结果已回，等候空位续诊".into());
-        }
+
     }
 
     fn examine(&mut self, i: usize, choices: Vec<String>) -> Result<(), String> {
@@ -1048,18 +1050,10 @@ impl Game {
         if returning {
             p.status = "waiting".into();
             p.exam_returning = true;
+            p.return_queue_due = Some(due_at);
             p.spawn = self.now;
             p.wait = 0;
-            self.assign_waiting();
-            if self.patients[i].status == "waiting" {
-                let done = std::mem::take(&mut self.patients[i].exam_batch_done);
-                let msg = if done.is_empty() {
-                    "检查已全部完成，等候空位续诊".into()
-                } else {
-                    format!("检查结果已回报：{}，等候空位续诊", done.join("、"))
-                };
-                self.emit("lab", Some(i), msg);
-            }
+
         }
     }
 
@@ -1361,11 +1355,15 @@ impl Game {
     pub(crate) fn settle_surgery(&mut self, i: usize) {
         let windows = self.critical_windows();
         let p = &mut self.patients[i];
-        if p.surgery_until == 0 {
+        if self.phase != "game" || p.surgery_until == 0 || p.surgery_preparing || self.now < p.surgery_until {
             return;
         }
-        let early = self.now < p.surgery_until;
         p.surgery_until = 0;
+        p.surgery_preparing = false;
+        if p.status == "deceased" {
+            p.surgery_id.clear();
+            return;
+        }
         let plan = surgery_plan(p.data());
         let operation = all_surgeries()
             .iter()
@@ -1379,13 +1377,14 @@ impl Game {
             ("redundant", format!("{operation} 重复手术（基础分 -30）"))
         } else if plan["correctId"] == p.surgery_id {
             self.stats.successful_surgeries += 1;
-            self.stats.wrong_surgeries = (self.stats.wrong_surgeries - p.wrong_surgeries).max(0);
-            let offset = if p.wrong_surgeries > 0 {
+            self.stats.wrong_surgeries = (self.stats.wrong_surgeries - p.shift_wrong_surgeries).max(0);
+            let offset = if p.shift_wrong_surgeries > 0 {
                 "，已抵消此前手术失误扣分"
             } else {
                 ""
             };
             p.wrong_surgeries = 0;
+            p.shift_wrong_surgeries = 0;
             p.surgery_done = true;
             if p.first_treatment_credit.is_some() && !p.data()["wardPlan"].is_object() && p.outcome != "improved" {
                 // Correcting the operation remains a valid alternative rescue.
@@ -1413,6 +1412,7 @@ impl Game {
         } else {
             self.stats.wrong_surgeries += 1;
             p.wrong_surgeries += 1;
+            p.shift_wrong_surgeries += 1;
             if p.stabilized || p.outcome == "improved" {
                 p.reopen_credited_treatment();
             }
@@ -1450,7 +1450,7 @@ impl Game {
         p.surgery_history.push(json!({
             "surgeryId":p.surgery_id, "displayName":operation, "summary":summary,
             "kind":kind,"outcome":kind,
-            "completedAt":completed,"earlyAtHandoff":early
+            "completedAt":completed,"earlyAtHandoff":false
         }));
         if kind == "success" {
             p.clear_feedback(ClinicalFeedbackKind::Surgery);
@@ -2501,14 +2501,22 @@ mod tests {
         act(&mut g, "surgery", &["burr_hole_drainage"]);
         g.advance(40, false);
         act(&mut g, "surgery", &["burr_hole_drainage"]);
+        let history_before_handoff = g.patients[0].surgery_history.len();
+        let remaining = g.patients[0].surgery_until - g.now;
+        assert!(remaining > 0);
         g.finish(true);
+        assert_eq!(g.patients[0].surgery_history.len(), history_before_handoff);
+        assert_eq!(g.patients[0].surgery_until, remaining);
+        assert_eq!(g.patients[0].surgery_id, "burr_hole_drainage");
+        g.continue_shift();
+        assert_eq!(g.patients[0].surgery_until, g.now + remaining);
+        g.advance(remaining, false);
         let history = &g.patients[0].surgery_history;
         assert_eq!(history.len(), 2);
         assert_eq!(history[0]["completedAt"], "09:00");
         assert_eq!(history[0]["earlyAtHandoff"], false);
         assert_eq!(history[0]["kind"], "unindicated");
-        assert_eq!(history[1]["completedAt"], "09:15");
-        assert_eq!(history[1]["earlyAtHandoff"], true);
+        assert_eq!(history[1]["earlyAtHandoff"], false);
         assert!(history[1]["summary"].as_str().unwrap().contains("-60"));
     }
 
@@ -2521,6 +2529,7 @@ mod tests {
         assert!(g.clinical(0, "admit", vec![]).is_err());
         act(&mut g, "surgery", &["burr_hole_drainage"]);
         assert_eq!(g.patients[0].surgery_until, 540);
+        g.now = 540; // exercise settlement at the operation deadline
         g.settle_surgery(0);
         g.settle_surgery(0);
         assert_eq!(g.stats.wrong_surgeries, 1);

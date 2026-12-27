@@ -34,7 +34,7 @@ function visitStageLabel(p, options, chiefComplaint) {
             if (p.exam_returning) return '检查已完成 · 等待回床';
             break;
     }
-    if (p.surgery_until > 0) return '手术中';
+    if (p.surgery_until > 0) return surgeryStageName(p.surgery_preparing ? 'preparing' : 'operating');
     if (p.ward_plan_due_at > 0) return '留观处置中';
 
     if (options.wardPlan?.complete) return '已完成留观处置';
@@ -64,6 +64,8 @@ function patientView(p, index) {
     const data = snapshot.cases[p.case];
     const surgery = getSurgeryById(p.surgery_id);
     const inSurgery = p.surgery_until > 0;
+    const phase = p.surgery_preparing ? 'preparing' : 'operating';
+    const completeAt = p.surgery_preparing ? p.surgery_prep_until : p.surgery_until;
     const options = snapshot.options[index];
     return {
         ...p, uid: String(index), caseData: data, options,
@@ -82,7 +84,10 @@ function patientView(p, index) {
         treatedWrongDx: !!p.treated_wrong_dx,
         consultCompleted: p.consulted, lastCompletenessReport: p.report,
         inSurgery, surgeryResolved: p.surgery_done,
-        surgeryState: inSurgery ? {displayName:surgery?.displayName, completeAt:p.surgery_until} : null,
+        surgeryState: inSurgery ? {
+            displayName:surgery?.displayName || p.surgery_id, phase, completeAt,
+            remainingMinutes:Math.max(0, completeAt - snapshot.now)
+        } : null,
         surgeryHistory: p.surgery_history
     };
 }
@@ -197,12 +202,18 @@ function canResumeActiveRun() {
     return snapshot.phase === 'game' && gameState.caseDataLoaded && isDutyDepartmentOpen(snapshot.department);
 }
 
-function resumeActiveRun({openTutorial = false} = {}) {
+async function resumeActiveRun({openTutorial = false} = {}) {
     if (!canResumeActiveRun()) return;
     const label = (typeof currentLanguage === 'function' && currentLanguage() === 'en')
         ? 'Returning to the clinic…'
         : '正在返回诊室…';
     showLoadingOverlay(label, 28);
+    // The menu can display a saved tutorial without modifying it. Only a
+    // user's explicit choice to continue normally exits its tutorial mode.
+    if (!openTutorial && snapshot.tutorial) {
+        await setTutorial(false);
+        if (snapshot.tutorial) return; // Conflict or storage failure: stay at menu.
+    }
     const finish = () => {
         syncView(snapshot);
         gameState.screen = 'game';
@@ -385,7 +396,6 @@ function dispatch(action, openTutorial = false) {
         if (action.kind === 'view' || action.kind === 'reset') {
             loadPreferences();
             gameState.screen = 'menu';
-            if (snapshot.tutorial) setTutorial(false);
         } else {
             gameState.screen = view.phase === 'fail' ? 'campaign_fail' : view.phase;
         }
@@ -437,7 +447,7 @@ function saveSettings() {
 }
 
 function setTutorial(enabled) {
-    dispatch({kind:'tutorial', enabled});
+    return dispatch({kind:'tutorial', enabled});
 }
 
 dispatch({kind:'view'});

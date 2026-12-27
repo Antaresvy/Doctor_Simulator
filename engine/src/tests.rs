@@ -107,6 +107,7 @@ fn every_imported_case_has_playable_orders_and_surgery_choices() {
                 ] {
                     g.apply(&json!({"kind":"surgery","i":0,"choices":[chosen]}))
                         .unwrap();
+                    g.now = g.patients[0].surgery_until; // isolate order/settlement scoring at its actual deadline
                     g.settle_surgery(0);
                 }
                 assert_eq!(
@@ -776,7 +777,7 @@ fn case_age_is_consistent_with_record() {
 }
 
 #[test]
-fn overtime_handoff_settles_last_inoperable_bed() {
+fn overtime_waits_for_last_surgery_to_complete_before_handoff() {
     let mut g = Game {
         phase: "game".into(),
         now: 1020,
@@ -788,9 +789,209 @@ fn overtime_handoff_settles_last_inoperable_bed() {
     g.spawn(1);
     g.apply(&json!({"kind":"surgery","i":0,"choices":["burr_hole_drainage"]}))
         .unwrap();
-    assert_eq!(g.phase, "handoff");
+    assert_eq!(g.phase, "game");
+    assert_eq!(g.stats.wrong_surgeries, 0);
+    assert!(g.patients[0].surgery_until > g.now);
+    assert!(g.patients[0].surgery_history.is_empty());
+    let remaining = g.patients[0].surgery_until - g.now;
+    g.advance(remaining, false);
+    assert_eq!(g.phase, "game");
     assert_eq!(g.stats.wrong_surgeries, 1);
-    assert_eq!(g.unlocked, 2);
+    assert_eq!(g.patients[0].surgery_history.len(), 1);
+    assert_eq!(g.patients[0].surgery_history[0]["earlyAtHandoff"], false);
+    assert!(!g.patients[0].surgery_preparing);
+    assert_eq!(g.unlocked, 1);
+    // Retain the original overtime handoff and campaign-unlock coverage:
+    // settle at the cap, not while the operation is still underway.
+    g.advance(60, false);
+    assert_eq!((g.phase.as_str(), g.now, g.unlocked), ("handoff", 1080, 2));
+    assert_eq!(g.stats.wrong_surgeries, 1);
+}
+
+#[test]
+fn preoperative_preparation_is_preserved_when_shift_ends_before_it_completes() {
+    let mut g = Game {
+        phase: "game".into(),
+        now: 1015,
+        end: 1020,
+        critical_enabled: true,
+        ..Game::default()
+    };
+    g.spawn(1);
+
+    g.apply(&json!({"kind":"surgery","i":0,"choices":["burr_hole_drainage"]}))
+        .unwrap();
+
+    assert_eq!(g.phase, "handoff");
+    assert_eq!(g.now, 1020);
+    let remaining = g.patients[0].surgery_until;
+    assert!(remaining > 0);
+    assert!(g.patients[0].surgery_preparing);
+    assert_eq!(g.patients[0].surgery_id, "burr_hole_drainage");
+    assert!(g.patients[0].surgery_history.is_empty());
+    assert_eq!(g.stats.wrong_surgeries, 0);
+    assert_eq!(g.stats.redundant_surgeries, 0);
+    g.continue_shift();
+    assert_eq!(g.patients[0].surgery_until, g.now + remaining);
+    assert!(g.patients[0].surgery_preparing);
+}
+
+#[test]
+fn critical_transition_starts_countdown_at_its_actual_timeline_minute() {
+    let case = all_cases()
+        .iter()
+        .position(|c| c["department"] != "psychiatry" && c["canBecomeCritical"] == true && c["critical"] != true)
+        .expect("a non-critical progressive case is required");
+    let department = all_cases()[case]["department"].as_str().unwrap();
+    let mut g = Game {
+        phase: "game".into(),
+        now: 480,
+        end: 600,
+        department: department.into(),
+        critical_enabled: true,
+        next_arrival: 2000,
+        ..Game::default()
+    };
+    g.spawn(case);
+    g.spawn(case);
+    let exam_id = checks_for(&g.department)[0]["id"].as_str().unwrap().to_owned();
+    for (i, patient) in g.patients.iter_mut().enumerate() {
+        patient.critical = false;
+        patient.stabilized = false;
+        patient.prevented = false;
+        patient.progression = 5.0;
+        patient.countdown = 0;
+        if i == 0 {
+            patient.pending_exams.push(PendingExam {
+                id: exam_id.clone(),
+                due_at: 555,
+            });
+        }
+    }
+
+    g.advance(10, true);
+
+    assert_eq!(g.now, 490);
+    assert!(g.patients.iter().all(|p| p.critical));
+    assert!(g.patients.iter().all(|p| p.countdown == 65),
+        "the 5 minutes before becoming critical must not consume the 70-minute countdown");
+
+    g.advance(70, true);
+
+    assert_eq!(g.phase, "fail");
+    assert_eq!(g.now, 555, "both deaths should be resolved at the exact deadline");
+    assert_eq!(g.stats.deaths, 2);
+    assert!(g.patients[0].exams.is_empty(),
+        "the same-minute exam must not settle after the patient dies");
+    assert!(g.patients[0].pending_exams.is_empty());
+}
+
+#[test]
+fn patient_progression_is_applied_before_same_minute_exam_settlement() {
+    let mut g = Game {
+        phase: "game".into(),
+        now: 480,
+        end: 1020,
+        critical_enabled: true,
+        ..Game::default()
+    };
+    g.spawn(1);
+    let exam_id = checks_for(&g.department)[0]["id"].as_str().unwrap().to_owned();
+    let patient = &mut g.patients[0];
+    // Match the real state while a patient has outstanding test results.
+    patient.status = "examining".into();
+    patient.critical = true;
+    patient.stabilized = false;
+    patient.countdown = 5;
+    patient.pending_exams.push(PendingExam { id: exam_id, due_at: 485 });
+
+    g.advance(10, true);
+
+    assert_eq!(g.patients[0].status, "deceased");
+    assert_eq!(g.stats.deaths, 1);
+    assert!(g.patients[0].exams.is_empty(), "an exam must not settle after the patient has died");
+    assert!(g.patients[0].pending_exams.is_empty());
+}
+
+#[test]
+fn failure_at_an_event_boundary_prevents_same_minute_settlements() {
+    let mut g = Game {
+        phase: "game".into(),
+        now: 480,
+        end: 1020,
+        critical_enabled: true,
+        ..Game::default()
+    };
+    for _ in 0..3 {
+        g.spawn(1);
+    }
+    for patient in &mut g.patients[..2] {
+        patient.critical = true;
+        patient.stabilized = false;
+        patient.countdown = 5;
+    }
+    let third = &mut g.patients[2];
+    third.surgery_until = 485;
+    third.surgery_id = all_surgeries()[0]["id"].as_str().unwrap().to_owned();
+    third.surgery_done = true;
+
+    g.advance(10, true);
+
+    assert_eq!(g.phase, "fail");
+    assert_eq!(g.now, 485, "failure should be recorded at the actual death boundary");
+    assert_eq!(g.stats.deaths, 2);
+    assert_eq!(g.stats.redundant_surgeries, 0);
+    assert!(g.patients[2].surgery_history.is_empty());
+}
+
+#[test]
+fn critical_countdown_resumes_after_surgery_completion_in_the_same_advance() {
+    let mut g = Game {
+        phase: "game".into(),
+        now: 480,
+        end: 1020,
+        critical_enabled: true,
+        ..Game::default()
+    };
+    g.spawn(1);
+    let patient = &mut g.patients[0];
+    patient.critical = true;
+    patient.stabilized = false;
+    patient.countdown = 5;
+    patient.surgery_until = 500;
+    patient.surgery_id = all_surgeries()[0]["id"].as_str().unwrap().to_owned();
+    patient.surgery_done = true;
+
+    g.advance(30, true);
+
+    assert_eq!(g.patients[0].status, "deceased");
+    assert_eq!(g.stats.deaths, 1);
+}
+
+#[test]
+fn critical_patient_can_die_during_preoperative_preparation() {
+    let mut g = Game {
+        phase: "game".into(),
+        now: 480,
+        end: 1020,
+        critical_enabled: true,
+        ..Game::default()
+    };
+    g.spawn(1);
+    g.patients[0].critical = true;
+    g.patients[0].stabilized = false;
+    g.patients[0].countdown = 5;
+    g.patients[0].deterioration = 100.0;
+
+    g.apply(&json!({"kind":"surgery","i":0,"choices":["burr_hole_drainage"]}))
+        .unwrap();
+
+    assert_eq!(g.patients[0].status, "deceased");
+    assert_eq!(g.stats.deaths, 1);
+    assert_eq!(g.patients[0].surgery_until, 0);
+    assert!(!g.patients[0].surgery_preparing);
+    assert!(g.patients[0].surgery_id.is_empty());
+    assert!(g.patients[0].surgery_history.is_empty());
 }
 
 #[test]
@@ -1270,6 +1471,28 @@ fn rescue_overtime_standby_does_not_pause_critical_death() {
     assert_eq!(g.patients[0].status, "deceased");
     assert_eq!(g.stats.deaths, 1);
     assert_eq!(g.phase, "handoff");
+}
+
+#[test]
+fn smart_wait_respects_rescue_cap_during_concurrent_exam_overtime() {
+    let mut g = Game {
+        phase: "game".into(), now: 1015, end: 1020,
+        critical_enabled: true, next_arrival: 2000, ..Game::default()
+    };
+    g.spawn(0);
+    g.spawn(1);
+    g.patients[1].countdown = 200;
+    g.apply(&json!({"kind":"exam","i":0,"choices":["tsh"]})).unwrap();
+    g.advance(5, false);
+    assert!(g.exam_overtime && g.overtime);
+    g.patients[0].pending_exams[0].due_at = 1200;
+    let countdown_before = g.patients[1].countdown;
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.now, 1080);
+    assert_eq!(g.patients[1].countdown, countdown_before - 60);
+    assert!(!g.overtime);
+    assert!(g.exam_overtime);
+    assert_eq!(g.phase, "game");
 }
 
 #[test]
@@ -3161,6 +3384,198 @@ fn tutorial_hints_fund_a_skill_before_discharge_in_every_case() {
         g.apply(&json!({"kind":"upgrade","skill":"insight"})).unwrap();
     }
 }
+
+#[test]
+fn surgery_only_pauses_patient_progression_until_its_completion_time() {
+    let case = all_cases()
+        .iter()
+        .position(|c| c["critical"] == true && surgery_plan(c)["correctId"].is_string())
+        .expect("a critical surgical case is required");
+    let department = all_cases()[case]["department"].as_str().unwrap();
+    let surgery_id = surgery_plan(&all_cases()[case])["correctId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut g = Game {
+        phase: "game".into(),
+        now: 480,
+        end: 1020,
+        department: department.into(),
+        next_arrival: 1000,
+        ..Game::default()
+    };
+    g.spawn(case);
+    let patient = &mut g.patients[0];
+    patient.critical = true;
+    patient.countdown = 100;
+    patient.surgery_until = 500;
+    patient.surgery_id = surgery_id;
+    // Mark it as a repeat operation so settlement does not alter the countdown.
+    patient.surgery_done = true;
+
+    g.advance(60, true);
+
+    assert_eq!(g.now, 540);
+    assert_eq!(
+        g.patients[0].countdown, 60,
+        "only the 40 minutes after surgery completion should advance the patient"
+    );
+}
+
+#[test]
+fn next_arrival_delay_is_measured_from_the_actual_arrival_time() {
+    let mut g = care_game(0);
+    g.next_arrival = 485;
+
+    g.advance(15, true);
+
+    assert!(
+        g.patients.iter().any(|p| p.spawn == 485),
+        "the scheduled patient should arrive at minute 485"
+    );
+    let next_delay = g.next_arrival - 485;
+    assert!(
+        (40..=70).contains(&next_delay),
+        "next arrival should be scheduled 40–70 minutes after minute 485, got {next_delay}"
+    );
+}
+
+
+#[test]
+fn patient_progresses_during_preparation_then_pauses_during_surgery() {
+    let mut g = Game {
+        phase: "game".into(),
+        now: 480,
+        end: 1020,
+        critical_enabled: true,
+        ..Game::default()
+    };
+    g.spawn(1);
+    g.patients[0].critical = true;
+    g.patients[0].stabilized = false;
+    g.patients[0].countdown = 100;
+    g.patients[0].deterioration = 100.0;
+
+    g.apply(&json!({"kind":"surgery","i":0,"choices":["burr_hole_drainage"]}))
+        .unwrap();
+
+    assert_eq!(g.now, 490);
+    assert_eq!(g.patients[0].countdown, 90);
+    assert!(!g.patients[0].surgery_preparing);
+    assert!(g.patients[0].surgery_until > g.now);
+
+    g.advance(15, true);
+    assert_eq!(
+        g.patients[0].countdown, 90,
+        "formal surgery should pause patient progression"
+    );
+}
+
+
+#[test]
+fn failed_event_boundary_does_not_spawn_pressure_arrivals() {
+    let case = all_cases()
+        .iter()
+        .position(|c| c["department"] != "psychiatry" && c["critical"] == true)
+        .expect("a non-psychiatry critical case is required");
+    let department = all_cases()[case]["department"].as_str().unwrap();
+    let mut g = Game {
+        phase: "game".into(),
+        now: 690,
+        end: 1020,
+        level: 8,
+        mode: "campaign".into(),
+        difficulty: "hell".into(),
+        department: department.into(),
+        critical_enabled: true,
+        next_arrival: 2000,
+        ..Game::default()
+    };
+    g.spawn(case);
+    g.spawn(case);
+    for p in &mut g.patients {
+        p.status = "active".into();
+        p.critical = true;
+        p.stabilized = false;
+        p.countdown = 10;
+    }
+
+    g.advance(20, true);
+
+    assert_eq!(g.phase, "fail");
+    assert_eq!(g.now, 700);
+    assert_eq!(g.patients.len(), 2, "post-failure pressure arrivals must not be spawned");
+}
+
+#[test]
+fn followup_created_critical_visit_gets_its_own_deadline() {
+    let case = all_cases()
+        .iter()
+        .position(|c| c["department"] != "psychiatry")
+        .expect("a non-psychiatry case is required");
+    let department = all_cases()[case]["department"].as_str().unwrap();
+    let mut g = Game {
+        phase: "game".into(),
+        now: 480,
+        end: 600,
+        level: 1,
+        department: department.into(),
+        critical_enabled: true,
+        next_arrival: 2000,
+        ..Game::default()
+    };
+    g.spawn(case);
+    let p = &mut g.patients[0];
+    p.status = "discharged".into();
+    p.slot.clear();
+    p.severity = 5;
+    p.critical = false;
+    p.followup = 485;
+    p.followup_done = false;
+
+    g.advance(120, true);
+
+    let followup = g.patients.iter().position(|p| p.name.contains("（复诊）"))
+        .expect("the follow-up visit should be created");
+    assert_eq!(g.patients[followup].status, "deceased");
+    assert!(g.notice_log.iter().any(|n| {
+        n.patient == Some(followup)
+            && n.at == 555
+            && n.text.contains("不幸去世")
+    }), "the follow-up death should be recorded at its actual deadline");
+}
+
+#[test]
+fn critical_deterioration_timer_does_not_consume_precritical_time() {
+    let case = all_cases()
+        .iter()
+        .position(|c| c["department"] != "psychiatry"
+            && c["canBecomeCritical"] == true
+            && c["critical"] != true)
+        .expect("a progressive non-critical case is required");
+    let department = all_cases()[case]["department"].as_str().unwrap();
+    let mut g = Game {
+        phase: "game".into(),
+        now: 480,
+        end: 600,
+        department: department.into(),
+        critical_enabled: true,
+        next_arrival: 2000,
+        ..Game::default()
+    };
+    g.spawn(case);
+    let p = &mut g.patients[0];
+    p.critical = false;
+    p.stabilized = false;
+    p.progression = 5.0;
+    p.deterioration = 50.0;
+
+    g.advance(5, true);
+
+    assert!(g.patients[0].critical);
+    assert_eq!(g.patients[0].deterioration, 50.0);
+}
+
 
 #[test]
 fn overtime_last_patient_exam_unlocks_wait_and_returns() {

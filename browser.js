@@ -10,8 +10,8 @@ async function createClinicEngine() {
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
     let engine, response;
-    let lastSaved;
     let originalSave = null;
+    let saveBaseline = null;
     let backupKey = `${key}.before-case-index-v1.bak`;
     let restoreWarning;
     let saveError;
@@ -27,6 +27,28 @@ async function createClinicEngine() {
         new Uint8Array(engine.memory.buffer, ptr, bytes.length).set(bytes);
     }
 
+    function backUpOriginal() {
+        if (originalSave === null) return;
+        // Check only this game's backup namespace. A previous tab or a reload
+        // after a rejected primary save may already have secured this exact
+        // original under another timestamp (or a migration suffix).
+        for (let i = 0; i < localStorage.length; i++) {
+            const existing = localStorage.key(i);
+            if (existing?.startsWith(`${key}.`) && existing.endsWith('.bak') &&
+                localStorage.getItem(existing) === originalSave) return;
+        }
+        let candidate = backupKey;
+        for (let i = 1; ; i++) {
+            const prior = localStorage.getItem(candidate);
+            if (prior === originalSave) return;
+            if (prior === null) {
+                localStorage.setItem(candidate, originalSave);
+                return;
+            }
+            candidate = backupKey.replace(/\.bak$/, `.${i}.bak`);
+        }
+    }
+
     const { instance } = await WebAssembly.instantiate(await clinicWasmBytes(), {
         browser: {
             random_bytes(ptr, length) {
@@ -37,18 +59,16 @@ async function createClinicEngine() {
             },
             persist(ptr, length) {
                 try {
-                    // Compare even for a fresh session. The WASM transaction rolls
-                    // back if a different tab wrote since our last read or write.
-                    if (localStorage.getItem(key) !== lastSaved) {
+                    // The caller holds the same lock as older tabs while the WASM
+                    // transaction persists. Check null too: two new tabs may race.
+                    if (localStorage.getItem(key) !== saveBaseline) {
                         saveError = '存档已在其他页面更新，请刷新后继续。';
                         return false;
                     }
-                    if (originalSave !== null && localStorage.getItem(backupKey) !== originalSave) {
-                        localStorage.setItem(backupKey, originalSave);
-                    }
+                    backUpOriginal();
                     const next = read(ptr, length);
                     localStorage.setItem(key, next);
-                    lastSaved = next;
+                    saveBaseline = next;
                     originalSave = null;
                     return true;
                 } catch {
@@ -62,7 +82,7 @@ async function createClinicEngine() {
     });
     engine = instance.exports;
     const saved = localStorage.getItem(key);
-    lastSaved = saved;
+    saveBaseline = saved;
     if (saved !== null) {
         write(saved);
         const restored = engine.restore();
@@ -83,31 +103,42 @@ async function createClinicEngine() {
     // Transfer the read-only case and medication libraries once per session,
     // not on each tap. Checks and patient options still change by department.
     let catalogs, currentDepartment;
-    return function dispatchAction(action) {
-        if (!catalogs && action.kind !== 'view') dispatchAction({kind:'view'});
+    return async function dispatchAction(action) {
+        if (!catalogs && action.kind !== 'view') await dispatchAction({kind:'view'});
         if ((action.kind === 'start' && !isDutyDepartmentOpen(action.department)) ||
             (action.kind === 'next' && !isDutyDepartmentOpen(action.department ?? currentDepartment)) ||
             (['next', 'retry'].includes(action.kind) && !isDutyDepartmentOpen(currentDepartment))) {
             throw new Error('该科室暂未开放值班。');
         }
-        write(JSON.stringify(action));
-        saveError = null;
-        engine.action();
-        const result = response;
-        response = null;
-        if (result.error) throw new Error(saveError || result.error);
-        if (result.department) currentDepartment = result.department;
-        if (action.kind === 'view') {
-            if (restoreWarning) {
-                result.restoreWarning = restoreWarning;
-                restoreWarning = null;
-            }
-            const {cases, departments, drugs, devices, surgeries, abbreviations} = result;
-            catalogs = {cases, departments, drugs, devices, surgeries, abbreviations};
-        } else if (action.kind !== 'settings') {
-            Object.assign(result, catalogs);
+
+        // Web Locks serializes the complete state transition across same-origin tabs.
+        // The WASM persist import is synchronous, so the lock must cover engine.action()
+        // rather than only the final localStorage.setItem().
+        if (action.kind !== 'view' && !navigator.locks?.request) {
+            throw new Error('当前浏览器不支持安全的多标签页存档锁定，请升级浏览器后重试。');
         }
-        return result;
+        const run = async () => {
+            write(JSON.stringify(action));
+            saveError = null;
+            engine.action();
+            const result = response;
+            response = null;
+            if (result.error) throw new Error(saveError || result.error);
+            if (result.department) currentDepartment = result.department;
+            if (action.kind === 'view') {
+                if (restoreWarning) {
+                    result.restoreWarning = restoreWarning;
+                    restoreWarning = null;
+                }
+                const {cases, departments, drugs, devices, surgeries, abbreviations} = result;
+                catalogs = {cases, departments, drugs, devices, surgeries, abbreviations};
+            } else if (action.kind !== 'settings') {
+                Object.assign(result, catalogs);
+            }
+            return result;
+        };
+        if (action.kind === 'view') return run();
+        return navigator.locks.request('clinic-save', {mode: 'exclusive'}, run);
     };
 }
 
@@ -186,13 +217,7 @@ const updateGameViewport = (() => {
     window.__TAURI__ = { core: {
         async invoke(command, args) {
             switch (command) {
-                case 'action': {
-                    const dispatch = await ready;
-                    // Keep comparison and write in the same origin-wide lock.
-                    const locks = window.navigator?.locks;
-                    if (args.a.kind === 'view' || !locks) return dispatch(args.a);
-                    return locks.request('clinic-save', () => dispatch(args.a));
-                }
+                case 'action': return (await ready)(args.a);
                 case 'apply_window': return applyBrowserWindow(args);
                 case 'apply_zoom':
                     document.documentElement.style.zoom = args.scale === 1 ? '' : String(args.scale);

@@ -1,12 +1,22 @@
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
-const url = require('node:url').pathToFileURL(__dirname+'/../index.html').href;
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const url = 'https://clinic.test/index.html';
 const key = 'com.antares.clinic-in-session.web.demo-v1';
 
 (async () => {
-    const browser = await chromium.launch();
+    const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
     try {
         const context = await browser.newContext({offline:true, reducedMotion:'reduce'});
+        // Give both tabs a real secure origin without leaving the machine,
+        // starting a server or relying on browser-specific file: storage rules.
+        await context.route('https://clinic.test/**', async route => {
+            const name = decodeURIComponent(new URL(route.request().url()).pathname).slice(1);
+            if (!/^(?:[A-Za-z0-9 _.-]+\.(?:html|css|js|png|wav|mp4)|(?:frames|keyframes)\/[A-Za-z0-9_.-]+\.png)$/.test(name))
+                return route.fulfill({status:404,body:''});
+            return route.fulfill({path:path.join(root,name)});
+        });
         async function open() {
             const tab = await context.newPage();
             tab.setDefaultTimeout(10000);
@@ -16,12 +26,25 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
         }
         const p = await open();
         const q = await open();
+        for (const tab of [p,q]) assert.deepEqual(await tab.evaluate(() =>
+            [location.origin,isSecureContext,!!navigator.locks]),['https://clinic.test',true,true]);
         const act = (tab, a) => tab.evaluate(a => window.__TAURI__.core.invoke('action',{a}), a);
         const save = () => p.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
         const start = {kind:'start',mode:'campaign',difficulty:'normal',department:'psychiatry',level:1};
         const race = await Promise.allSettled([act(p,start), act(q,{...start,level:2,mode:'endless'})]);
         assert.equal(race.filter(x => x.status === 'fulfilled').length,1);
         assert.match(race.find(x => x.status === 'rejected').reason.message,/其他页面/);
+        const loser = race[0].status === 'rejected' ? p : q;
+        const rawSave = () => p.evaluate(k => localStorage.getItem(k), key);
+        const won = await rawSave();
+        assert.equal((await act(loser,{kind:'view'})).phase,'menu', 'loser must not commit its start');
+        await loser.reload();
+        await loser.waitForSelector('#btnContinue:enabled');
+        assert.equal(await rawSave(),won,'reload must not save');
+        await act(loser,{kind:'settings',settings:{masterVolume:41}});
+        const recovered=await save(), before=JSON.parse(won);
+        assert.equal(recovered.now,before.now); assert.equal(recovered.mode,before.mode);
+        assert.equal(recovered.settings.masterVolume,41,'reloaded loser may edit the winning state');
         await q.close();
         await p.reload();
         await p.waitForSelector('#btnCampaign');
@@ -34,6 +57,33 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
         await assert.rejects(act(stale,{kind:'physical',i:0}), /其他页面/);
         assert.deepEqual(await save(),newer);
         await stale.close();
+
+        const noLock = await context.newPage();
+        await noLock.addInitScript(() => Object.defineProperty(navigator,'locks',{value:undefined}));
+        await noLock.goto(url);
+        const raw = await rawSave();
+        assert.equal((await act(noLock,{kind:'view'})).now,newer.now);
+        await assert.rejects(act(noLock,{kind:'standby_until_event'}),/不支持安全的多标签页存档锁定/);
+        assert.equal(await rawSave(),raw);
+        await noLock.close();
+
+        await p.evaluate(k => {
+            const setItem = Storage.prototype.setItem;
+            window.restoreStorage = () => { Storage.prototype.setItem = setItem; };
+            Storage.prototype.setItem = function(key,value) {
+                if (key === k) throw new DOMException('test quota','QuotaExceededError');
+                return setItem.call(this,key,value);
+            };
+        }, key);
+        const changeVolume={kind:'settings',settings:{masterVolume:32}};
+        await assert.rejects(act(p,changeVolume),/无法保存/);
+        assert.equal(await rawSave(),raw);
+        const rolledBack=await act(p,{kind:'view'});
+        assert.equal(rolledBack.now,newer.now);
+        assert.equal(rolledBack.settings.masterVolume,newer.settings.masterVolume,'WASM state must roll back too');
+        await p.evaluate(() => window.restoreStorage());
+        await act(p,changeVolume);
+        assert.equal((await save()).settings.masterVolume,32);
         const denied = await context.newPage();
         denied.setDefaultTimeout(4000);
         const disk = await save();
@@ -51,6 +101,63 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
         await denied.waitForSelector('#btnContinue:enabled');
         assert.deepEqual(await save(),disk);
         await denied.close();
+
+        // Opening or reloading a tab with a persisted tutorial must be a true
+        // read, not an implicit request to end the tutorial on somebody else.
+        await act(p,{kind:'tutorial',enabled:true});
+        const lessonSave=await rawSave();
+        const readTutorialBoot=async tab=>{
+            await tab.waitForSelector('#btnContinue:enabled');
+            const state=await tab.evaluate(async()=>{
+                await sequence;
+                // A startup handler may have appended another action.
+                await sequence;
+                return {tutorial:snapshot.tutorial, locks:window.observedLocks, errors:window.actionErrors};
+            });
+            assert.deepEqual(state,{tutorial:true,locks:[],errors:[]});
+            assert.equal(await tab.locator('#modalBackdrop').count(),0);
+            assert.equal(await rawSave(),lessonSave,'view/reload writes zero bytes');
+        };
+        async function tutorialTab(withoutLocks) {
+            const tab=await context.newPage();
+            await tab.addInitScript(noLocks=>{
+                window.observedLocks=[]; window.actionErrors=[];
+                const originalError=console.error.bind(console);
+                console.error=(...args)=>{
+                    window.actionErrors.push(args.map(String).join(' '));
+                    originalError(...args);
+                };
+                if (noLocks) Object.defineProperty(navigator,'locks',{value:undefined});
+                else {
+                    const request=navigator.locks.request.bind(navigator.locks);
+                    navigator.locks.request=(name,...args)=>{
+                        window.observedLocks.push(name);
+                        return request(name,...args);
+                    };
+                }
+            },withoutLocks);
+            tab.setDefaultTimeout(10000);
+            await tab.goto(url);
+            await readTutorialBoot(tab);
+            return tab;
+        }
+        const lessonTab=await tutorialTab(false);
+        await lessonTab.reload();
+        await readTutorialBoot(lessonTab);
+        const lessonReadOnly=await tutorialTab(true);
+        assert.equal((await act(lessonReadOnly,{kind:'view'})).tutorial,true);
+        assert.equal(await rawSave(),lessonSave);
+        await lessonReadOnly.close();
+        // The explicit Continue button may leave the unfinished tutorial.
+        await lessonTab.click('#btnContinue');
+        await lessonTab.waitForSelector('#btnDoctor');
+        assert.equal((await save()).tutorial,false);
+        assert.deepEqual(await lessonTab.evaluate(()=>window.observedLocks),['clinic-save']);
+        assert.deepEqual(await lessonTab.evaluate(()=>window.actionErrors),[]);
+        await lessonTab.close();
+        await p.reload();
+        await p.waitForSelector('#btnContinue:enabled');
+
         const load = async game => {
             await p.evaluate(([k,v]) => localStorage.setItem(k,JSON.stringify(v)),[key,game]);
             await p.reload();
@@ -80,6 +187,21 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
             diagnosis:cases[wardIndex].correctDiagnosisId,correct:true}]});
         await p.evaluate(() => openWardPlanModal(gameState.patients[0]));
         assert.match(await p.locator('#wardPlanForm').innerText(),/仅选一种.*多选.*0 分/);
+        // A completed ward episode stays settled when its diagnosis is reopened.
+        const wardCase=cases[wardIndex], correct=wardCase.correctDiagnosisId;
+        await load({...base,next_arrival:0,patients:[{...base.patients[0],case:wardIndex,
+            diagnosis:correct,correct:true,diag_rewarded:true,status:'active',slot:'wd-01',admitted:true,
+            outcome:'improved',stabilized:true,unstable:false,treated_wrong_dx:false,settled_score:45,
+            ward_plan_result:{medication:35,care:10},ward_plan_due_at:0}]});
+        const settled=await act(p,{kind:'view'});
+        await act(p,{kind:'diagnosis',i:0,choices:[correct]});
+        const reconfirmed=await act(p,{kind:'view'});
+        assert.equal(reconfirmed.options[0].wardPlan.complete,true);
+        assert.equal(reconfirmed.coins,settled.coins,'repeat diagnosis does not earn a cash reward');
+        assert.deepEqual(reconfirmed.streaks,settled.streaks);
+        const settledBytes=await rawSave();
+        await assert.rejects(act(p,{kind:'ward_plan',i:0,choices:[wardCase.wardPlan.options[0].id]}),/已完成留观处置/);
+        assert.equal(await rawSave(),settledBytes,'completed treatment cannot score twice');
         await p.reload();
         await click('#btnCampaign');
         await click('#btnDiffNext');
@@ -103,6 +225,9 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
         await click('[data-slot="wd-03"]');
         await click('#btnTransfer');
         assert.equal(await p.getByRole('button',{name:'申请转科'}).count(),1);
+        assert.equal(await p.locator('[data-modal-action="收治入院"],[data-modal-action="加急腾床"]').count(),0);
+        await click('[data-modal-action="取消"]');
+        assert.equal(await p.locator('#modalBackdrop').count(),0);
         await load({...base,settings:{...base.settings,hintsEnabled:false}});
         await click('[data-slot="op-01"]');
         for (const expected of [1,0]) {

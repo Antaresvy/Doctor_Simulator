@@ -88,6 +88,12 @@ struct FirstTreatmentCredit {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
+struct CriticalHandoff {
+    from_level: i32,
+    surgery_id: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
 struct Patient {
     case: usize,
     // Only migrated visits keep their original diagnosis and masking seed.
@@ -103,6 +109,9 @@ struct Patient {
     complexity: i32,
     severity: i32,
     critical: bool,
+    // Provenance for an existing surgical visit, never a grant of treatment credit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    critical_handoff: Option<CriticalHandoff>,
     stabilized: bool,
     countdown: i32,
     #[serde(default)]
@@ -115,6 +124,11 @@ struct Patient {
     physical: bool,
     #[serde(default)]
     diag_rewarded: bool,
+    // Only this shift's booked diagnosis can be subtracted from its counters.
+    #[serde(default)]
+    current_shift_diagnosis: Option<bool>,
+    #[serde(default)]
+    prior_shift_correct_diagnosis: bool,
     #[serde(default)]
     first_wrong_tx_forgiven: bool,
     exams: Vec<V>,
@@ -139,6 +153,10 @@ struct Patient {
     exam_from_ward: bool,
     #[serde(default)]
     exam_returning: bool,
+    // Keep service completion order even when several overdue reports settle
+    // at the same actual clock boundary; never backdate clinical progression.
+    #[serde(default)]
+    return_queue_due: Option<i32>,
     #[serde(default)]
     exam_followthrough: bool,
     diagnosis: String,
@@ -174,9 +192,16 @@ struct Patient {
     helpful_extras: i32,
     consulted: bool,
     surgery_until: i32,
+    #[serde(default)]
+    surgery_preparing: bool,
+    #[serde(default)]
+    surgery_prep_until: i32,
     surgery_id: String,
     surgery_done: bool,
     wrong_surgeries: i32,
+    // Prior operations remain clinical history; only today's penalties are refundable.
+    #[serde(default)]
+    shift_wrong_surgeries: i32,
     report: V,
     monitor: V,
     returns: i32,
@@ -312,6 +337,21 @@ impl Default for Game {
     }
 }
 impl Patient {
+    fn occupies_critical_slot(&self) -> bool {
+        self.critical && matches!(self.status.as_str(), "active" | "waiting" | "examining" | "referring")
+    }
+
+    fn inherited_critical(&self, level: i32, failed: bool) -> bool {
+        self.critical_handoff.as_ref().is_some_and(|origin| {
+            level > 1 && origin.from_level == level - 1
+                && all_surgeries().iter().any(|s| s["id"] == origin.surgery_id)
+                && ((self.surgery_until > 0 && self.surgery_id == origin.surgery_id)
+                    || self.surgery_history.iter().any(|s| s["surgeryId"] == origin.surgery_id)
+                    // Failure cancels pending preparation; a failed shift cannot continue.
+                    || failed)
+        })
+    }
+
     fn data(&self) -> &'static V {
         &all_cases()[self.case]
     }
@@ -368,10 +408,17 @@ impl Game {
     }
     // None means the shift admits critical cases without a concurrent count limit.
     fn critical_capacity(&self) -> Option<usize> {
+        if self.department == "psychiatry" && !self.critical_enabled {
+            return Some(0);
+        }
+        self.critical_limit()
+    }
+    // A new shift's random admission gate does not retroactively cancel prior crises.
+    fn critical_limit(&self) -> Option<usize> {
         if self.department != "psychiatry" {
             return None;
         }
-        if !self.critical_enabled || self.easy() {
+        if self.easy() {
             return Some(0);
         }
         match self.difficulty.as_str() {
@@ -429,7 +476,13 @@ impl Game {
         }
         // 旧版可能保存了强制双危重开局。保留患者、医嘱和进度，只撤销超出限制的危重状态。
         let expired = g.expire_current_critical_deadlines();
-        let mut available = g.critical_capacity();
+        let failed = g.phase == "fail";
+        let mut inherited = g.patients.iter()
+            .filter(|p| p.occupies_critical_slot() && p.inherited_critical(g.level, failed))
+            .count().min(g.critical_limit().unwrap_or(usize::MAX));
+        // Reserve legitimate carryovers before considering ordinary charts, regardless
+        // of save ordering. A closed gate still admits zero new crises.
+        let mut fresh = g.critical_capacity().unwrap_or(usize::MAX).saturating_sub(inherited);
         for patient in &mut g.patients {
             if patient.status == "examining" && patient.pending_exams.is_empty() {
                 patient.status = "waiting".into();
@@ -437,16 +490,19 @@ impl Game {
                 patient.exam_returning = true;
                 patient.wait = 0;
             }
-            if patient.critical
-                && matches!(patient.status.as_str(), "active" | "waiting" | "examining" | "referring")
-            {
-                if let Some(remaining) = &mut available {
-                    if *remaining == 0 {
-                        patient.critical = false;
-                        patient.countdown = 0;
-                    } else {
-                        *remaining -= 1;
-                    }
+            if patient.occupies_critical_slot() {
+                let remaining = if patient.inherited_critical(g.level, failed) {
+                    &mut inherited
+                } else {
+                    patient.critical_handoff = None;
+                    &mut fresh
+                };
+                if *remaining == 0 {
+                    patient.critical = false;
+                    patient.countdown = 0;
+                    patient.critical_handoff = None;
+                } else {
+                    *remaining -= 1;
                 }
             }
         }
@@ -546,18 +602,20 @@ impl Game {
                     && !self.early
                     && (self.mode == "endless" || self.level < self.unlocked) =>
             {
+                let mut same_department = true;
                 if self.mode == "endless" {
                     if let Some(dept) = a["department"].as_str() {
                         if !playable(dept) {
                             return Err("请选择有效的科室".into());
                         }
+                        same_department = dept == self.department;
                         self.department = dept.into();
                     }
                 }
                 self.level += 1;
                 self.used_hints = self.settings["hintsEnabled"] == true;
                 self.tutorial = false;
-                self.continue_shift()
+                if same_department { self.continue_shift() } else { self.start_shift() }
             }
             "retry" if matches!(self.phase.as_str(), "handoff" | "fail") => self.begin(),
             _ if self.phase != "game" => return Err("请先开始值班".into()),
@@ -603,6 +661,10 @@ impl Game {
                 if p.ward_plan_due_at > 0 {
                     return Err("留观处置正在执行，床位保留；完成后可继续接诊".into());
                 }
+                if self.exam_overtime && self.now >= self.end.saturating_add(60)
+                    && !p.exam_followthrough && !(kind == "discharge" && self.unblocks_followthrough(i)) {
+                    return Err("抢救加班已结束，仅可处理续诊患者".into());
+                }
                 if kind == "insight" {
                     return self.use_insight(i);
                 }
@@ -613,8 +675,8 @@ impl Game {
                 }
                 let mut choices = ids(a, "choices");
                 if kind == "drug" {
-                    // Resolve exact legacy aliases before checking the offered
-                    // options and duplicate IDs, so both aliases cannot be ordered.
+                    // Resolve exact legacy aliases before checking offered options
+                    // and duplicate IDs, so both aliases cannot be ordered.
                     for id in &mut choices {
                         if canonical_drug_id(id) != id.as_str() {
                             *id = canonical_drug_id(id).to_owned();

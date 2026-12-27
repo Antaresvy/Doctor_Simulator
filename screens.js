@@ -10,14 +10,14 @@ const mobileUIState = {
 const HOME_DUTY_TIPS = [
     '病房患者与急诊危重患者可直接预约手术；普通门诊需先收治入院再安排手术。',
     '门诊点击「结束诊断」不消耗班次时间，但未稳妥处置的患者可能在 5 分钟内病情恶化返院。',
-    '手术中患者会保留原床位并暂停危重倒计时，期间仍可随时翻阅完整病历。',
+    '术前准备期间危重倒计时继续；实际手术开始后才会暂停。两阶段都保留原床位，可翻阅完整病历。',
     '离院通知可以查看当班评分和总分变化。结束门诊诊断后还可查看诊断完整性明细。',
     '病历和检查报告中带虚线下划线的医学缩写（如 ECG、CT、BNP）均可点击查看中文释义。',
     '诊断出超出本科诊疗范围的疾病后，「会诊」按钮会自动点亮，请对口科室协助可稳妥得分。',
     '精神科：简单无危重，普通同时最多一名，困难同时最多两名，地狱不限；其余科室各难度均不限危重人数。',
     '开具检查时，可输入拼音首字母快速检索，也可按名称或英文缩写查找。',
     '预约手术前先确认患者是否有手术指征。无指征手术会扣分。',
-    '交班时刻仍有手术进行中的患者会在交班时自动提前结算，无需担心卡住班次。',
+    '同科续班时，符合交接条件的患者会继续未完成的术前准备或手术，不会在交班时提前结算。',
     '开启设置中的「提示」可标出正确诊断、用药、仪器与术式，适合熟悉临床流程，本班总分 ×0.80。',
     '开具诊断后，图鉴会收录该病例及其标准诊疗方案，随时可以回顾复盘。'
 ];
@@ -244,7 +244,7 @@ function getPatientWorkflowGuidance(p, navigation = p && medicationNavigation(p)
     if (p.inSurgery && p.surgeryState) {
         return {
             inSurgery: true,
-            surgeryText: `手术中 · 预计 ${formatTime(p.surgeryState.completeAt)} 回床`,
+            surgeryText: `${surgeryStageName(p.surgeryState.phase)} · ${surgeryStageTiming(p.surgeryState)}`,
             steps: [],
             primaryActionId: null,
             pendingActionIds: [],
@@ -566,7 +566,7 @@ function ensureTutorialLayer() {
     return layer;
 }
 
-function closeTutorialOverlay() {
+function closeTutorialOverlay({endTutorial = true} = {}) {
     if (tutorialState.repositionTimer) {
         clearTimeout(tutorialState.repositionTimer);
         tutorialState.repositionTimer = null;
@@ -582,9 +582,10 @@ function closeTutorialOverlay() {
     }
     if (tutorialState.resizeHandler && typeof window !== 'undefined') {
         window.removeEventListener('resize', tutorialState.resizeHandler);
+        document.removeEventListener('scroll', tutorialState.resizeHandler, true);
         tutorialState.resizeHandler = null;
     }
-    if (tutorialState.active && snapshot.phase === 'game') setTutorial(false);
+    if (endTutorial && tutorialState.active && snapshot.phase === 'game') setTutorial(false);
     tutorialState.active = false;
     tutorialState.suspendedForModal = false;
     const layer = typeof document !== 'undefined' ? document.getElementById('tutorialLayer') : null;
@@ -727,23 +728,39 @@ function positionTutorialElements(step, layer) {
     const maskRight = layer.querySelector('.tutorial-mask-right');
     const clickGuard = layer.querySelector('.tutorial-click-guard');
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-    // The open patient sheet uses the measured browser toolbar inset. The overview
-    // reserves a larger fallback inset, which may end above the bottom row of actions.
+    // Restrict the spotlight to the open patient sheet only when its target is
+    // inside that sheet. Fixed bottom-dock actions can sit below the sheet; clipping
+    // their spotlight at the sheet edge lets the bottom mask cover the actual target.
     const sheet = document.querySelector('#leftNarrative.drawer-open');
-    const vh = sheet?.getBoundingClientRect().bottom || layer.getBoundingClientRect().height || window.innerHeight;
+    const targetEl = resolveTutorialTargetElement(step);
+    const sheetRect = sheet?.getBoundingClientRect();
+    const targetRectForSheet = targetEl?.getBoundingClientRect();
+    const targetInsideSheet = Boolean(sheet && targetEl && sheet.contains(targetEl)
+        && targetRectForSheet && targetRectForSheet.top >= sheetRect.top - 1
+        && targetRectForSheet.bottom <= sheetRect.bottom + 1);
+    const playHeight = layer.getBoundingClientRect().height || window.innerHeight;
+    const vh = targetInsideSheet ? sheetRect.bottom : playHeight;
     if (!popover) return;
 
     clearTutorialTargetHighlight();
-    const targetEl = resolveTutorialTargetElement(step);
     if (targetEl && typeof targetEl.scrollIntoView === 'function') {
-        const scrollParent = typeof targetEl.closest === 'function' ? targetEl.closest('#narrativeScroll, .bed-list') : null;
-        if (scrollParent && scrollParent !== targetEl && typeof scrollParent.getBoundingClientRect === 'function' && typeof targetEl.getBoundingClientRect === 'function') {
-            const pRect = scrollParent.getBoundingClientRect();
-            const tRect = targetEl.getBoundingClientRect();
-            if (scrollParent.id === 'narrativeScroll' && vw < 681) {
-                scrollParent.scrollTop += tRect.top - pRect.top - 10;
-            } else if (tRect.top < pRect.top + 8 || tRect.bottom > pRect.bottom - 8) {
-                targetEl.scrollIntoView({ block: 'center', inline: 'nearest' });
+        if (vw < 681 && step.interactive) {
+            // Only scroll when the target is clipped; repeated scrollIntoView calls
+            // during scroll-driven repositioning can otherwise keep moving the drawer.
+            const targetRect = targetEl.getBoundingClientRect();
+            if (targetRect.top < 8 || targetRect.bottom > vh - 8) {
+                targetEl.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+            }
+        } else {
+            const scrollParent = typeof targetEl.closest === 'function' ? targetEl.closest('#narrativeScroll, .bed-list') : null;
+            if (scrollParent && scrollParent !== targetEl && typeof scrollParent.getBoundingClientRect === 'function' && typeof targetEl.getBoundingClientRect === 'function') {
+                const pRect = scrollParent.getBoundingClientRect();
+                const tRect = targetEl.getBoundingClientRect();
+                if (scrollParent.id === 'narrativeScroll' && vw < 681) {
+                    scrollParent.scrollTop += tRect.top - pRect.top - 10;
+                } else if (tRect.top < pRect.top + 8 || tRect.bottom > pRect.bottom - 8) {
+                    targetEl.scrollIntoView({ block: 'center', inline: 'nearest' });
+                }
             }
         }
     }
@@ -1006,16 +1023,17 @@ function renderTutorialStep() {
     if (typeof requestAnimationFrame === 'function') {
         requestAnimationFrame(doPosition);
     }
-    tutorialState.repositionTimer = setTimeout(doPosition, isCompactViewport() && step.mobileDrawer === 'open' ? 240 : 100);
+    // The mobile drawer animates for 380ms; positioning earlier leaves the spotlight hole behind the moving target.
+    tutorialState.repositionTimer = setTimeout(doPosition, isCompactViewport() && step.mobileDrawer === 'open' ? 420 : 100);
 }
 
 function openTutorialOverlay(startIndex = 0) {
     if (gameState.screen !== 'game') return;
     closeModal();
-    closeTutorialOverlay();
+    closeTutorialOverlay({endTutorial:false});
     tutorialState.active = true;
     tutorialState.patientId = gameState.selectedPatientId;
-    setTutorial(true);
+    if (!snapshot.tutorial) setTutorial(true);
     tutorialState.completedSteps = new Set();
     tutorialState.suspendedForModal = false;
     tutorialState.stepIndex = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, startIndex));
@@ -1041,15 +1059,25 @@ function openTutorialOverlay(startIndex = 0) {
     };
     tutorialState.resizeHandler = () => {
         if (!tutorialState.active) return;
-        const layer = document.getElementById('tutorialLayer');
-        const step = tutorialStep();
-        if (layer && step) positionTutorialElements(step, layer);
+        const reposition = () => {
+            if (!tutorialState.active) return;
+            const layer = document.getElementById('tutorialLayer');
+            const step = tutorialStep();
+            if (layer && step) positionTutorialElements(step, layer);
+        };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reposition);
+        else reposition();
     };
     if (typeof document !== 'undefined') {
         document.addEventListener('keydown', tutorialState.keyHandler);
     }
     if (typeof window !== 'undefined') {
         window.addEventListener('resize', tutorialState.resizeHandler);
+    }
+    // Native scrolling (including Playwright/user auto-scroll) moves the target
+    // independently of the tutorial layer. Recompute the hole in the capture phase.
+    if (typeof document !== 'undefined') {
+        document.addEventListener('scroll', tutorialState.resizeHandler, true);
     }
     renderTutorialStep();
     if (typeof audioEngine !== 'undefined' && typeof audioEngine.syncMusicState === 'function') {
@@ -1289,7 +1317,7 @@ function renderScreen() {
     const s = gameState.screen;
     if (s !== 'game') {
         resetMobileUIState();
-        closeTutorialOverlay();
+        closeTutorialOverlay({endTutorial:false});
     }
     if (document.body && document.body.classList) {
         document.body.classList.toggle('screen-game-active', s === 'game');
@@ -1830,6 +1858,7 @@ function renderGameHUD() {
     if (p) {
         const isOutpatientOrER = !!(p.slotKey && p.slotKey.startsWith('op-'));
         const inSurgery = Boolean(p.inSurgery && p.surgeryState);
+        const preparing = inSurgery && p.surgeryState.phase === 'preparing';
         const inWardTreatment = Boolean(p.options.wardPlan?.until);
         const lockAttr = inSurgery || inWardTreatment ? 'disabled' : '';
         workflowGuidance = getPatientWorkflowGuidance(p, medication);
@@ -1854,10 +1883,10 @@ function renderGameHUD() {
             ? 'disabled'
             : (surgerySoftDisabled ? 'data-soft-disabled="true"' : '');
         const surgeryBtnTitle = inSurgery
-            ? '患者正在手术中'
+            ? surgeryStageName(p.surgeryState.phase)
             : (surgerySoftDisabled ? '门诊患者需先收治入院，再安排手术' : '结合病情预约手术');
         const surgeryBannerHtml = inSurgery
-            ? `<div class="surgery-status-banner">正在进行「${escapeHtml(p.surgeryState.displayName)}」手术 · 预计 ${formatTime(p.surgeryState.completeAt)} 返回原床位（手术期间暂停危重倒计时并锁定常规操作）</div>`
+            ? `<div class="surgery-status-banner">${surgeryStageName(p.surgeryState.phase)} · ${escapeHtml(p.surgeryState.displayName)} · ${surgeryStageTiming(p.surgeryState)}（${t(preparing ? 'surgery.preparingNote' : 'surgery.operatingNote')}）</div>`
             : '';
         const clinicalHintHtml = buildPatientClinicalHintBanner(p);
         const workflowProgressHtml = buildWorkflowProgressHtml(workflowGuidance);
@@ -1870,7 +1899,7 @@ function renderGameHUD() {
             }).join('')}</div>`
             : '';
         const criticalCountdownHtml = p.critical && !p.stabilized
-            ? (inSurgery
+            ? (inSurgery && !preparing
                 ? `<div style="font-size:12px;color:var(--active-text);font-weight:700;">危重 · 手术中（倒计时已暂停，剩余约 ${Math.max(0, Math.ceil(p.deathCountdown || 0))} 分钟）</div>`
                 : `<div style="font-size:12px;color:var(--danger);font-weight:700;">危重 · 剩余约 ${Math.max(0, Math.ceil(p.deathCountdown || 0))} 分钟</div>`)
             : '';
@@ -1891,7 +1920,7 @@ function renderGameHUD() {
       </div>
     </div>
     <div class="narrative-meta">
-      ${inSurgery ? '<span class="narrative-pill pill-surgery">手术中</span>' : ''}
+      ${inSurgery ? `<span class="narrative-pill pill-surgery">${surgeryStageName(p.surgeryState.phase)}</span>` : ''}
       ${p.critical?'<span class="narrative-pill pill-critical">危重</span>':''}
       ${p.severityTier>=4&&!p.critical?'<span class="narrative-pill pill-severe">病重</span>':''}
       ${p.isReturned?'<span class="narrative-pill pill-returned">恶化返院</span>':''}
@@ -2188,7 +2217,11 @@ function renderGameHUD() {
     document.getElementById('btnMenuLeave').addEventListener('click', () => {
         setMobileMoreMenuOpen(false);
         showModal('离开值班', '返回主菜单后可以继续本班。提前离岗将直接结算，本班不计入通关。', [
-            {label:'保存并返回主菜单', action: () => {closeModal(); transitionToScreen('menu','back');}},
+            {label:'保存并返回主菜单', action: () => {
+                closeModal();
+                if (tutorialState.active) closeTutorialOverlay();
+                transitionToScreen('menu','back');
+            }},
             {label:'提前离岗', cls:'btn-danger', action: () => dispatch({kind:'finish'})},
             {label:'取消', cls:'btn-secondary', action:closeModal}
         ]);
@@ -2218,18 +2251,19 @@ function renderSlotCell(slotKey, patient, index) {
         '病房' + index + '床';
     let extraClass = `tier-${tier}`;
     const inSurgery = Boolean(patient.inSurgery && patient.surgeryState);
+    const countdownPaused = inSurgery && patient.surgeryState.phase === 'operating';
     if (inSurgery) extraClass += ' in-surgery-slot';
-    if (patient.critical && !patient.stabilized && !inSurgery) extraClass += ' critical-flash';
+    if (patient.critical && !patient.stabilized && !countdownPaused) extraClass += ' critical-flash';
     if (patient.isReturned) extraClass += ' returned-slot';
     if (isSelected) extraClass += ' selected';
     const slotSubtitle = inSurgery
-        ? `预计 ${formatTime(patient.surgeryState.completeAt)} 回床`
+        ? surgeryStageTiming(patient.surgeryState)
         : patient.label;
-    const surgeryBadgeHtml = inSurgery ? '<span class="slot-surgery-badge">手术中</span>' : '';
+    const surgeryBadgeHtml = inSurgery ? `<span class="slot-surgery-badge">${surgeryStageName(patient.surgeryState.phase)}</span>` : '';
     return `<button type="button" aria-pressed="${isSelected}" class="slot-cell ${extraClass}" data-slot="${slotKey}" title="${escapeHtml(patient.name)} · ${escapeHtml(slotSubtitle)}">
 <span class="bed-code">${slotKey.slice(-2)}</span>
 ${surgeryBadgeHtml}
-${patient.critical && !patient.stabilized && !inSurgery ? `<b class="bed-alert">${patient.deathCountdown}′</b>` : ''}
+${patient.critical && !patient.stabilized && !countdownPaused ? `<b class="bed-alert">${patient.deathCountdown}′</b>` : ''}
 <span class="slot-face">${faceSvg}</span>
 <span class="slot-name">${escapeHtml(patient.name)}</span>
 <span class="slot-label">${escapeHtml(slotSubtitle)}</span>

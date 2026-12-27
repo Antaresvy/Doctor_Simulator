@@ -249,7 +249,7 @@ function updateConsultButtonState(p) {
     if (!btnConsult) return;
     if (!p || p.inSurgery) {
         btnConsult.disabled = true;
-        btnConsult.title = p?.inSurgery ? '患者正在手术中' : '请先给出诊断';
+        btnConsult.title = p?.inSurgery ? surgeryStageName(p.surgeryState.phase) : '请先给出诊断';
         return;
     }
     if (!p.diagnosisId) {
@@ -696,10 +696,10 @@ function handleTransfer(patientId) {
         if (freeWard) {
             showModal('收治入院', '患者将转入当前空病房床。', [{
                 label: '收治入院',
-                action: () => clinical(p, 'admit')
+                action: () => { closeModal(); clinical(p, 'admit'); }
             }, {
                 label: '申请转科',
-                action: () => clinical(p, 'transfer'),
+                action: () => { closeModal(); clinical(p, 'transfer'); },
                 cls: 'btn-secondary'
             }, {
                 label: '取消',
@@ -712,7 +712,7 @@ function handleTransfer(patientId) {
                 action: () => showUrgentWardVacate(p)
             }, {
                 label: '申请转科',
-                action: () => clinical(p, 'transfer'),
+                action: () => { closeModal(); clinical(p, 'transfer'); },
                 cls: 'btn-secondary'
             }, {
                 label: '取消',
@@ -723,7 +723,7 @@ function handleTransfer(patientId) {
         return;
     }
     showModal('申请转科', '患者已在病房，可以申请转科。', [
-        { label:'申请转科', action:() => clinical(p, 'transfer') },
+        { label:'申请转科', action:() => { closeModal(); clinical(p, 'transfer'); } },
         { label:'取消', action:closeModal, cls:'btn-secondary' }
     ]);
 }

@@ -19,12 +19,14 @@ function loadBrowserBridge(writeSave = (k, v) => storage.set(k, v)) {
         querySelector: () => null
     };
     const localStorage = {
+        get length() { return storage.size; },
+        key: index => [...storage.keys()][index] ?? null,
         getItem: k => storage.get(k) ?? null,
         setItem: writeSave,
         removeItem: k => storage.delete(k)
     };
     const context = vm.createContext({
-        window, document, localStorage, WebAssembly, TextEncoder, TextDecoder, Uint8Array, atob, Blob, Response, DecompressionStream,
+        window, document, localStorage, navigator: {locks: {request: (_name, _options, callback) => Promise.resolve().then(callback)}}, WebAssembly, TextEncoder, TextDecoder, Uint8Array, atob, Blob, Response, DecompressionStream,
         crypto: webcrypto
     });
     vm.runInContext(read('engine.js'), context, {filename: 'engine.js'});
