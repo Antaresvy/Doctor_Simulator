@@ -692,3 +692,16 @@ R9 独立数据库迁移编译验收补充：本机 Rust 1.99.1 / Node v26.15.1 
 **发现与修复。** 全名目录揭露旧测试借科室ID直接拼接文件夹的假设。实际独立characterization及初轮096/097/099 ENOENT（旧ent文件不存在）留存；只停自己的runner于第103启动，104–134未执行不计过。增加读取manifest共享 `readDepartmentJson` 合同先RED后GREEN（以原内部ent读实际完整全名文件并比较真实WASM病例、未知ID拒绝），修复所有现役动态/固定科室测试读取路径，重新扫描engine/tools/tests/workflow无ID拼目录的非测试布局假设，不修改业务断言/游戏规则/制品，不新增alias。测试修复提交 `a34efa61099106c2165b22c6d56c4e32552108b9`（最终被测、初始status空）；此前失败脚本重新真实全绿，新增共用fixture使6个harness断言全过，旧48个入口不变。
 
 **最终实际复验。** 同一R9正式包 `validate-local.py all --keep-going` 134/134通过（80语法、6数据含20/20真实生成器及8资产、303/303 Rust、1双release/debug构建、16实际WASM、9辅助含8 runner、18实际browser、legacy51/51与12/12 E2E），0失败/0未运行；release-data 1/1 与 observations 2/2 另实跑真绿。4,328路线、136时序、17,038反馈、2,164结构反馈、82,707检查、523完整迹线，原四视口web/medication/clinical-feedback、真实 file:// 和本机HTTP、F4复盘双视口、U80态、局部药名均实际通过。真实退出摘要SHA `bab670a280bbf24df98f883bd5e2a6c9dabb49f1d2468afa3cbea8599335b854`；release摘要 `fac54d936ed9fabc78dc2fc9eb04cb0598e85649aa5d283e1e08f37480b58cc7`；观察摘要 `f4ee41ec1b4c016bea05a7504e7c76569b0a48fb817ed16a0466e166a52f05c0`。本机原失败观察记录保留，不能冒称旧取消轮全绿。未再执行R8的64+64+128压力、24战役、880种顺序、8班真实主动页面，R8原报告明确对应旧包；R9只迁移地址并通过新实包全量与精确原始行为比较。仍未触发远端CI、不推送、未改主工作目录。详见 [R9最终报告](refactor/r9-layout-verification.md) 及 [现行架构](architecture.md)。
+
+
+## 2026-12-27：永久修正 WASM 构建产物跨工具链字节误报（本机生产实现）
+
+**问题。** 原上游 Actions run 52082904987 的 Rust 1.100.1 与本机 Rust 1.99.1 生成不同 raw WASM 字节；原门禁覆盖签入 engine.js 后做 git diff，导致兼容性、原生与数据已经通过仍误报过期，而且无法独立检验实际签入的发布包。本轮在用户指定主目录、原完整重构版本 `98fce846` 上实现真实制品来源校验，保留唯一内嵌包及 file://，不降低参考类型兼容性、不改临床规则或原 3 imports/5 exports ABI。
+
+**实施。** 输入摘要固定排序相对 UTF-8 路径、长度与原字节，完整覆盖 109 条当前权威输入（52 engine、55 数据 JSON、2 检验生成/校验脚本；冻结发布的 53 个文件不是所有输入），排除生成 engine.js、target、文档/网页等不参与引擎的文件。锁定 Cargo registry checksum、实际 release 构建参数，拒绝未知影响本机编译的配置/环境覆盖和未登记编译依赖；保留普通 debug。正式编译使用 option_env! 及实际 retained custom section `.custom_section.clinic_build_input` 绑定来源，严格检查唯一64位小写非零摘要；外包装 metadata 仅记录来源、raw SHA/大小、recipe 与实际编译器身份。校验器重渲染完整 canonical JS、解压实际单成员 gzip、核对 raw SHA、真实 WASM 自定义区及原始 ABI；可指定新构建 raw 路径/输出路径，失败编译不覆盖目标。不同 Rust 版本应验证来源/行为而非硬比字节；这不是签名，不能保证对有意篡改整条工具链的密码学认证。
+
+**红绿与证据。** 原R9实际包缺编译来源（0个自定义区）且严格校验拒绝；原WABT脚本误忽略传入不存在的 bundle 路径，现按指定包真正验证。新正式包 source SHA `d1a68a4c4f2b1b42bdb2e90ea9feaa2aec8db6064112c9415137cd79044be729`、JS SHA `3ab264a10125aa7c5cb3b8bc9bbad784647e6823e903abad8ae2d9e9752dbc11`、raw SHA `7afa7d07a8948954fb6102d00699bc8768fbc38d8b23695ed5d94c83ce80e893`，两次独立 fresh release 与官方默认输出逐字相同，WASM 实际 custom section 正确保留。13项新增本机回归全通过（来源/路径/cfg/编译依赖、自指纹排除、旧raw换wrapper标记、缺/重/坏/零tag、错误gzip/hash/额外JS、选中的真实WASM模块含等价额外区差字节及错误ABI对照）；旧raw换标记不能通过。真实 WABT 1.0.39 正负 reference-types-off、合法模块正确/错误函数签名对照和新实际模块均通过；Node 实际全病例 view、start、持久化、restore、原 3/5 import/export 验收成功。真实 debug 正常编译且零来源不可发布。Rust303/303，现役焦点实际引擎合同、129条完整临床轨迹/13场景、5项 harness、心内科烟测、1082病例校验、布局4/4/资源8/8均通过；原R9与新真实固定18步除制品SHA及内存容量观察项外全部响应/存档哈希与行为逐字段一致。
+
+**实际陈旧包实验。** 隔离源码副本仅改生成器注释、其余编译输入/编译器/target 不变，原正式包即拒绝 stale（来源 d1a68a4…→9b21ec4…）；复用相同 Cargo target 真正重新编译 clinic-web 后新 raw SHA 4cb6109…，新制品严格核验及实际游戏 ABI 通过。随后在副本故意引入非法 Rust，真实编译失败，已有输出文件及原canonical包字节均不变。原正式包与用户主目录的其它文件未被该实验污染。
+
+**交付边界。** 本阶段生产实现提交 `8e5393b`；完整本机 runner、GitHub 工作流拆分与独立现役/历史依赖接线另由整合代理核验，在统一版本上才能报告全套结果。未推送、未触发远端CI，未宣称 Rust 1.100.1 远端核验通过；用户现有 engine/target 和备份资料保留。
