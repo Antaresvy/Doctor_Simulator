@@ -160,6 +160,7 @@ impl Doctor {
         p: &Patient,
         score: i32,
         extra: i32,
+        matched_no_drug: bool,
     ) {
         if !p.prior_success {
             self.record(
@@ -170,7 +171,11 @@ impl Doctor {
                 if p.treated_wrong_dx { (score / 5).clamp(1, 20) } else { 20 },
             );
             if p.drugs.iter().any(|id| id != "no_drug") {
-                self.record(coins, at, &p.name, "有效用药".into(), if p.treated_wrong_dx { 5 } else { 9 });
+                // Preserve the existing payment, including the wrong-diagnosis
+                // adjustment, but do not describe an extra drug as effective
+                // when the scored plan was to withhold medication.
+                let reason = if matched_no_drug { "有效处置" } else { "有效用药" };
+                self.record(coins, at, &p.name, reason.into(), if p.treated_wrong_dx { 5 } else { 9 });
             } else if !p.treated_wrong_dx {
                 self.record(coins, at, &p.name, "有效处置".into(), 9);
             }

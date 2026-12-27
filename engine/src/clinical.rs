@@ -384,7 +384,7 @@ impl Game {
         }
     }
 
-    fn reward_treatment(&mut self, i: usize, extra: i32) {
+    fn reward_treatment(&mut self, i: usize, extra: i32, matched_no_drug: bool) {
         let p = &self.patients[i];
         if p.first_treatment_credit.is_some() {
             // A repeat rescue can incur ordinary excess-order costs, but never
@@ -396,7 +396,7 @@ impl Game {
             self.stats.correct_treatments += 1;
         }
         let score = number(&assessment(p, false)["totalScore"]);
-        self.doctor.success(&mut self.coins, self.now, p, score, extra);
+        self.doctor.success(&mut self.coins, self.now, p, score, extra, matched_no_drug);
         if !p.treated_wrong_dx && !p.prior_success {
             self.streak_hit(i, false);
         }
@@ -935,7 +935,7 @@ impl Game {
                 p.countdown = 0;
                 p.severity = (p.severity - 1).max(0);
                 p.settled_score = treatment_score(p).0;
-                self.reward_treatment(i, 0);
+                self.reward_treatment(i, 0, false);
                 self.emit("change", Some(i), "评估转介完成".into());
             } else {
                 self.stats.wrong_treatments += 1;
@@ -1170,7 +1170,10 @@ impl Game {
             }
             let (tx_pts, _) = treatment_score(p);
             p.settled_score = tx_pts;
-            reward = Some(extra_drugs + extra_devices);
+            // The credited plan, rather than a risky extra selected alongside it,
+            // determines whether this was a no-drug disposition.
+            let matched_no_drug = plan.drugs.len() == 1 && plan.drugs[0] == "no_drug";
+            reward = Some((extra_drugs + extra_devices, matched_no_drug));
             let base = if let Some(credit) = &p.first_treatment_credit {
                 format!("{}；{}，不重复奖励", credited_episode_status(p), retained_credit_label(credit))
             } else {
@@ -1252,8 +1255,8 @@ impl Game {
             p.settled_drugs = p.drugs.clone();
             p.settled_devices = p.devices.clone();
         }
-        if let Some(extra) = reward {
-            self.reward_treatment(i, extra);
+        if let Some((extra, matched_no_drug)) = reward {
+            self.reward_treatment(i, extra, matched_no_drug);
         }
         let p = &mut self.patients[i];
         p.devices.clear();
@@ -1327,7 +1330,7 @@ impl Game {
         }
         p.settled_score = treatment_score(p).0;
         if complete && !legacy_already_counted {
-            self.reward_treatment(i, 0);
+            self.reward_treatment(i, 0, false);
         }
         let status = if complete {
             "留观治疗完成，病情已稳定"
