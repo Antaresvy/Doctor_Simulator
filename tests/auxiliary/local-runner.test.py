@@ -1,5 +1,6 @@
 """Contract for local-only command registration; no test/CI runs in --dry-run."""
 import json
+import re
 import shutil
 import tempfile
 import subprocess
@@ -52,6 +53,127 @@ class LocalRunnerTests(unittest.TestCase):
         p=subprocess.run([sys.executable,str(RUNNER),'browser','--dry-run','--json'],
                          cwd=ROOT,capture_output=True,text=True,check=True)
         self.assertEqual({s['group'] for s in json.loads(p.stdout)['steps']},{'browser'})
+
+    def plan(self, group):
+        result=subprocess.run([sys.executable,str(RUNNER),group,'--dry-run','--json'],
+                              cwd=ROOT,capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        return json.loads(result.stdout)['steps']
+
+    def test_package_plan_equals_full_web_suite_groups(self):
+        expected=sum((self.plan(group) for group in
+                      ('syntax','wasm','auxiliary','browser','observations')),[])
+        self.assertEqual(self.plan('package'),expected)
+
+    def test_package_does_not_compile_install_or_run_legacy(self):
+        plan=self.plan('package')
+        self.assertEqual({step['group'] for step in plan},
+                         {'syntax','wasm','auxiliary','browser','observations'})
+        for step in plan:
+            self.assertNotIn(step['argv'][0],{'cargo','npm','npx','git','gh'})
+            self.assertNotIn('tools/verify-generated-local.py',step['argv'])
+        manifest=json.loads((ROOT/'tests/local-suites.json').read_text())
+        for group in ('wasm','auxiliary','browser','observations'):
+            expected=[['tests/'+name,*args] for name,*args in manifest[group]]
+            self.assertEqual([step['argv'][1:] for step in plan if step['group']==group],expected)
+
+    def ci_jobs(self):
+        # Deliberately check this project's stable two-space job boundaries;
+        # full YAML parsing is separately performed at workflow review. No
+        # new YAML parser dependency is needed by the package test runner.
+        workflow=(ROOT/'.github/workflows/ci.yml').read_text()
+        header,job_text=workflow.split('jobs:\n',1)
+        starts=list(re.finditer(r'^  ([A-Za-z0-9_-]+):\n',job_text,re.M))
+        jobs={m.group(1):job_text[m.end():starts[i+1].start() if i+1<len(starts) else len(job_text)]
+              for i,m in enumerate(starts)}
+        self.assertEqual(set(jobs),{'source','active-committed','active-rebuilt','legacy'})
+        return header,jobs
+
+    def test_ci_source_and_legacy_are_independent(self):
+        header,jobs=self.ci_jobs()
+        self.assertIn('contents: read',header)
+        for event in ('push:', 'pull_request:', 'workflow_dispatch:'):
+            self.assertIn(event,header)
+        source,legacy=jobs['source'],jobs['legacy']
+        self.assertIn('cargo fetch --locked',source)
+        self.assertIn('validate-local.py data',source)
+        self.assertIn('validate-local.py rust',source)
+        self.assertIn('cargo build --offline --lib --locked --target wasm32-unknown-unknown',source)
+        self.assertNotIn('engine/build.py',source)
+        self.assertIn('working-directory: tests/legacy',legacy)
+        self.assertIn('npm ci --no-audit --no-fund',legacy)
+        self.assertIn('validate-local.py legacy',legacy)
+        self.assertNotIn('engine/build.py',legacy)
+        self.assertNotIn('validate-local.py package',legacy)
+        for job in jobs.values():
+            self.assertIn('persist-credentials: false',job)
+            self.assertIn('contents: read',job)
+            self.assertIn('node-version: 22',job)
+        self.assertNotIn('NODE_PATH',''.join(jobs.values()))
+        self.assertNotRegex(''.join(jobs.values()),r'git diff[^\n]*web/generated/engine\.js')
+
+    def test_ci_verifies_committed_and_isolated_rebuilt_bundle(self):
+        _,jobs=self.ci_jobs()
+        committed,rebuilt=jobs['active-committed'],jobs['active-rebuilt']
+        for package in (committed,rebuilt):
+            self.assertIn('working-directory: tests\n',package)
+            self.assertIn('npm ci --no-audit --no-fund',package)
+            self.assertNotIn('tests/legacy',package)
+            self.assertIn('verify-engine-bundle.py --bundle',package)
+            self.assertIn('wasm-compat.py --bundle',package)
+            self.assertLess(package.index('verify-engine-bundle.py --bundle'),
+                            package.index('validate-local.py package'))
+            self.assertLess(package.index('wasm-compat.py --bundle'),
+                            package.index('validate-local.py package'))
+        self.assertNotIn('engine/build.py',committed)
+        self.assertNotRegex(committed,r'cp[^\n]*web/generated/engine\.js')
+        self.assertIn('verify-engine-bundle.py --bundle web/generated/engine.js',committed)
+        self.assertIn('needs: active-committed',rebuilt)
+        self.assertIn('if: ${{ !cancelled() }}',rebuilt)
+        self.assertIn('engine/build.py --output',rebuilt)
+        self.assertIn('--raw-wasm',rebuilt)
+        self.assertIn('CARGO_TARGET_DIR=',rebuilt)
+        materialize=rebuilt.index('cp "$RUNNER_TEMP/clinic-ci/rebuilt/engine.js" web/generated/engine.js')
+        self.assertLess(rebuilt.index('verify-engine-bundle.py --bundle'),materialize)
+        self.assertLess(rebuilt.index('wasm-compat.py --bundle'),materialize)
+        self.assertLess(materialize,rebuilt.index('validate-local.py package'))
+        self.assertIn("steps.build_wasm.outcome == 'success'",rebuilt)
+        self.assertIn('name: generated-engine-bundle',rebuilt)
+        for field in ('steps.build_wasm.outcome','steps.verify_rebuilt.outcome','steps.bundle_regressions.outcome'):
+            self.assertIn(field,rebuilt)
+        self.assertIn('tools/write-ci-bundle-status.py',rebuilt)
+
+    def test_two_dependency_locks_preserve_existing_playwright_versions(self):
+        active,legacy=ROOT/'tests',ROOT/'tests/legacy'
+        for directory,pkg in ((active,'playwright'),(legacy,'@playwright/test')):
+            lockpath=directory/'package-lock.json'
+            self.assertTrue(lockpath.is_file(),str(lockpath))
+            package=json.loads((directory/'package.json').read_text())
+            locked=json.loads(lockpath.read_text())['packages']
+            self.assertEqual(package['devDependencies'][pkg],'1.66.0')
+            self.assertEqual(locked['']['devDependencies'][pkg],'1.66.0')
+            self.assertEqual(locked['node_modules/'+pkg]['version'],'1.66.0')
+            self.assertEqual(locked['node_modules/playwright-core']['version'],'1.66.0')
+
+    def test_candidate_status_reflects_failure_and_skipped_without_release_claim(self):
+        script=ROOT/'tools/write-ci-bundle-status.py'
+        self.assertTrue(script.is_file())
+        for build,verify,regressions in (('success','success','success'),
+                 ('success','failure','skipped'),('success','success','failure'),
+                 ('success','skipped','skipped'),('failure','skipped','skipped')):
+            with self.subTest(outcomes=(build,verify,regressions)), tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/'status.json'
+                result=subprocess.run([sys.executable,str(script),'--output',str(path),
+                    '--git-sha','fixture','--build-outcome',build,'--verify-outcome',verify,
+                    '--regressions-outcome',regressions],cwd=ROOT,capture_output=True,text=True)
+                self.assertEqual(result.returncode,0,result.stderr)
+                status=json.loads(path.read_text())
+                self.assertTrue(status['candidateOnly'])
+                self.assertEqual(status['gitSha'],'fixture')
+                self.assertEqual((status['buildOutcome'],status['verifyOutcome'],status['regressionsOutcome']),
+                                 (build,verify,regressions))
+                self.assertEqual(status['bundleGatePassed'],build==verify==regressions=='success')
+                self.assertNotIn('approved',status)
 
     def fixture_plan(self, manifest, files):
         # Exercise the actual runner in an isolated project, never modifying

@@ -17,6 +17,9 @@ ROOT=Path(__file__).resolve().parents[1]
 GROUPS=('syntax','data','rust','build','wasm','auxiliary','browser','legacy','observations','release-data')
 ACTIVE=GROUPS[:7]
 ALL=GROUPS[:8]
+# The exact application package under test is supplied by the checkout.
+# No rebuilding, native/legacy dependencies, or data generation in this group.
+PACKAGE=('syntax','wasm','auxiliary','browser','observations')
 # Only independent legacy tests and shared support are excluded at the top
 # level. New executable tests in any other directory must be classified.
 TEST_CACHE_DIRS={'node_modules','test-results','playwright-report','blob-report','__pycache__','.pytest_cache'}
@@ -131,7 +134,7 @@ def execute(steps,log_dir,keep_going):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group',nargs='?',default='all',choices=(*GROUPS,'active','all'))
+    parser.add_argument('group',nargs='?',default='all',choices=(*GROUPS,'active','all','package'))
     parser.add_argument('--dry-run',action='store_true')
     parser.add_argument('--list',action='store_true',help='show the exact group plan without running it')
     parser.add_argument('--json',action='store_true',help='output JSON plan with --dry-run/--list')
@@ -139,7 +142,7 @@ def main():
     parser.add_argument('--log-dir',type=Path)
     args=parser.parse_args()
     manifest=registered_tests()
-    groups=ALL if args.group=='all' else ACTIVE if args.group=='active' else (args.group,)
+    groups=ALL if args.group=='all' else ACTIVE if args.group=='active' else PACKAGE if args.group=='package' else (args.group,)
     steps=create_plan(groups,manifest)
     if args.dry_run or args.list:
         plan={'scope':'local-only','required_test_files':sorted(row[0] for k,v in manifest.items() if k!='observations' for row in v),
