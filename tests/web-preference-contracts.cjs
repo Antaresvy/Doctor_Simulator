@@ -156,6 +156,35 @@ async function zoomTest(context) {
     assert.equal(s.zoom,1.25,'failed zoom must not change CSS');
     await p.close();
 }
+async function notificationTest(browser) {
+    for(const enable of [false,true]){
+        const context=await browser.newContext({offline:true,reducedMotion:'reduce',viewport:{width:1366,height:850}});
+        try {
+            const p=await boot(context);await settings(p);
+            await click(p,'[data-setting=keepUnreadInStack]');
+            if(!enable) await click(p,'[data-setting=keepUnreadInStack]');
+            await assertSetting(p,'keepUnreadInStack',enable);await close(p);
+            await p.reload();await p.waitForSelector('#btnCampaign');await settle(p);
+            await assertSetting(p,'keepUnreadInStack',enable);
+            await start(p);
+            const n=await p.evaluate(()=>{
+                const visible=document.querySelector('[data-notif-type=admit]');
+                const n=gameState.notifications.find(n=>n.id===visible?.dataset.notifId&&n.noticeId>0&&n.patientId);
+                return {id:n.id,noticeId:n.noticeId,patientId:n.patientId,unread:getUnreadNoticeCount()};
+            });
+            assert.ok(n.unread>0);
+            await p.click(`[data-notif-id="${n.id}"]`);
+            const after=await p.evaluate(n=>({read:gameState.readNoticeIds.has(n.noticeId),
+                patient:gameState.selectedPatientId,count:getUnreadNoticeCount(),badge:Number(document.querySelector('#hudMsgboxBadge')?.textContent||0)}),n);
+            assert.equal(after.patient,n.patientId,'jump still selects patient');
+            assert.equal(after.read,!enable);
+            assert.equal(after.count,n.unread-(enable?0:1));
+            assert.equal(after.badge,after.count);
+            await click(p,'#btnHudMsgbox');
+            assert.equal(await p.evaluate(()=>getUnreadNoticeCount()),0,'opening message box explicitly marks all read');
+        } finally{await context.close();}
+    }
+}
 (async()=>{
     const browser=await chromium.launch();
     try {
@@ -165,5 +194,6 @@ async function zoomTest(context) {
             const context=await browser.newContext({offline:true,reducedMotion:'reduce',viewport:{width:1366,height:850}});
             try{await test(context);console.log(name+' PASS');}finally{await context.close();}
         }
+        if(mode==='all'||mode==='notice'){await notificationTest(browser);console.log('notice PASS');}
     } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -552,9 +552,17 @@ function renderNotifications() {
 function handleNotifClick(notifId) {
     const notif = gameState.notifications.find(n => n.id === notifId);
     if (!notif) return;
-    markNoticeRead(notif.noticeId);
+    // The preference applies only when this click can really jump to a
+    // patient. Opening details, explicit dismissal and the message box still
+    // mark messages read; automatic card expiry remains unchanged.
+    const dismissClicked = jump => {
+        const patient = gameState.patients.find(p => p.uid === notif.patientId);
+        const canJump = jump && patient && ['active','waiting'].includes(patient.status);
+        if (!canJump || !gameState.settings.keepUnreadInStack) markNoticeRead(notif.noticeId);
+        dismissNotification(notifId, jump);
+    };
     if (notif.meta?.receipt) {
-        dismissNotification(notifId, false);
+        dismissClicked(false);
         showModalHTML(`
             <div class="modal-header"><h2>出院结算 · ${escapeHtml(notif.name)}</h2>
                 <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
@@ -565,7 +573,7 @@ function handleNotifClick(notifId) {
     if (notif.type === 'finish_diag') {
         const patient = gameState.patients.find(p => p.uid === notif.patientId);
         const report = notif.meta?.report || patient?.lastCompletenessReport;
-        dismissNotification(notifId, false);
+        dismissClicked(false);
         if (report) {
             openCompletenessDetailModal(report, patient);
         }
@@ -573,7 +581,7 @@ function handleNotifClick(notifId) {
     }
     if (notif.type === 'lab' || (notif.type === 'admit' && typeof notif.text === 'string' && notif.text.includes('检查结果已回'))) {
         const patientId = notif.patientId;
-        dismissNotification(notifId, true);
+        dismissClicked(true);
         const examEl = document.getElementById('patientExamResults');
         if (examEl) {
             examEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -592,14 +600,14 @@ function handleNotifClick(notifId) {
     }
     if (notif.type === 'referral') {
         const patient = gameState.patients.find(p => p.uid === notif.patientId);
-        dismissNotification(notifId, patient?.status === 'active');
+        dismissClicked(patient?.status === 'active');
         return;
     }
     if (notif.type === 'admit' || notif.type === 'followup' || notif.type === 'return_urgent' || notif.type === 'surgery_ok' || notif.type === 'surgery_warn') {
-        dismissNotification(notifId, true);
+        dismissClicked(true);
         return;
     }
-    dismissNotification(notifId, false);
+    dismissClicked(false);
 }
 
 function markNoticeRead(noticeId) {
