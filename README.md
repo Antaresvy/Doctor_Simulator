@@ -27,6 +27,27 @@
 
 各临床专科在 `database/<科室 ID>/` 中分别维护药品、检查及病例三份目录。新病例按公开专业指南创作，非真实病历，检验数值为游戏模拟；不适用或不宜实施的项目明确回报其状态，不虚构阴性结果。
 
+### 数据入口与生成关系
+
+| 文件 | 职责 |
+|---|---|
+| `database/specialties.json` | 科室清单、相对数据目录、稳定打包顺序及 primary 精神科/补充专科的校验模式。新增科室先更新清单和 `catalogs.json`，缺目录或三份源数据会在 Rust 生成阶段报错。 |
+| 各科目录的 `cases.json`、`drugs.json`、`exams.json` | 可编辑游戏病例、药品/规则、检查及回报来源；病例 ID、药械引用和明确诊断答案应与同科目录一致。 |
+| `database/catalogs.json`、`general.json` | 共享目录与既有通用/迁移资料。科室数据进入引擎时保留本地药品名称，不强行统一专科语境。 |
+| `database/case-index.json` | 按稳定 ID 排定真实引擎病例槽位；新增病例只追加 `[新 ID, null]`，不要改既有记录的顺序或旧编号。 |
+| `database/release-baseline.json` | 独立冻结的原发布16科/1082病例、历史索引前缀、数据文件SHA-256；不是未来病例必须达到固定数量的规则。 |
+| `database/simulated-lab-refinements.json` + `tools/build_simulated_labs.py` | 手工可编辑的检验文字修订及确定性生成器；输出 `database/simulated-labs.json`，不要手改生成结果。精神科保留独立检查分组与原有报告规则。 |
+| `engine/build.rs` → Cargo OUT_DIR 的 `specialty_index.rs` | 读取科室清单、检查实际来源与 ID；生成静态 Rust include 引用，非手工编辑目标。 |
+| `engine/build.py` → `engine.js` | 将 release WASM 压缩并内嵌；数据和引擎源码改变需重建，避免修改生成的 JS 载荷。 |
+
+普通结构与引用验证：`python3 tools/validate_specialties.py`。它允许合规新增病例；原发布的精确内容审计用 `python3 tools/validate_specialties.py --release-baseline`。两种校验用途不同。生成检验后应核对 `simulated-labs.json` 的实际 diff。阶段性回归可运行 `python3 tests/specialties-manifest.py`，含结构、引用、合法追加和原发布完整性。
+
+### 静态入口与本机发布文件检查
+
+`index.html` 使用有序经典脚本（不用必须联网或依赖 Web 模块加载的启动器），以相对路径读取 JS、CSS、图片，内嵌的 `engine.js` 提供全部引擎和病例数据。以后移动 Web 组件到子目录时同步更新 HTML/CSS 相对引用，入口和依赖仍可直接从 `file://` 加载。
+
+本机运行 `python3 tools/published_assets.py`，根据 `wrangler.jsonc` 的实际资产目录和 `.assetsignore` 枚举发布集合、检查 HTML/CSS 所引用的本地依赖，识别错误排除、未经引用的多余文件和文档/构建/测试等开发文件混入；若以后确实有仅在运行时由 JS 动态加载的资源，可在旁置（本身不发布）的 `runtime-assets.json` 用 `{"schemaVersion":1,"dynamic":["web/相对资源路径"]}` 显式追加，不能用宽泛目录豁免。当前所有资源均能从入口及 CSS 静态发现。 `--json` 可获得完整清单。再运行 `python3 tests/published-assets.py` 校验嵌套目录和错误路径。该检查只推导本地资产集合，不部署或声称线上内容已经更新。
+
 测试：先运行 `python3 tools/validate_specialties.py`，再运行 `cargo test --locked --manifest-path engine/Cargo.toml --lib`；运行 `node tests/lab-guide.cjs` 和 `node tests/cardiology-smoke.cjs`。配有 Playwright 和 Chromium 时运行 `node tests/web.cjs` 和 `node tests/tutorial.cjs`（可用 `CHROMIUM` 指定浏览器路径）。
 
 ## 上游与致谢

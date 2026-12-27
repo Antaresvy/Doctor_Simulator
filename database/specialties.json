@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "departments": [
+    {
+      "id": "psychiatry",
+      "directory": "psychiatry",
+      "profile": "primary"
+    },
+    {
+      "id": "cardiology",
+      "directory": "cardiology",
+      "profile": "specialty"
+    },
+    {
+      "id": "nephrology",
+      "directory": "nephrology",
+      "profile": "specialty"
+    },
+    {
+      "id": "neurology",
+      "directory": "neurology",
+      "profile": "specialty"
+    },
+    {
+      "id": "neurosurgery",
+      "directory": "neurosurgery",
+      "profile": "specialty"
+    },
+    {
+      "id": "endocrinology",
+      "directory": "endocrinology",
+      "profile": "specialty"
+    },
+    {
+      "id": "gastroenterology",
+      "directory": "gastroenterology",
+      "profile": "specialty"
+    },
+    {
+      "id": "oncology",
+      "directory": "oncology",
+      "profile": "specialty"
+    },
+    {
+      "id": "immunology",
+      "directory": "immunology",
+      "profile": "specialty"
+    },
+    {
+      "id": "pulmonology",
+      "directory": "pulmonology",
+      "profile": "specialty"
+    },
+    {
+      "id": "ent",
+      "directory": "ent",
+      "profile": "specialty"
+    },
+    {
+      "id": "dermatology",
+      "directory": "dermatology",
+      "profile": "specialty"
+    },
+    {
+      "id": "general_internal",
+      "directory": "general_internal",
+      "profile": "specialty"
+    },
+    {
+      "id": "general_surgery",
+      "directory": "general_surgery",
+      "profile": "specialty"
+    },
+    {
+      "id": "hematology",
+      "directory": "hematology",
+      "profile": "specialty"
+    },
+    {
+      "id": "hepatobiliary",
+      "directory": "hepatobiliary",
+      "profile": "specialty"
+    }
+  ]
+}

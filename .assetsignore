@@ -28,3 +28,10 @@ lc2/
 *.wav
 *.zip
 值班医生模拟器-宣传片*
+# Repository documentation and local build/development configuration
+docs/
+.cargo/
+.assetsignore
+.npmrc
+__pycache__/
+runtime-assets.json
