@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const KEY = 'com.antares.clinic-in-session.web.demo-v1';
 const BACKUP_KEY = `${KEY}.before-case-index-v1.bak`;
-const source = fs.readFileSync(require.resolve('../browser.js'), 'utf8');
+const {runClassicGroup} = require('./support/web-script-order.cjs');
 
 function createLockManager(requests = []) {
     const tails = new Map();
@@ -124,7 +124,7 @@ async function harness(initialSave, skipped = null, shared = {}) {
         Date: class extends Date {static now(){return shared.now ?? Date.now();}},
         clinicWasmBytes: async () => new Uint8Array()
     });
-    vm.runInContext(source, context, {filename: 'browser.js'});
+    runClassicGroup(context, 'runtime');
     return {dispatch: a => window.__TAURI__.core.invoke('action', {a}), storage, context};
 }
 

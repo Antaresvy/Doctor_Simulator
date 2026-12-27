@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const { repoRoot } = require('./wasm.cjs');
+const { runClassicGroup } = require('./web-script-order.cjs');
 
 function createBrowserBridgeHarness({root=repoRoot, storage=new Map(), writeSave=(k,v)=>storage.set(k,v)}={}) {
     const read=file=>fs.readFileSync(path.join(root,file),'utf8');
@@ -28,7 +29,7 @@ function createBrowserBridgeHarness({root=repoRoot, storage=new Map(), writeSave
         crypto: webcrypto
     });
     vm.runInContext(read('engine.js'), context, {filename: 'engine.js'});
-    vm.runInContext(read('browser.js'), context, {filename: 'browser.js'});
+    runClassicGroup(context,'runtime',{projectRoot:root});
     return a => window.__TAURI__.core.invoke('action', {a});
 }
 
