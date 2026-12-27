@@ -606,3 +606,8 @@ C1/U 补验：同一精确 release WASM6e36b56c...、确定性种子、原146b9e
 
 ### C2c · 临时稳定补时单一责任
 新增 clinical/rescue.rs，原活跃危重/干净药械模块/必须并用/另一危重已完成第一模块资格以及10/20/25分钟三类延长归一。提交前获取资格、普通顺序结算后仍处在实际原窗口才发放；已有标记、条件、计时和通知全部不变。原生 rescue_extension 分组与实际523步状态/响应/RNG逐字相等。
+
+### C2d · 临床命令与即时/延后时钟职责分离
+clinical.rs 改为薄 dispatcher，内部 ClinicalEffect::Immediate 或 Advance(baseMinutes) 明确何时只执行一次普通工作推进；保留诊断专用 Activity 与手术单次术前耗时，检查/转介/留观开具、未齐纠正/合法罚单、直接出院等仍是原零时或明确立即完成，不错误变成拒绝。diagnosis.rs（访谈、查体、诊断、普通会诊）、services.rs（检查、转介开具与到期结算）、ward.rs（复评、监护/会诊、留观开具与完成）、surgery.rs（术前及到期结果）、orders.rs（普通药械提交与现有评价）、disposition.rs（入院、加急腾床和转科命令），保持原 T2 timeline 方法接口与 C1 eligibility/action/options、不改变药械给分规则。
+
+原生94/94临床测试通过；新实包再次523完整 C1 状态/回复/保存/RNG哈希逐字相同，原合法纠正、拒绝、时间、分数、先前信用与收据包括稳定 missingCodes 全保留。仅本机，未改统一工作树和远端。
