@@ -9124,6 +9124,14 @@
         "label": "将肺炎恶化后积液定为单纯游离性胸液，依稳定期无并发症积液安排择期复诊。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "chest_tube_drainage",
+      "decoyIds": [
+        "nasal_endoscopic_hemostasis",
+        "catheter_thrombolysis_pe"
+      ],
+      "supplemental": true
+    }
   }
 ]

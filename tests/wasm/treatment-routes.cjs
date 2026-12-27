@@ -347,7 +347,9 @@ function runMatrix(){
             assert.deepEqual(counts.ready,{available:502,no_route:579,ward_plan:1});
             assert.equal(counts.ordersAccepted,502);assert.equal(counts.noDrugOnly,1);
             assert.equal(counts.blockedUnchanged,580);assert.equal(counts.alternateDischarged,580);
-            assert.deepEqual(counts.alternateTypes,{IW:1,C:400,CI:159,I:6,CIS:9,CS:5});
+            // R9 adds 17 supplemental surgery routes to alternate-only cases.
+            // 15 CI -> CIS and 2 C -> CS; the 580 cases and their old routes remain.
+            assert.deepEqual(counts.alternateTypes,{IW:1,C:398,CI:144,I:6,CIS:24,CS:7});
             const expectedDeaths=flags.baseline&&difficulty==='hell'?bothBaseline.size:0;
             assert.equal(counts.deaths,expectedDeaths);assert.equal(counts.ordinarySettled,502-expectedDeaths);
         }catch(err){counts.unexpected++;report.failures.push({suite:'matrix',difficulty,stage:'coverage oracle',message:err.message});}

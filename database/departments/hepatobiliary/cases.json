@@ -2292,7 +2292,15 @@
         "label": "依据血糖长期不良转代谢专科常规评估，胆囊影像另行预约。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_gallbladder_source_control",
+      "decoyIds": [
+        "emergency_ercp",
+        "lap_appendectomy"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_hepatobiliary_mirizzi",
@@ -7858,7 +7866,15 @@
     },
     "referenceUrls": [
       "https://pubmed.ncbi.nlm.nih.gov/37870298/"
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "endoscopic_hemostasis",
+      "decoyIds": [
+        "lap_cholecystectomy",
+        "gi_perforation_repair"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_hepatobiliary_portal_thrombosis",

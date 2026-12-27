@@ -220,6 +220,11 @@ class SpecialtyManifestTests(unittest.TestCase):
                          lambda c: "wardPlan" in c)
         self.reject("wardPlan.requiredExamIds: unknown ID")
 
+    def test_supplemental_surgery_marker_requires_explicit_true(self):
+        self.mutate_case("general_surgery", lambda c: c["surgeryPlan"].update(supplemental="true"),
+                         predicate=lambda c: c.get("surgeryPlan") is not None)
+        self.reject("surgeryPlan.supplemental must be true")
+
     def test_observation_route_conflict(self):
         cases = self.read("departments/psychiatry/cases.json")
         review = next(c["reassessment"] for c in cases if "reassessment" in c)

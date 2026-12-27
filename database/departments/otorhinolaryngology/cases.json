@@ -7320,7 +7320,15 @@
         "label": "将颈僵及流涎归入一般颈椎疼痛路径，交接不愿转颈情况。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_deep_infection_source_control",
+      "decoyIds": [
+        "nasal_endoscopic_hemostasis",
+        "tympanocentesis"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_ent_epiglottis",

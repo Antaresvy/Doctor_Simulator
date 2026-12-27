@@ -2790,7 +2790,15 @@
         "label": "按熟悉的乙状结肠复位流程预约内镜专科，交接结肠扩张。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "strangulated_bowel_resection",
+      "decoyIds": [
+        "lap_cholecystectomy",
+        "endoscopic_hemostasis"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_ogilvie",
@@ -3403,7 +3411,15 @@
     },
     "referenceUrls": [
       "https://www.ascrsu.com/ascrs/view/ASCRS-Evidence-Based-Guidelines-and-Expert-Consensus/3982041/all/Management_of_Left_Sided_Colonic_Diverticulitis__2026_"
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "gi_perforation_repair",
+      "decoyIds": [
+        "lap_appendectomy",
+        "malignant_stent_bypass"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_meckel_bleed",
@@ -4675,7 +4691,15 @@
         "label": "将安全带印与腹腔积液归为实质脏器损伤，转脏器创伤评估。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "gi_perforation_repair",
+      "decoyIds": [
+        "hernia_repair",
+        "lap_cholecystectomy"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_traumatic_abdominal_wall_hematoma",
@@ -5139,7 +5163,15 @@
         "label": "按腹股沟软组织包块转择期肿物评估，交接紧张性隆起。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "strangulated_bowel_resection",
+      "decoyIds": [
+        "lap_appendectomy",
+        "abscess_incision_drainage"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_incisional_hernia",
@@ -5615,7 +5647,15 @@
         "label": "因无腹股沟包块按普通粘连梗阻接诊，交接高龄与呕吐。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "strangulated_bowel_resection",
+      "decoyIds": [
+        "lap_cholecystectomy",
+        "endoscopic_polypectomy"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_parastomal",
@@ -6084,7 +6124,15 @@
         "label": "沿肛裂的局部症状门诊转介，交接坐位与排便相关不适。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_deep_infection_source_control",
+      "decoyIds": [
+        "abscess_incision_drainage",
+        "lap_cholecystectomy"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_perianal_fistula",
@@ -7028,7 +7076,15 @@
         "label": "按局限性皮下感染转常规皮肤专科，交接伤口和疼痛扩散记录。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_deep_infection_source_control",
+      "decoyIds": [
+        "hernia_repair",
+        "lap_appendectomy"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_fournier",
@@ -7188,7 +7244,15 @@
         "label": "依据血糖异常优先转糖代谢专病门诊，局部肿胀另列普通会阴炎。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_deep_infection_source_control",
+      "decoyIds": [
+        "hernia_repair",
+        "adhesiolysis_lap"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_skin_abscess",
@@ -7663,7 +7727,15 @@
         "label": "按皮下单纯局限感染交接皮肤门诊，记录切口外观与发热。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_deep_infection_source_control",
+      "decoyIds": [
+        "hernia_repair",
+        "endoscopic_hemostasis"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_anastomotic_leak",
@@ -7823,7 +7895,15 @@
         "label": "按单纯术后药物管理与预防感染流程交接，记录吻合口邻近积液。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_abdominal_source_control",
+      "decoyIds": [
+        "endoscopic_hemostasis",
+        "lap_cholecystectomy"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_fascial_dehiscence",
@@ -7983,7 +8063,15 @@
         "label": "按表浅切口裂开转创面门诊，交接咳嗽后淡血性渗出。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_abdominal_wall_revision",
+      "decoyIds": [
+        "lap_appendectomy",
+        "endoscopic_polypectomy"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_general_surgery_postop_ileus",

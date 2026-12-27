@@ -75,7 +75,10 @@ fn forced_joint_route(p: &Patient) -> bool {
         && !ids(c, "correctDeviceIds").is_empty()
         && !c["wardPlan"].is_object()
         && !c["carePlan"].as_array().is_some_and(|rows| !rows.is_empty())
-        && surgery_plan(c)["correctId"].is_null()
+        // An added supplemental procedure is not a replacement for the
+        // original drug/device stabilization path and must not remove its
+        // previously earned overlap extension.
+        && (surgery_plan(c)["correctId"].is_null() || surgery_plan(c)["supplemental"] == true)
         && p.correct == Some(true)
         && c["correctDiagnosisId"] == p.diagnosis
         && diagnosis(p).is_some_and(|d| d["primaryDept"] == c["department"])

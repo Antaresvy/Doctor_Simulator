@@ -3788,7 +3788,15 @@
         "label": "按交通性脑积水的普通随访路径转介，交接脑室扩大资料。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "burr_hole_drainage",
+      "decoyIds": [
+        "microvascular_decompression",
+        "aneurysm_coiling_clip"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_neurosurgery_nph_desh",
@@ -5685,7 +5693,15 @@
         "label": "把高热伴抽搐归为病毒性脑炎的感染内科路径，交接精神状态变化。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_intracranial_infection_control",
+      "decoyIds": [
+        "microvascular_decompression",
+        "transsphenoidal_resection"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_neurosurgery_sellar_nonfunctioning",

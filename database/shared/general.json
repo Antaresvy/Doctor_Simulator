@@ -17929,6 +17929,55 @@
       "description": "明确消化道占位病理或切除息肉",
       "durationMin": 35,
       "category": "消化内镜"
+    },
+    {
+      "id": "game_aortic_source_control",
+      "displayName": "主动脉急诊外科处置（游戏）",
+      "description": "仅用于此医生模拟器的虚构游戏术式标签，不表示现实医疗操作或建议。",
+      "durationMin": 50,
+      "category": "心外"
+    },
+    {
+      "id": "game_pericardial_relief",
+      "displayName": "心包紧急减压处置（游戏）",
+      "description": "仅用于此医生模拟器的虚构游戏术式标签，不表示现实医疗操作或建议。",
+      "durationMin": 30,
+      "category": "心内介入"
+    },
+    {
+      "id": "game_deep_infection_source_control",
+      "displayName": "深部感染灶源控制（游戏）",
+      "description": "仅用于此医生模拟器的虚构游戏术式标签，不表示现实医疗操作或建议。",
+      "durationMin": 35,
+      "category": "源控制"
+    },
+    {
+      "id": "game_abdominal_source_control",
+      "displayName": "腹腔急诊源控制（游戏）",
+      "description": "仅用于此医生模拟器的虚构游戏术式标签，不表示现实医疗操作或建议。",
+      "durationMin": 45,
+      "category": "普外"
+    },
+    {
+      "id": "game_abdominal_wall_revision",
+      "displayName": "腹壁切口紧急处置（游戏）",
+      "description": "仅用于此医生模拟器的虚构游戏术式标签，不表示现实医疗操作或建议。",
+      "durationMin": 40,
+      "category": "普外"
+    },
+    {
+      "id": "game_gallbladder_source_control",
+      "displayName": "胆囊急诊源控制（游戏）",
+      "description": "仅用于此医生模拟器的虚构游戏术式标签，不表示现实医疗操作或建议。",
+      "durationMin": 40,
+      "category": "肝胆"
+    },
+    {
+      "id": "game_intracranial_infection_control",
+      "displayName": "颅内感染灶源控制（游戏）",
+      "description": "仅用于此医生模拟器的虚构游戏术式标签，不表示现实医疗操作或建议。",
+      "durationMin": 45,
+      "category": "神外"
     }
   ],
   "plans": {

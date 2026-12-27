@@ -6720,7 +6720,15 @@
     ],
     "medicationNote": "仅在当前灌注与循环条件允许时，由监护团队抑制心率和冲击力并评估必要的追加降压；相关药物不替代紧急手术。单用血管扩张剂导致反射性心动过速并不合适。区分延迟治疗与同步转诊。",
     "requiresMedicationReview": true,
-    "medicationSelectionMode": "single"
+    "medicationSelectionMode": "single",
+    "surgeryPlan": {
+      "correctId": "game_aortic_source_control",
+      "decoyIds": [
+        "emergency_pci",
+        "cardiac_pacemaker"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "card_dissection_b_01",
@@ -8181,7 +8189,15 @@
         "label": "送离监护区等待常规 CT，结果出来前不联络引流团队",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_pericardial_relief",
+      "decoyIds": [
+        "rf_ablation",
+        "emergency_pci"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "card_native_valve_endocarditis_01",

@@ -197,6 +197,8 @@ def validate_route(c, known, by_exam, by_drug, surgeries):
     if "surgeryPlan" in c:
         plan = c["surgeryPlan"]
         check(isinstance(plan, dict), f"{cid}: invalid surgeryPlan")
+        if "supplemental" in plan:
+            check(plan["supplemental"] is True, f"{cid}: surgeryPlan.supplemental must be true")
         refs(plan.get("decoyIds"), surgeries, f"{cid}: surgeryPlan.decoyIds")
         check(len(plan["decoyIds"]) == 2 and plan.get("correctId") in surgeries
               and plan["correctId"] not in plan["decoyIds"], f"{cid}: surgeryPlan correct/decoy IDs conflict")

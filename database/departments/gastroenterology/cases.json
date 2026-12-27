@@ -5666,7 +5666,15 @@
         "label": "以单纯炎症活动性升高作为转介目标，不把脓腔和窦道列入当前感染风险。",
         "correct": false
       }
-    ]
+    ],
+    "surgeryPlan": {
+      "correctId": "game_deep_infection_source_control",
+      "decoyIds": [
+        "endoscopic_hemostasis",
+        "adhesiolysis_lap"
+      ],
+      "supplemental": true
+    }
   },
   {
     "id": "ext_gastroenterology_diverticulitis",

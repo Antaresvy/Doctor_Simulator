@@ -26,7 +26,8 @@
     ["wasm/playtest-ui-contracts.cjs"],
     ["wasm/playtest-case-report-data.cjs"],
     ["wasm/followup-history-wasm.cjs"],
-    ["wasm/device-equivalence.cjs"]
+    ["wasm/device-equivalence.cjs"],
+    ["wasm/playtest-surgery-plans.cjs"]
   ],
   "auxiliary": [
     ["auxiliary/local-runner.test.py"],
