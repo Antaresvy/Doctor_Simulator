@@ -12,7 +12,7 @@
 | 20 个明确需手术病例的计划 | 等待最终独立源 | 待合入 | 用户已批准；按病例/术式ID审查 |
 | 病例级器械等价 | 等待最终独立源 | 待合入 | 用户已批准；共享必需集合与转介监护 |
 | 481 转介干扰项：B 组 | 5531b80304941af7921376d0af8f14bce91bf1cf + 7daca543f5d704fdaee00f2b6b3f27afc7d540d4 | f93e612 + 820ade7 | 已精确核对235病例470个label |
-| 481 转介干扰项：A 组及最终独审 | 等待最终独立源 | 待合入 | 用户已批准；按病例和选项ID审查 |
+| 481 转介干扰项：A 组及最终独审 | cee301fdd9af3c21db939c15ef540ffbce980140 + aed4a6bd1cbf14f8b571e42ba4dd7707d5cedced + 70eb5630c0d794fdd31dda292af92b7f12d4dd83 | 7c31c7d + ec78184 + fede781 | 已合入246病例492个label，功能性消化不良消歧最终版 |
 
 初始整合两个冲突：tests/local-suites.json 仅在 wasm 分类末尾新增测试，保留二者及其余分类；docs/continuous-audit-log.md 双方仅追加，完整保留两段。services.rs 的 open_referral 复用 Patient::referral_missing_requirements，而 settle_exams 真实结算文字转换不侵入转介函数；已核对双方修改。database 活跃普内案例与共享历史数据仅 gim_fever_01 / gim_hyponatremia_01 两病例原批准字段，两个相关文件SHA更新准确；其它原 manifest 键、计数、稳定case-index以及旧生成包均逐字不变。
 
@@ -41,3 +41,7 @@
 ## 第二批源整合静态验收
 
 820ade7 源码：历史/通知修改与已有转介资格共存。options.rs 只新增独立的 option_seed_name_bytes() 种子使用，careRequirements 投影保留；history/通知两处现役 VM 2+7/7均通过，UI 合同VM12/12；全部语法87/87，常规16科1082病例校验通过。tests分类三项新增及审计append完整合并，旧bundle和case-index逐字不变。B组TSV SHA256 7544aefea895f77ec9adeeb30f3bb72a570c78ccca4b95075579e594a2413b89；按case ID和option ID对照历史合并版本的JSON结构，精确235例470个原错误选项label变更，正确项、ID、选项顺序、其余字段逐项相等；原gim_fever_01/gim_hyponatremia_01报告修正仍精确保留。B组独立freeze提交未pick；在所有批准数据合入后最终一次统一更新实际当前内容的哈希，不将目前尚待更新的release-baseline当作全绿。
+
+## 第三批转介干扰项合并核验
+
+fede781 源码，合入A组246例492个错误选项及最终消歧，无其它数据字段变化；A-gastroenterology.tsv 新SHA 8ffa7cbb2cc72807d5e7ac5b1f97d620775be66741a697760f050dec1b7d1d79。A/B共14科481病例962个错误项，全部按case ID/option ID逐项与最终授权TSV吻合，NFKC规范化后962条全唯一，原正确项、ID、顺序、correct标记及其它病例字段无一变化。对16科源病例文件逐字逆替这962个label后与4c93560（两例已批准普内报告修正；其它15科则为原d39）完全相同。仓库永久 tests/data/referral-distractors.py 实际GREEN，常规数据结构/引用/稳定索引1082全过，旧bundle仍逐字不变。release-baseline哈希暂保留之前的审计快照，待剩余批准数据合入后统一刷新。
