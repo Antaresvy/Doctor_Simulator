@@ -463,3 +463,6 @@ Codex 在五小时剩余 11%、周剩余 55% 时主动结束，保留了 19 项�
 **结构与职责。** shift/patient_transition.rs 收拢 CriticalWindows、Game::critical_windows、Patient::begin_critical_episode 和 patient-level progress_minute/tick_countdown。排班入口继续决定到诊、定时复诊、监测返院、疾病演化及是否有危重名额；临床手术保留原惩罚和复发判断，只有已稳定且原计时为0的错误手术才调用新窗。首次发作的 critical/countdown/补时标记重置现在单一责任；非危重返院、门槛关闭、活跃危重、正常跨班继承与读回均不隐式开启新窗。父级 shift.rs 保留队列、时钟、每分钟事件顺序和加班逻辑，未提前进入 T2；clinical.rs 仅调整错误手术局部调用，不改治疗结算或 B4 标签。
 
 **验证至本次提交。** 原 17 条 deadline_tests 全绿（出生、真正新发作、计划/紧急返院、无名额不重置、错误手术活跃倒计时不延长、危重跨班）；2 条终止 characterization 全绿。原基线与最终实包19隔离情景133个完整回复/存档/RNG序列逐字相等；seed 1/2 跨班术前术中刷新与不刷新/额度控制、中途倒计时专项的旧新日志一致。WABT 1.0.39 release reference-types-off 校验及正负控制通过。全量压力、原生与真实包回归详见 T1最终验证记录；未改数值、存档字段、公共ABI、病例目录、用户主分支或远端。
+
+### T1 最终验证（5fbbeeb 基线 → 独立 T1 产物）
+Rust 293/293，现役 wasm32 debug 编译、两次 release 正式脚本重建字节一致，WABT 1.0.39 reference-types-off controls 与新包通过。JS SHA256 c0ad4b0930da8c550e9b747f04f75ac5448e45e2d73d0474ef1b26e9d24e06f3；实际解压 WASM SHA256 fdda86b0fd53aef4eaf421939544681d9cabb5a021112d8162fd77d7b1818146，与本次 release 原始字节一致。19情景133回复/保存/RNG 序列逐字一致、已有 timing/rescue/engine-contracts/全部4328条路线+136时序均通过。64困难精神科自然：全三星，1005到诊949完成、6008合法动作、0死；32真实双危重开局×2策略=64轮全部双人45分、0死。16科×4难度×2班：128交班、112三星、21死（困难4/地狱17，为原策略结果）、13709合法动作无不变式违规。四份压力结果及轨迹仅排除工具包哈希和墙钟后完全相同，不宣称任意危重组合可救。PR30 满床/时钟/危重交班专项与基线一致。独立本机证据保留；未远端操作；此处不把 T1 本机通过冒充整个后续重构完成。
