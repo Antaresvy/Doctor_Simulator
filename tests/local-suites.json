@@ -7,6 +7,7 @@
   "wasm": [
     ["wasm/harness-isolation.cjs"],
     ["wasm/wasm-compat.py"],
+    ["wasm/bundle-provenance.py"],
     ["wasm/cardiology-smoke.cjs"],
     ["wasm/medication-wasm.cjs"],
     ["wasm/rescue-extension-wasm.cjs"],
