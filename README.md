@@ -42,6 +42,12 @@ web/
 engine/              Rust 引擎与构建脚本
 database/            科室数据、稳定索引和检验生成物
 tests/               现役测试、共享 harness、依赖锁
+  data/              数据结构、生成器、发布资源和项目布局验证
+  wasm/              实际内嵌 WASM 规则、ABI、时间与病例矩阵
+  auxiliary/         Node VM、桥接与局部界面模型约束
+  browser/           真实 Chromium 流程和兼容性回归
+  observations/      独立测量与性能观察（非默认断言）
+  support/           共用测试适配器（不独立运行）
   legacy/            旧版完整应用、独立回归与历史快照（不发布）
 tools/               本地生成与验证
 docs/                重构文档、持续审计
@@ -63,15 +69,15 @@ wrangler.jsonc       静态托管配置
 | `engine/build.rs` → Cargo OUT_DIR 的 `specialty_index.rs` | 读取科室清单、检查实际来源与 ID；生成静态 Rust include 引用，非手工编辑目标。 |
 | `engine/build.py` → `web/generated/engine.js` | 将 release WASM 压缩并内嵌；数据和引擎源码改变需重建，避免修改生成的 JS 载荷。 |
 
-普通结构与引用验证：`python3 tools/validate_specialties.py`。它允许合规新增病例；原发布的精确内容审计用 `python3 tools/validate_specialties.py --release-baseline`。两种校验用途不同。生成检验后应核对 `simulated-labs.json` 的实际 diff。阶段性回归可运行 `python3 tests/specialties-manifest.py`，含结构、引用、合法追加和原发布完整性。
+普通结构与引用验证：`python3 tools/validate_specialties.py`。它允许合规新增病例；原发布的精确内容审计用 `python3 tools/validate_specialties.py --release-baseline`。两种校验用途不同。生成检验后应核对 `simulated-labs.json` 的实际 diff。阶段性回归可运行 `python3 tests/data/specialties-manifest.py`，含结构、引用、合法追加和原发布完整性。
 
 ### 静态入口与本机发布文件检查
 
 `index.html` 使用有序经典脚本（不用必须联网或依赖 Web 模块加载的启动器），以相对路径读取 JS、CSS、图片，内嵌的 `web/generated/engine.js` 提供全部引擎和病例数据。Web 资源按上述目录组织；HTML/CSS 全部相对引用，入口和依赖仍可直接从 `file://` 加载。
 
-本机运行 `python3 tools/published_assets.py`，根据 `wrangler.jsonc` 的实际资产目录和 `.assetsignore` 枚举发布集合、检查 HTML/CSS 所引用的本地依赖，识别错误排除、未经引用的多余文件和文档/构建/测试等开发文件混入；若以后确实有仅在运行时由 JS 动态加载的资源，可在旁置（本身不发布）的 `runtime-assets.json` 用 `{"schemaVersion":1,"dynamic":["web/相对资源路径"]}` 显式追加，不能用宽泛目录豁免。当前所有资源均能从入口及 CSS 静态发现。 `--json` 可获得完整清单。再运行 `python3 tests/published-assets.py` 校验嵌套目录和错误路径。该检查只推导本地资产集合，不部署或声称线上内容已经更新。
+本机运行 `python3 tools/published_assets.py`，根据 `wrangler.jsonc` 的实际资产目录和 `.assetsignore` 枚举发布集合、检查 HTML/CSS 所引用的本地依赖，识别错误排除、未经引用的多余文件和文档/构建/测试等开发文件混入；若以后确实有仅在运行时由 JS 动态加载的资源，可在旁置（本身不发布）的 `runtime-assets.json` 用 `{"schemaVersion":1,"dynamic":["web/相对资源路径"]}` 显式追加，不能用宽泛目录豁免。当前所有资源均能从入口及 CSS 静态发现。 `--json` 可获得完整清单。再运行 `python3 tests/data/published-assets.py` 校验嵌套目录和错误路径。该检查只推导本地资产集合，不部署或声称线上内容已经更新。
 
-测试：先运行 `python3 tools/validate_specialties.py`，再运行 `cargo test --locked --manifest-path engine/Cargo.toml --lib`；运行 `node tests/lab-guide.cjs` 和 `node tests/cardiology-smoke.cjs`。配有 Playwright 和 Chromium 时运行 `node tests/web.cjs` 和 `node tests/tutorial.cjs`（可用 `CHROMIUM` 指定浏览器路径）。
+测试：先运行 `python3 tools/validate_specialties.py`，再运行 `cargo test --locked --manifest-path engine/Cargo.toml --lib`；运行 `node tests/auxiliary/lab-guide.cjs` 和 `node tests/wasm/cardiology-smoke.cjs`。配有 Playwright 和 Chromium 时运行 `node tests/browser/web.cjs` 和 `node tests/browser/tutorial.cjs`（可用 `CHROMIUM` 指定浏览器路径）。
 
 ## 上游与致谢
 

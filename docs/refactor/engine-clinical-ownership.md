@@ -42,4 +42,4 @@ T2 shift/timeline.rs：按既定时界调用到期服务；临床不创建第二
 
 ## 回归证据
 
-`tests/engine-action-eligibility.cjs --exact`（223 步、55 控制、48 拒绝）、`tests/engine-treatment-characterization.cjs`（129 步、13 个实际 WASM 情景）和 `tests/engine-critical-transitions.cjs`（171 步、25 个实包情景）使用真实完整回复、存档、各步 RNG 调用的完整哈希而非重写业务判定。523 步从 C1 起逐批精确比对；还需全量实际病例路线、原反馈矩阵和发行兼容检查。实际验收结果见 [持续审计日志](../continuous-audit-log.md)，最终统一包由整合者在本机重新构建。
+`tests/wasm/engine-action-eligibility.cjs --exact`（223 步、55 控制、48 拒绝）、`tests/wasm/engine-treatment-characterization.cjs`（129 步、13 个实际 WASM 情景）和 `tests/wasm/engine-critical-transitions.cjs`（171 步、25 个实包情景）使用真实完整回复、存档、各步 RNG 调用的完整哈希而非重写业务判定。523 步从 C1 起逐批精确比对；还需全量实际病例路线、原反馈矩阵和发行兼容检查。实际验收结果见 [持续审计日志](../continuous-audit-log.md)，最终统一包由整合者在本机重新构建。

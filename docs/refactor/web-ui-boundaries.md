@@ -39,7 +39,7 @@ web/ui/
 ### 整合映射（需要保留并行成果）
 
 1. W2 对 index.html 尾部 `engine.js` 后的 runtime/state/browser/bridge注册不与本阶段冲突；U只将 web/ui 模块放在原 screens.js之前，保持原周边脚本顺序。所有旧调用函数名保留。E1 的局部 VM 测试加载真实 `presentation.js`、`web/ui/patient-details.js`、`web/ui/shift-review.js`，不再为了单个复盘函数执行整个 UI。
-2. 实际隔离HTTPS测试 `tests/repair-browser.cjs` 的允许相对脚本路径必须是 `web/(runtime|state|ui)/<filename>.js`；继续拒绝其他路径。E1 browser helper不替换。U新独立测试 `hud-queue-model.cjs`、`ui-screen-characterization.cjs` 分别加入 auxiliary/browser 注册（与并行分类改动按名称合集）。
+2. 实际隔离HTTPS测试 `tests/browser/repair-browser.cjs` 的允许相对脚本路径必须是 `web/(runtime|state|ui)/<filename>.js`；继续拒绝其他路径。E1 browser helper不替换。U新独立测试 `hud-queue-model.cjs`、`ui-screen-characterization.cjs` 分别加入 auxiliary/browser 注册（与并行分类改动按名称合集）。
 3. P2局部药名不同分支已修复；本分支从旧基线做纯行为对比，整合时将新表达式 `displayDrugOrders(finalDrugs.filter(id=>id !== 'no_drug'), c)` 应用到新文件 `web/ui/shift-review.js` 的对应 drugsList 位置，保留已修复的 presentation helper 与测试。旧根 screens.js 已无这些具体逻辑。W2/P1的发行包由最终整合后统一验证，U本身不重建或修改引擎。
 4. D2 严格资产闭包检查：临时合并已完成的D2 ignore规则与本阶段实际入口、运行时文件，31个required/published路径完全相等；所有新web/ui文件均有相对script注册。最终整合再次运行同工具，不部署。
 
