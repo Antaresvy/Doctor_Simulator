@@ -4,6 +4,98 @@ pub(super) const UNPLANNED_REFERRAL: &str = "unplanned_referral";
 pub(super) const WARD_DRUG_REDIRECT: &str = "普通用药不适用于本阶段，请通过「留观处置」开具用药。";
 pub(super) const UNPLANNED_OBSERVATION: &str = "unplanned_observation";
 const UNSUPPORTED_ORDER_POINTS: i32 = 25;
+const RESCUE_EXTENSION_MINUTES: i32 = 10;
+const OVERLAPPING_HELL_RESCUE_MINUTES: i32 = 20;
+const OVERLAPPING_REVIEW_RESCUE_MINUTES: i32 = 25;
+
+fn active_rescue_window(p: &Patient) -> bool {
+    p.status == "active" && !p.slot.is_empty() && p.critical && !p.stabilized && p.countdown > 0
+}
+
+fn qualifies_rescue_extension(p: &Patient, kind: &str) -> bool {
+    !p.critical_rescue_extension_used && clean_rescue_module(p, kind)
+}
+
+fn clean_rescue_module(p: &Patient, kind: &str) -> bool {
+    let c = p.data();
+    if !active_rescue_window(p)
+        || p.correct != Some(true)
+        || c["correctDiagnosisId"] != p.diagnosis
+        || c["wardPlan"].is_object()
+        || !regimens::has_medication_route(c)
+        || harmful(p) != 0
+    {
+        return false;
+    }
+
+    let devices = ids(c, "correctDeviceIds");
+    if devices.is_empty() || p.devices.iter().any(|d| !devices.contains(d)) {
+        return false;
+    }
+    match kind {
+        "drug" if p.drugs_confirmed && !p.drugs.is_empty() => {
+            // A pending device selection may only be a clean subset of the required set.
+            if p.devices_confirmed && p.devices.len() >= devices.len() {
+                return false;
+            }
+        }
+        "device" if p.devices_confirmed && devices.iter().all(|id| p.devices.contains(id)) => {}
+        _ => return false,
+    }
+
+    // A device does not require the medication interview. For a device-only submission,
+    // inspect the route that would be available after review without unlocking drugs
+    // or using a projected plan to validate any already selected medication.
+    let device_before_review =
+        kind == "device" && !p.drugs_confirmed && p.drugs.is_empty() && !p.medication_ready();
+    let plans = if device_before_review {
+        let reviewed = Patient { interviewed: true, ..p.clone() };
+        regimens::scored_plans(&reviewed)
+    } else {
+        regimens::scored_plans(p)
+    };
+    plans.iter().any(|plan| {
+        !plan.drugs.is_empty()
+            && !plan.drugs.iter().any(|id| id == "no_drug")
+            && match kind {
+                "drug" => p.drugs.len() == plan.drugs.len()
+                    && plan.drugs.iter().all(|d| p.drugs.contains(d)),
+                _ if p.drugs_confirmed => !p.drugs.is_empty() && p.drugs.len() < plan.drugs.len()
+                    && p.drugs.iter().all(|d| plan.drugs.contains(d)),
+                _ => p.drugs.is_empty(),
+            }
+    })
+}
+
+// A mandatory review is additional work only when there is no authored
+// alternate treatment route that can stop the critical clock.
+fn forced_joint_route(p: &Patient) -> bool {
+    let c = p.data();
+    regimens::has_medication_route(c)
+        && !ids(c, "correctDeviceIds").is_empty()
+        && !c["wardPlan"].is_object()
+        && !c["carePlan"].as_array().is_some_and(|rows| !rows.is_empty())
+        && surgery_plan(c)["correctId"].is_null()
+        && p.correct == Some(true)
+        && c["correctDiagnosisId"] == p.diagnosis
+        && diagnosis(p).is_some_and(|d| d["primaryDept"] == c["department"])
+}
+
+fn runnable_rescue_window(p: &Patient) -> bool {
+    active_rescue_window(p) && p.surgery_until == 0 && p.ward_plan_due_at == 0
+}
+
+// The peer's first module must still be on the chart, not a historical
+// settled order or a partial/wrong replacement of an earlier correct order.
+fn still_has_earned_first_module(p: &Patient) -> bool {
+    p.critical_rescue_extension_used
+        && p.critical_rescue_extension_minutes == RESCUE_EXTENSION_MINUTES
+        && forced_joint_route(p)
+        && ((p.drugs_confirmed && !p.devices_confirmed && p.devices.is_empty()
+            && clean_rescue_module(p, "drug"))
+            || (p.devices_confirmed && !p.drugs_confirmed && p.drugs.is_empty()
+                && clean_rescue_module(p, "device")))
+}
 
 fn diagnosis(p: &Patient) -> Option<&'static V> {
     p.data()["diagnosisOptions"]
@@ -32,6 +124,16 @@ impl Patient {
     fn clear_feedback(&mut self, kind: ClinicalFeedbackKind) {
         if self.clinical_feedback.as_ref().is_some_and(|feedback| feedback.kind == kind) {
             self.clinical_feedback = None;
+        }
+    }
+
+    // A successful rescue resolves the current deterioration, not the original
+    // operation, its score, an unrelated warning, or a redundant-operation warning.
+    fn resolve_postoperative_instability(&mut self) {
+        if self.surgery_history.last().is_some_and(|entry|
+            matches!(entry["kind"].as_str(), Some("wrong" | "unindicated"))
+        ) {
+            self.clear_feedback(ClinicalFeedbackKind::Surgery);
         }
     }
 
@@ -158,14 +260,40 @@ impl Patient {
     }
 
     pub(super) fn ward_plan_complete(&self) -> bool {
+        // A settled result belongs to this episode. Editing the diagnosis
+        // changes diagnosis scoring, but only a real relapse clears the result.
         self.data()["wardPlan"].is_object()
             && self.outcome == "improved"
             && self.stabilized
             && !self.unstable
             && !self.treated_wrong_dx
-            && self.correct == Some(true)
             && number(&self.ward_plan_result["medication"]) > 0
             && number(&self.ward_plan_result["care"]) == 10
+    }
+
+    pub(super) fn reopen_credited_treatment(&mut self) {
+        if self.outcome == "improved" {
+            self.first_treatment_credit.get_or_insert(FirstTreatmentCredit {
+                score: self.settled_score,
+                wrong_dx: self.treated_wrong_dx,
+            });
+        } else if self.first_treatment_credit.is_none() {
+            // A completed monitoring stage retains its stage points, but is no
+            // longer a current prerequisite after a new deterioration.
+            if self.outcome == "partial" && self.treatment_tier == "monitoring" {
+                self.treatment_tier = "monitoring_interrupted".into();
+            }
+            return;
+        }
+        self.outcome = "relapsed".into();
+        self.treatment_tier.clear();
+        self.referral.clear();
+        self.ward_plan_result = V::Null;
+        // Settled orders are chart history, not currently submitted orders.
+        self.drugs.clear();
+        self.devices.clear();
+        self.drugs_confirmed = false;
+        self.devices_confirmed = false;
     }
 
     fn treatment_complete(&self) -> bool {
@@ -254,10 +382,47 @@ impl Game {
 
     fn reward_treatment(&mut self, i: usize, extra: i32) {
         let p = &self.patients[i];
+        if p.first_treatment_credit.is_some() {
+            // A repeat rescue can incur ordinary excess-order costs, but never
+            // a second correct-treatment count, coin/streak or doctor-state bonus.
+            self.doctor.excess(&mut self.coins, self.now, p, extra);
+            return;
+        }
+        if !p.treated_wrong_dx {
+            self.stats.correct_treatments += 1;
+        }
         let score = number(&assessment(p, false)["totalScore"]);
         self.doctor.success(&mut self.coins, self.now, p, score, extra);
         if !p.treated_wrong_dx && !p.prior_success {
             self.streak_hit(i, false);
+        }
+    }
+
+    fn overlap_extension(&self, i: usize) -> Option<i32> {
+        if !matches!(self.difficulty.as_str(), "hard" | "hell") {
+            return None;
+        }
+        let p = &self.patients[i];
+        if !runnable_rescue_window(p) || !forced_joint_route(p) {
+            return None;
+        }
+        let mut peers = self.patients.iter().enumerate()
+            .filter(|(j, peer)| *j != i && runnable_rescue_window(peer));
+        let (_, peer) = peers.next()?;
+        if peers.next().is_some() || !still_has_earned_first_module(peer) {
+            return None;
+        }
+        let pair = [p.data(), peer.data()];
+        if pair.iter().all(|c| regimens::requires_review(c) && c["interview"].is_object()) {
+            Some(OVERLAPPING_REVIEW_RESCUE_MINUTES)
+        } else if self.difficulty == "hell" && pair.iter().all(|c|
+            !regimens::requires_review(c) && c["department"] != "psychiatry")
+        {
+            // Earliest last submission is minute 55. A 40 + 20 window
+            // leaves one five-minute margin, with death still winning ties.
+            Some(OVERLAPPING_HELL_RESCUE_MINUTES)
+        } else {
+            None
         }
     }
 
@@ -272,6 +437,9 @@ impl Game {
             _ => Err("请选择一项"),
         };
         let night = self.level % 2 == 0;
+        let overlap = if matches!(kind, "drug" | "device") {
+            self.overlap_extension(i)
+        } else { None };
         let p = &mut self.patients[i];
         let c = p.data();
         let cost = match kind {
@@ -304,7 +472,9 @@ impl Game {
                     if p.correct != Some(true) {
                         return Err("请先确认首诊诊断".into());
                     }
-                    if !ids(c, "correctDeviceIds").is_empty() && p.treatment_tier != "monitoring" {
+                    if !ids(c, "correctDeviceIds").is_empty()
+                        && (p.treatment_tier != "monitoring" || !p.ward_monitor_ready())
+                    {
                         return Err("请先落实当前病例的床旁监护与支持".into());
                     }
                 }
@@ -357,7 +527,13 @@ impl Game {
                     return Err("已经完成查体".into());
                 }
                 p.physical = true;
-                self.doctor.record(&mut self.coins, self.now, &p.name, "体格检查".into(), 10);
+                self.physical_count += 1;
+                if self.physical_count > self.paid_physicals {
+                    self.paid_physicals = self.physical_count;
+                    self.doctor.record(&mut self.coins, self.now, &p.name, "体格检查".into(), 10);
+                } else {
+                    self.emit("change", Some(i), "本次查体奖励已在未完成的班次中领取".into());
+                }
                 self.doctor.adjust(-1, 0, 0, 0);
                 10
             }
@@ -402,7 +578,8 @@ impl Game {
                 if !self.collection.contains(&p.case) {
                     self.collection.push(p.case);
                 }
-                if correct && !p.diag_rewarded {
+                let rewarded = p.diag_rewarded;
+                if correct && !rewarded {
                     p.diag_rewarded = true;
                     self.doctor.record(&mut self.coins, self.now, &p.name, "诊断准确".into(), 15);
                     self.streak_hit(i, true);
@@ -418,10 +595,17 @@ impl Game {
                     };
                     self.corrective(i, ClinicalFeedbackKind::Diagnosis, clue.into());
                 }
-                self.advance_for(5, doctor::Activity::Diagnosis { correct });
+                self.advance_for(5, if correct && rewarded {
+                    doctor::Activity::Reconfirm
+                } else {
+                    doctor::Activity::Diagnosis { correct }
+                });
                 return Ok(());
             }
             "consult" if !c["wardPlan"].is_object() => {
+                if p.consulted {
+                    return Err("本次接诊已完成会诊".into());
+                }
                 let dept = single()?;
                 let target = &diagnosis(p).ok_or("请先给出诊断")?["primaryDept"];
                 if *target == self.department || dept == self.department {
@@ -431,11 +615,18 @@ impl Game {
                     .iter()
                     .find(|d| d["id"] == dept)
                     .ok_or("没有该会诊科室")?;
-                if *target == dept {
+                if p.correct == Some(true)
+                    && c["correctDiagnosisId"] == p.diagnosis
+                    && *target == dept
+                {
                     self.stats.consults += 1;
                     p.consulted = true;
                     p.clear_feedback(ClinicalFeedbackKind::Consult);
+                    if p.critical && !p.stabilized {
+                        self.stats.stabilized += 1;
+                    }
                     p.stabilized = true;
+                    p.countdown = 0;
                     self.emit(
                         "change",
                         Some(i),
@@ -483,6 +674,7 @@ impl Game {
                 p.clear_feedback(ClinicalFeedbackKind::Ward);
                 p.ward_plan_due_at = self.now + duration;
                 p.ward_plan_orders = choices;
+                self.register_exam_followthrough();
                 self.emit(
                     "change",
                     Some(i),
@@ -510,6 +702,7 @@ impl Game {
                             }
                             p.stabilized = true;
                             p.unstable = false;
+                            p.resolve_postoperative_instability();
                             p.countdown = 0;
                             p.outcome = "partial".into();
                             p.treatment_tier = "ward_monitoring".into();
@@ -594,7 +787,20 @@ impl Game {
                 }
                 p.referral.clear();
                 p.clear_feedback(ClinicalFeedbackKind::Treatment);
+                // Evaluation can consume the selections, stabilize the patient, or apply
+                // a correction. Capture eligibility first but keep ordinary settlement first.
+                let eligible = qualifies_rescue_extension(p, kind);
                 self.evaluate_orders(i);
+                let p = &mut self.patients[i];
+                if eligible && active_rescue_window(p) {
+                    p.critical_rescue_extension_used = true;
+                    let minutes = overlap.unwrap_or(RESCUE_EXTENSION_MINUTES);
+                    p.critical_rescue_extension_minutes = minutes;
+                    p.countdown = p.countdown.saturating_add(minutes);
+                    self.emit("change", Some(i), format!(
+                        "病情暂时稳定，抢救时间 +{minutes} 分钟（仍需完成治疗）"
+                    ));
+                }
                 if kind == "drug" {
                     5
                 } else {
@@ -672,7 +878,7 @@ impl Game {
             }
             "discharge" => {
                 self.discharge(i);
-                if self.assign_available_referral_returns() {
+                if self.assign_available_waiters() {
                     self.refresh_rating();
                 }
                 self.finish_empty_overtime();
@@ -725,10 +931,10 @@ impl Game {
                 }
                 p.stabilized = true;
                 p.unstable = false;
+                p.resolve_postoperative_instability();
                 p.countdown = 0;
                 p.severity = (p.severity - 1).max(0);
                 p.settled_score = treatment_score(p).0;
-                self.stats.correct_treatments += 1;
                 self.reward_treatment(i, 0);
                 self.emit("change", Some(i), "评估转介完成".into());
             } else {
@@ -887,13 +1093,23 @@ impl Game {
             }
             p.stabilized = true;
             p.unstable = false;
+            p.resolve_postoperative_instability();
             p.countdown = 0;
             p.outcome = "partial".into();
+            // Reconfirming the same monitoring order is free. Charge only
+            // additions to an active order, before referral consumes it.
+            let added = p.devices.iter().filter(|id| !devices.contains(id)
+                && (p.treatment_tier != "monitoring" || !p.settled_devices.contains(id))).count();
+            self.doctor.excess(&mut self.coins, self.now, p, added as i32);
             p.treatment_tier = "monitoring".into();
             p.settled_devices = std::mem::take(&mut p.devices);
             p.devices_confirmed = false;
             p.settled_score = treatment_score(p).0;
-            let base = format!("{}。", device_stage_feedback(c));
+            let base = if let Some(credit) = &p.first_treatment_credit {
+                format!("{}；{}。", device_stage_feedback(c), retained_credit_label(credit))
+            } else {
+                format!("{}。", device_stage_feedback(c))
+            };
             if extra_devices > 0 {
                 // The extra-order warning stays relevant even after the later
                 // referral. Do not persist the transient "still needs referral" text.
@@ -914,9 +1130,6 @@ impl Game {
         let result = if let Some(plan) = complete {
             let wrong_dx = p.correct != Some(true);
             p.treated_wrong_dx = wrong_dx;
-            if !wrong_dx {
-                self.stats.correct_treatments += 1;
-            }
             if p.critical {
                 if !p.stabilized {
                     self.stats.stabilized += 1;
@@ -927,6 +1140,7 @@ impl Game {
             }
             p.stabilized = true;
             p.unstable = false;
+            p.resolve_postoperative_instability();
             if unstable_face(p) {
                 p.face = "F1".into();
             }
@@ -967,7 +1181,11 @@ impl Game {
             let (tx_pts, _) = treatment_score(p);
             p.settled_score = tx_pts;
             reward = Some(extra_drugs + extra_devices);
-            let base = completed_treatment_feedback(p, plan.penalty, tx_pts);
+            let base = if let Some(credit) = &p.first_treatment_credit {
+                format!("{}；{}，不重复奖励", credited_episode_status(p), retained_credit_label(credit))
+            } else {
+                completed_treatment_feedback(p, plan.penalty, tx_pts)
+            };
             // Keep existing outcome and score; risk and unnecessary choices are
             // important even when the required combination was present.
             let risky_devices = ids(c, "decoyDeviceIds");
@@ -1114,9 +1332,6 @@ impl Game {
         if complete {
             p.outcome = "improved".into();
             p.treatment_tier = "ward_treatment".into();
-            if !legacy_already_counted {
-                self.stats.correct_treatments += 1;
-            }
         } else {
             p.outcome = "partial".into();
         }
@@ -1156,7 +1371,7 @@ impl Game {
             .iter()
             .find(|s| s["id"] == p.surgery_id)
             .and_then(|s| s["displayName"].as_str())
-            .unwrap_or(&p.surgery_id);
+            .unwrap_or(&p.surgery_id).to_owned();
         let (kind, summary) = if p.surgery_done {
             self.stats.redundant_surgeries += 1;
             p.complexity = (p.complexity - 6).max(-100);
@@ -1172,6 +1387,15 @@ impl Game {
             };
             p.wrong_surgeries = 0;
             p.surgery_done = true;
+            if p.first_treatment_credit.is_some() && !p.data()["wardPlan"].is_object() && p.outcome != "improved" {
+                // Correcting the operation remains a valid alternative rescue.
+                p.outcome = "improved".into();
+                p.treatment_tier = "surgical_rescue".into();
+                p.drugs.clear();
+                p.devices.clear();
+                p.drugs_confirmed = false;
+                p.devices_confirmed = false;
+            }
             p.complexity = (p.complexity + 35).min(-10);
             p.severity = tier(p.complexity);
             if p.critical && !p.stabilized {
@@ -1189,12 +1413,17 @@ impl Game {
         } else {
             self.stats.wrong_surgeries += 1;
             p.wrong_surgeries += 1;
+            if p.stabilized || p.outcome == "improved" {
+                p.reopen_credited_treatment();
+            }
             p.complexity = (p.complexity - 16).max(-100);
             p.severity = tier(p.complexity).max(p.severity + 1).min(5);
             if p.critical {
                 // Only a previously stabilized patient with a stopped clock starts
                 // a new period. A wrong surgery must never lengthen a live countdown.
                 let cd = if p.stabilized && p.countdown == 0 {
+                    p.critical_rescue_extension_used = false;
+                    p.critical_rescue_extension_minutes = 0;
                     windows.for_case(p.data())
                 } else {
                     p.countdown
@@ -1380,7 +1609,35 @@ fn completed_treatment_feedback(p: &Patient, penalty: i32, tx_pts: i32) -> Strin
     }
 }
 
+fn retained_credit_label(credit: &FirstTreatmentCredit) -> String {
+    let diagnosis = if credit.wrong_dx { "（首次治疗时诊断未确认/有误）" } else { "" };
+    format!("保留首次治疗得分 {}/45{diagnosis}", credit.score)
+}
+
+fn credited_episode_status(p: &Patient) -> &'static str {
+    if p.outcome == "partial" && p.treatment_tier == "monitoring" && p.ward_monitor_ready() {
+        return device_stage_feedback(p.data());
+    }
+    if !p.treatment_complete() {
+        return "当前补救处置未完成";
+    }
+    if matches!(p.treatment_tier.as_str(), "first_line" | "effective" | "secondary") {
+        if !p.treated_wrong_dx {
+            return "本次已完成补救处置，补救时诊断已确认，病情已重新稳定";
+        }
+        return if no_drug_feedback(p.data()) || device_only_feedback(p.data()) || p.data()["treatmentFeedbackKind"] == "support" {
+            "本次补救处置已完成，诊断未确认/有误，非病因治疗"
+        } else {
+            "本次仅对症改善：补救时诊断未确认/有误，非病因治疗"
+        };
+    }
+    "本次已完成补救处置，病情已重新稳定"
+}
+
 fn treatment_score(p: &Patient) -> (i32, &'static str) {
+    if let Some(credit) = &p.first_treatment_credit {
+        return (credit.score, credited_episode_status(p));
+    }
     if p.data()["wardPlan"].is_object() {
         let monitor = if p.ward_monitor_ready() { 25 } else { 0 };
         let followup =
@@ -1390,8 +1647,12 @@ fn treatment_score(p: &Patient) -> (i32, &'static str) {
             "首诊监护与留观处置分阶段计分",
         );
     }
-    if p.outcome == "partial" && p.treatment_tier == "monitoring" {
-        return (25, device_stage_feedback(p.data()));
+    if p.outcome == "partial" && matches!(p.treatment_tier.as_str(), "monitoring" | "monitoring_interrupted") {
+        return (25, if p.treatment_tier == "monitoring" && p.ward_monitor_ready() {
+            device_stage_feedback(p.data())
+        } else {
+            "先前监护已计分；需重新落实床旁监护后再转介"
+        });
     }
     if p.outcome == "improved" {
         let tier_penalty = if p.treatment_tier == "secondary" {
@@ -1600,7 +1861,9 @@ fn assessment(p: &Patient, leaving: bool) -> V {
         _ => -70,
     } - extra_penalty;
     let referral = p.treatment_tier == "referral";
-    let tx_detail = if referral {
+    let tx_detail = if let Some(credit) = &p.first_treatment_credit {
+        format!("{tx_status}；{}", retained_credit_label(credit))
+    } else if referral {
         format!("已完成转介 · {}", p.referral)
     } else if c["wardPlan"].is_object() {
         let medication = number(&p.ward_plan_result["medication"]);
@@ -1641,7 +1904,9 @@ impl Game {
         let easy = self.easy();
         let p = &mut self.patients[i];
         let op = p.slot.starts_with("op-");
-        let unstable = !p.treatment_complete() && (unstable_face(p) || op);
+        // A mild-looking face does not cancel documented instability after relapse.
+        let unstable = !p.treatment_complete()
+            && (unstable_face(p) || op || (p.first_treatment_credit.is_some() && p.unstable));
         let previous_score = number(&p.report["scoreDelta"]);
         let previous_rating = number(&p.report["ratingDelta"]);
         let previous_ward_exam_penalty = number(&p.report["wardExamPenalty"]);
@@ -1664,16 +1929,11 @@ impl Game {
         });
         p.report["patientId"] = json!(i);
         p.report["repeatFinish"] = json!(!first_finish);
-        p.report["finalDrugs"] = json!(if p.settled_drugs.is_empty() {
-            &p.drugs
-        } else {
-            &p.settled_drugs
-        });
-        p.report["finalDevices"] = json!(if p.settled_devices.is_empty() {
-            &p.devices
-        } else {
-            &p.settled_devices
-        });
+        // Pending modules form one in-progress submission; never combine one
+        // with a different, previously settled order in the discharge snapshot.
+        let pending = p.drugs_confirmed || p.devices_confirmed;
+        p.report["finalDrugs"] = json!(if pending { &p.drugs } else { &p.settled_drugs });
+        p.report["finalDevices"] = json!(if pending { &p.devices } else { &p.settled_devices });
         let adjustment = number(&p.report["ratingDelta"]) - previous_rating;
         let mut base_delta = number(&p.report["scoreDelta"]) - previous_score;
         self.stats.completeness_rating += adjustment;
@@ -2089,7 +2349,7 @@ mod tests {
         let mut g = game();
         act(&mut g, "diagnosis", &["hyperthyroid"]);
         act(&mut g, "consult", &["endocrinology"]);
-        assert_eq!(g.stats.consults, 1);
+        assert_eq!((g.stats.consults, g.stats.wrong_treatments), (0, 1));
         act(&mut g, "diagnosis", &["anxiety"]);
         assert_eq!((g.stats.correct_diagnoses, g.stats.wrong_diagnoses), (1, 0));
         assert_eq!(g.collection, vec![0]);
@@ -2375,3 +2635,12 @@ mod catalog_feedback_tests;
 
 #[cfg(test)]
 mod referral_timing_tests;
+
+#[cfg(test)]
+mod rescue_extension_tests;
+
+#[cfg(test)]
+mod ordinary_consult_tests;
+
+#[cfg(test)]
+mod surgical_relapse_tests;

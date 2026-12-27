@@ -109,7 +109,7 @@ async function run(browser, width, height, errors) {
     };
     const standby = async () => {
         await more();
-        await click('#btnStandby30');
+        await click('#btnWait');
         await settle();
     };
     try {
@@ -118,7 +118,16 @@ async function run(browser, width, height, errors) {
         assert.equal(await page.textContent('.title-main h1'), '值班医生模拟器');
         assert.equal((await page.textContent('.title-english')).trim(), 'doctor simulator');
         assert.equal(await page.evaluate(() => snapshot.cases.length), 1082);
+        const tips = await page.evaluate(() => HOME_DUTY_TIPS);
+        assert(tips.some(t => t.includes('精神科') && t.includes('同时最多') && t.includes('其余科室') && t.includes('不限危重人数')),
+            'Home difficulty tip distinguishes psychiatry from other departments');
         await click('#btnCampaign');
+        for (const [diff, expected] of [
+            ['easy', '精神科无危重 · 时间×0.8'],
+            ['normal', '精神科同时最多一名危重 · 时间×1.0'],
+            ['hard', '精神科同时最多两名危重 · 时间×1.1'],
+            ['hell', '危重人数不限 · 时间×1.25']
+        ]) assert.equal(await page.locator(`[data-diff=${diff}] .diff-desc`).textContent(), expected);
         await click('[data-diff=easy]');
         await click('#btnDiffNext');
         await page.waitForSelector('[data-dept]');
@@ -368,7 +377,7 @@ async function checkCardiology(browser, errors) {
         assert.equal(pending.exams.length,0);
         for (let i=0; i<5 && await page.evaluate(() =>
             ['examining','waiting'].includes(snapshot.patients[0]?.status)); i++) {
-            await click('#btnStandby30');
+            await click('#btnWait');
             await settle();
         }
         const returned = await page.evaluate(() => snapshot.patients[0]);

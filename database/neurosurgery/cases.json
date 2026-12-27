@@ -377,8 +377,8 @@
         "primaryDept": "cardiology"
       },
       {
-        "id": "migraine2",
-        "label": "偏头痛",
+        "id": "stroke",
+        "label": "原发性脑梗死",
         "correct": false,
         "primaryDept": "neurology"
       }

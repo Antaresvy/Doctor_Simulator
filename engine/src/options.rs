@@ -1,4 +1,5 @@
 use super::*;
+use rand::{rngs::StdRng, SeedableRng};
 
 fn choice(row: &V, hint: bool) -> V {
     json!({"id":row["id"],"displayName":row["displayName"],"hint":hint,"description":row["description"].as_str().unwrap_or("")})
@@ -185,7 +186,9 @@ impl Game {
                     })
                     .map(|d| choice(d, false)),
             );
-            if !psychiatry {
+            if psychiatry {
+                device.shuffle(&mut StdRng::seed_from_u64(seed ^ 0xd3));
+            } else {
                 device.sort_by_key(|item| {
                     item["id"]
                         .as_str()
@@ -281,8 +284,10 @@ impl Game {
         }
         if let Some(rows) = c["carePlan"].as_array().filter(|rows| !rows.is_empty()) {
             result["careMinutes"] = self.minutes(10).into();
-            result["care"] = json!(rows
-                .iter()
+            let mut ordered: Vec<_> = rows.iter().collect();
+            ordered.shuffle(&mut StdRng::seed_from_u64(seed ^ 0xca));
+            result["care"] = json!(ordered
+                .into_iter()
                 .map(|o| json!({
                     "id":o["id"], "label":o["label"], "hint":show && o["correct"]==true
                 }))

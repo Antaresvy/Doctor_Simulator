@@ -42,6 +42,7 @@ pub(super) enum Activity {
     Work,
     Standby,
     Diagnosis { correct: bool },
+    Reconfirm,
 }
 
 impl Doctor {
@@ -90,6 +91,7 @@ impl Doctor {
                 self.adjust(-rest, rest, rest, (rest + 1) / 2);
             }
             // 诊断按次结算，不能再叠加这 5 分钟的普通工作消耗。
+            Activity::Reconfirm => {}
             Activity::Diagnosis { correct: true } => self.adjust(-2, 0, 2, 2),
             Activity::Diagnosis { correct: false } => {
                 let mut rng = rand::thread_rng();
@@ -177,7 +179,7 @@ impl Doctor {
         self.adjust(-6, 0, 3, 4);
     }
 
-    fn excess(&mut self, coins: &mut i32, at: i32, p: &Patient, extra: i32) {
+    pub(super) fn excess(&mut self, coins: &mut i32, at: i32, p: &Patient, extra: i32) {
         if extra > 0 {
             self.record(
                 coins,

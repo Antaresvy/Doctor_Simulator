@@ -14,7 +14,7 @@ const HOME_DUTY_TIPS = [
     '离院通知可以查看当班评分和总分变化。结束门诊诊断后还可查看诊断完整性明细。',
     '病历和检查报告中带虚线下划线的医学缩写（如 ECG、CT、BNP）均可点击查看中文释义。',
     '诊断出超出本科诊疗范围的疾病后，「会诊」按钮会自动点亮，请对口科室协助可稳妥得分。',
-    '简单无危重；普通最多同时一名，困难最多两名，地狱不限。',
+    '精神科：简单无危重，普通同时最多一名，困难同时最多两名，地狱不限；其余科室各难度均不限危重人数。',
     '开具检查时，可输入拼音首字母快速检索，也可按名称或英文缩写查找。',
     '预约手术前先确认患者是否有手术指征。无指征手术会扣分。',
     '交班时刻仍有手术进行中的患者会在交班时自动提前结算，无需担心卡住班次。',
@@ -60,7 +60,7 @@ const TUTORIAL_STEPS = [
         selector:'.game-header', mobileDrawer:'close',
         bodyHtml:tutorialBullets(
             '白班 <strong>08:00–17:00</strong>，夜班 <strong>17:00–次日 08:00</strong>。危重患者尚未稳定时可能加班。',
-            '查体、诊断、治疗和待命都会推进时间。开检查或转介不跳时，到点完成，患者有空床后返回。')
+            '查体、诊断、治疗和等待都会推进时间。开检查或转介不跳时，到点完成，患者有空床后返回。')
     },
     {
         id:'select_patient', headline:'接诊患者', subtitle:'点亮床位卡片，查看第一位病人',
@@ -117,10 +117,10 @@ const TUTORIAL_STEPS = [
             '病情稳定后，门诊点「结束诊断」，病房点「办理出院」。离院后 5 分钟内仍可能恶化返院。')
     },
     {
-        id:'bottom_dock', headline:'当班评分与待命', subtitle:'盯紧评分条，空档点待命回状态',
+        id:'bottom_dock', headline:'当班评分与等待', subtitle:'盯紧评分条，空档等待下一事件',
         selector:'#hudBottomDock', mobileDrawer:'close',
         bodyHtml:tutorialBullets('当班评分条反映接诊表现与在院负荷，指针越靠左越好。',
-            '待命 15、30 或 60 分钟，等检查回报并恢复状态。窄屏点右下角 <code>⋯</code> 展开，留意危重倒计时。')
+            '点击「等待」推进至下一接诊事件（检查、转介、手术或新患者到来等），并按实际经过时间恢复状态。窄屏点右下角 <code>⋯</code> 展开。')
     },
     {
         id:'doctor_skills', headline:'技能升级', mobileDrawer:'close', selector:'#btnDoctor',
@@ -515,6 +515,8 @@ function applyScreenEnterAnimation(container) {
     setTimeout(cleanup, 400);
 }
 
+const starRule = '正常交班即可晋级。正确治疗至少 1 人才有星，达到本班新患者的 25% 才可获二星，达到 50% 且零死亡才可获三星。仍需满足分数线。';
+
 function buildTutorialScoringHtml() {
     const hintsOn = Boolean(gameState.settings && gameState.settings.hintsEnabled);
     return `
@@ -530,11 +532,11 @@ function buildTutorialScoringHtml() {
             </div>
             <div class="tutorial-score-card">
                 <h4>诊断完整性 & 风险扣分</h4>
-                <div class="tutorial-score-row"><span>完整性权重（换算百分制）</span><span class="tutorial-score-val">治45 · 诊25 · 检20</span></div>
+                <div class="tutorial-score-row"><span>完整性权重（换算百分制）</span><span class="tutorial-score-val">治45 · 诊25 · 检20${gameState.department === 'psychiatry' ? '' : ' · 查体10'}</span></div>
                 <div class="tutorial-score-row"><span>恶化返院 / 不稳定出院</span><span class="tutorial-score-val"><span class="score-neg">-50</span> / <span class="score-neg">-30</span></span></div>
                 <div class="tutorial-score-row"><span>危重死亡（基础扣分）</span><span class="tutorial-score-val"><span class="score-neg">-200</span></span></div>
-                <div class="tutorial-score-row"><span>失败红线</span><span class="tutorial-score-val">闯关单班死 ≥ 2</span></div>
-                <div class="tutorial-score-note">难度倍率：简单×0.8 · 普通×1.0 · 困难×1.1 · 地狱×1.25；星级：简单 400/700/900 · 其余 500/700/900。</div>
+                <div class="tutorial-score-row"><span>失败红线</span><span class="tutorial-score-val">${gameState.mode === 'endless' ? '无尽累计死亡 ≥ 3' : '闯关单班死亡 ≥ 2'}</span></div>
+                <div class="tutorial-score-note">难度倍率：简单×0.8 · 普通×1.0 · 困难×1.1 · 地狱×1.25；星级：简单 400/700/900 · 其余 500/700/900。${starRule}</div>
             </div>
         </div>
         <div class="tutorial-hints-callout">
@@ -609,17 +611,15 @@ function tutorialStep() {
     }
     if (!['make_diagnosis','core_treatment'].includes(step.id)) return step;
     if (p && (p.status === 'referring' || p.status === 'examining' || p.ward_plan_due_at > 0 || p.status === 'waiting')) {
-        const due = Math.max(p.pending_referral?.due_at || 0, p.ward_plan_due_at, ...p.pending_exams.map(item => item.due_at));
-        const minutes = [15,30,60].find(n => Math.ceil(n * getDifficultyMultiplier(gameState.difficulty) / 5) * 5 >= due - snapshot.now) || 60;
         const waiting = p.status === 'waiting';
         step.mobileDrawer = 'close';
-        step.waitMinutes = !waiting && !gameState.rescueOvertime ? minutes : 0;
-        step.selector = step.waitMinutes && !isCompactViewport() ? '#btnStandby' + minutes : '#hudBottomDock';
+        step.canWait = !waiting;
+        step.selector = step.canWait && !isCompactViewport() ? '#btnWait' : '#hudBottomDock';
         step.browse = true;
-        step.pointerLabel = step.waitMinutes && !isCompactViewport() ? '待命' : '';
-        step.interactive = Boolean(step.waitMinutes) && !isCompactViewport();
+        step.pointerLabel = step.canWait && !isCompactViewport() ? '等待' : '';
+        step.interactive = Boolean(step.canWait) && !isCompactViewport();
         step.taskPrompt = waiting ? '报告已回，患者在等空床。可点「下一步」跳过，腾出床位后再接诊。'
-            : `${p.name}正在${p.pending_referral ? '转介评估' : p.ward_plan_due_at ? '接受留观处置' : '检查'}。可先待命等回报，或点「下一步」跳过本步实操。`;
+            : `${p.name}正在${p.pending_referral ? '转介评估' : p.ward_plan_due_at ? '接受留观处置' : '检查'}。可先等待回报，或点「下一步」跳过本步实操。`;
     } else if (!p || p.status !== 'active' || p.inSurgery) {
         step.browse = true;
         step.selector = null;
@@ -648,7 +648,7 @@ function tutorialStep() {
             step.browse = true;
             step.selector = null;
             step.taskPrompt = p.outcome === 'improved' ? '已完成有效治疗，可点「下一步」。'
-                : '暂无可用药械。可先待命等检查回报，或点「下一步」跳过本步实操。';
+                : '暂无可用药械。可先等待检查回报，或点「下一步」跳过本步实操。';
         }
     }
     return step;
@@ -664,7 +664,7 @@ function tutorialActionComplete(action, before) {
         } else renderTutorialStep();
         return;
     }
-    if (step.id === 'make_diagnosis' && (action.kind === 'standby' || action.kind === 'diagnosis' && !p?.correct)) {
+    if (step.id === 'make_diagnosis' && (['standby','standby_until_event'].includes(action.kind) || action.kind === 'diagnosis' && !p?.correct)) {
         renderTutorialStep();
         return;
     }
@@ -957,7 +957,7 @@ function renderTutorialStep() {
             </div>
             <h3 class="tutorial-popover-title"><span class="tutorial-popover-headline">${escapeHtml(step.headline)}</span>
                 <span class="tutorial-popover-subtitle">${escapeHtml(step.subtitle)}</span></h3>
-            <div class="tutorial-popover-body">${taskBannerHtml}${step.waitMinutes ? `<button type="button" class="btn-secondary" id="btnTutorialWait">待命 ${step.waitMinutes} 分钟</button>` : ''}${bodyContent}</div>
+            <div class="tutorial-popover-body">${taskBannerHtml}${step.canWait ? `<button type="button" class="btn-secondary" id="btnTutorialWait">${t('hud.wait')}</button>` : ''}${bodyContent}</div>
             <div class="tutorial-popover-actions">
                 <button type="button" class="btn-ghost tutorial-skip-btn" id="btnTutorialSkip">跳过教程</button>
                 <div class="tutorial-nav-group">
@@ -967,7 +967,7 @@ function renderTutorialStep() {
             </div>
         </div>`;
 
-    document.getElementById('btnTutorialWait')?.addEventListener('click', () => dispatch({kind:'standby',minutes:step.waitMinutes}));
+    document.getElementById('btnTutorialWait')?.addEventListener('click', () => dispatch({kind:'standby_until_event'}));
     document.getElementById('btnTutorialSkip')?.addEventListener('click', () => closeTutorialOverlay());
     document.getElementById('btnTutorialPrev')?.addEventListener('click', () => {
         tutorialState.stepIndex = Math.max(0, tutorialState.stepIndex - 1);
@@ -1360,14 +1360,14 @@ function renderScreen() {
   <div class="menu-screen sub-screen">
     <h2 class="screen-sticky-title">选择难度</h2>
     <div class="difficulty-grid">
-      <button class="difficulty-btn ${gameState.difficulty==='easy'?'selected':''}" data-diff="easy">${pixel('sun')}简单<span class="diff-desc">无危重 · 时间×0.8</span></button>
-      <button class="difficulty-btn ${gameState.difficulty==='normal'?'selected':''}" data-diff="normal">${pixel('moon')}普通<span class="diff-desc">偶有危重 · 时间×1.0</span></button>
-      <button class="difficulty-btn ${gameState.difficulty==='hard'?'selected':''}" data-diff="hard">${pixel('sun')}困难<span class="diff-desc">最多双危重 · 时间×1.1</span></button>
+      <button class="difficulty-btn ${gameState.difficulty==='easy'?'selected':''}" data-diff="easy">${pixel('sun')}简单<span class="diff-desc">精神科无危重 · 时间×0.8</span></button>
+      <button class="difficulty-btn ${gameState.difficulty==='normal'?'selected':''}" data-diff="normal">${pixel('moon')}普通<span class="diff-desc">精神科同时最多一名危重 · 时间×1.0</span></button>
+      <button class="difficulty-btn ${gameState.difficulty==='hard'?'selected':''}" data-diff="hard">${pixel('sun')}困难<span class="diff-desc">精神科同时最多两名危重 · 时间×1.1</span></button>
       <button class="difficulty-btn ${gameState.difficulty==='hell'?'selected':''}" data-diff="hell">${pixel('moon')}地狱<span class="diff-desc">危重人数不限 · 时间×1.25</span></button>
     </div>
     <div class="screen-footer-actions">
-      <button class="btn-primary" id="btnDiffNext">下一步</button>
-      <button class="btn-secondary" id="btnDiffBack">返回</button>
+      <button class="btn-primary" id="btnDiffNext">${t('wizard.next')}</button>
+      <button class="btn-secondary" id="btnDiffBack">${t('wizard.back')}</button>
     </div>
   </div>`;
         document.querySelectorAll('[data-diff]').forEach(btn => {
@@ -1398,8 +1398,8 @@ function renderScreen() {
     <h2 class="screen-sticky-title">${gameState.choosingNext ? '下一班 · ' : ''}选择科室</h2>
     <div class="dept-grid">${deptHtml}</div>
     <div class="screen-footer-actions">
-      <button class="btn-primary" id="btnDeptNext">下一步</button>
-      <button class="btn-secondary" id="btnDeptBack">返回</button>
+      <button class="btn-primary" id="btnDeptNext">${t('wizard.next')}</button>
+      <button class="btn-secondary" id="btnDeptBack">${t('wizard.back')}</button>
     </div>
   </div>`;
         container.querySelectorAll('[data-dept]:enabled').forEach(btn => {
@@ -1442,11 +1442,12 @@ function renderScreen() {
       <span>${shiftLabel}</span><span>${getDeptName(gameState.department)} · ${getDifficultyName(gameState.difficulty)}${isEndless && snapshot.endless_best > 0 ? ` · 最高第 ${snapshot.endless_best} 班` : ''}</span></div>
     </div>
     <div class="screen-footer-actions">
-      <button class="btn-primary" id="btnStartShift">开始值班</button>
-      <button class="btn-secondary" id="btnBriefBack">返回</button>
+      <button class="btn-primary" id="btnStartShift">${t('wizard.start')}</button>
+      <button class="btn-secondary" id="btnBriefBack">${t('wizard.back')}</button>
     </div>
   </div>`;
         container.querySelectorAll('[data-stage]:enabled').forEach(btn => btn.addEventListener('click', () => {
+            gameState.choosingNext = false;
             gameState.shiftNumber = Number(btn.dataset.stage);
             renderScreen();
             container.querySelector(`[data-stage="${gameState.shiftNumber}"]`).focus();
@@ -1508,6 +1509,7 @@ function renderScreen() {
       <p class="coin-summary">${coinIcon()} 本班经济 <strong>${signedPoints(snapshot.doctor.net)}</strong> · 全局余额 <strong>${snapshot.coins}</strong></p>
       <p>总分：<strong>${score}</strong>（${getDifficultyName(gameState.difficulty)} × ${getDifficultyMultiplier(gameState.difficulty)}${gameState.usedHintsThisShift?' ×0.80 提示局':''}）</p>
       <div class="settle-stars">${starStr}</div>
+      <p>${starRule}</p>
       <p>班次难度评级：${gameState.shiftRating > 0 ? '+' : ''}${gameState.shiftRating}</p>
       ${(gameState.successfulSurgeries > 0 || gameState.wrongSurgeries > 0 || gameState.redundantSurgeries > 0) ? `<p style="font-size:12px;color:var(--muted);">手术记录：成功 ${gameState.successfulSurgeries || 0} 台${gameState.wrongSurgeries > 0 ? ' · 失误 ' + gameState.wrongSurgeries + ' 台' : ''}${gameState.redundantSurgeries > 0 ? ' · 重复 ' + gameState.redundantSurgeries + ' 台' : ''}</p>` : ''}
       ${gameState.returnHospitalCount > 0 ? `<p style="color:var(--danger);font-size:12px;">离院后病情恶化返院：${gameState.returnHospitalCount} 人次</p>` : ''}
@@ -1539,6 +1541,7 @@ function renderScreen() {
                 return transitionToScreen('briefing');
             }
             if (!endedEarly && snapshot.level === 8) return transitionToScreen('menu', 'back');
+            gameState.choosingNext = !endedEarly;
             gameState.shiftNumber = snapshot.level + (endedEarly ? 0 : 1);
             transitionToScreen('briefing');
         });
@@ -1617,7 +1620,9 @@ function renderShiftReviewScreen(container) {
     const listHtml = patients.map(p => {
         const [stLabel, stCls] = statusMap[p.status] || [p.status || '未知', ''];
         const rep = p.lastCompletenessReport;
-        const scoreText = rep?.totalScore != null ? `${rep.totalScore}分` : '未结算';
+        const scoreText = rep?.totalScore != null
+            ? (p.status === 'discharged' ? `${rep.totalScore}分` : `本次未结算 · 上次离院 ${rep.totalScore}分`)
+            : '未结算';
         const net = netFor(p);
         const netCls = net > 0 ? 'review-pos' : net < 0 ? 'review-neg' : '';
         return `<li>
@@ -1639,6 +1644,9 @@ function renderShiftReviewScreen(container) {
         const p = selected;
         const c = p.caseData;
         const rep = p.lastCompletenessReport;
+        // A same-record return retains its original discharge receipt for
+        // accounting and history, not as a settlement of the live visit.
+        const historicalReceipt = rep?.totalScore != null && p.status !== 'discharged';
         const pEntries = entriesFor(p);
         const pNet = netFor(p);
         const { drugs: finalDrugs, devices: finalDevices } = typeof effectivePatientOrders === 'function'
@@ -1678,6 +1686,8 @@ function renderShiftReviewScreen(container) {
                     `<div class="completeness-penalty-item"><span>${escapeHtml(pen.reason)}</span><span>-${pen.points} 分</span></div>`
                 ).join('')}</div>` : '';
             scoreHtml = `
+                ${historicalReceipt ? `<p class="doctor-note">本次返院后尚未重新结算。以下为上次离院（完整性 ${rep.totalScore} 分 · ${escapeHtml(rep.grade)}）的结算记录，非本次诊疗评分。</p>` : ''}
+                ${historicalReceipt && rep.repeatFinish ? '<p class="doctor-note">上次为返院重结：仅更新评分，经济与压力不重复计入。</p>' : ''}
                 ${renderDischargeReceipt(rep.receipt, rep)}
                 <div class="completeness-list">${breakdown}</div>
                 ${penalties}`;
@@ -1700,13 +1710,13 @@ function renderShiftReviewScreen(container) {
                     <p>病例：${escapeHtml(c.title || '—')}</p>
                 </div>
                 <div class="review-score-pill">
-                    ${rep?.totalScore != null ? `${rep.totalScore} 分 · ${escapeHtml(rep.grade)}` : '未结算'}
+                    ${historicalReceipt ? '本次未结算' : (rep?.totalScore != null ? `${rep.totalScore} 分 · ${escapeHtml(rep.grade)}` : '未结算')}
                 </div>
             </div>
             <section class="review-section">
                 <h4>诊疗操作与用药监测</h4>
                 <div class="review-grid">
-                    ${renderDiagnosisReview(rep, p)}
+                    ${renderDiagnosisReview(historicalReceipt ? null : rep, p)}
                     <div class="review-kv"><strong>治疗转归</strong>${escapeHtml(outcomeText)}</div>
                     <div class="review-kv"><strong>体格检查</strong>${p.hasSeenPhysicalExam ? '已完成' : '未做'}${p.consultCompleted ? ' · 已完成会诊' : ''}</div>
                     <div class="review-kv"><strong>治疗用药</strong>${escapeHtml(drugsList)}</div>
@@ -1718,13 +1728,13 @@ function renderShiftReviewScreen(container) {
             ${renderReassessmentResult(p)}
             ${renderWardPlanResult(p)}
             <section class="review-section">
-                <h4>加减分明细</h4>
+                <h4>${historicalReceipt ? '上次离院加减分明细' : '加减分明细'}</h4>
                 ${scoreHtml}
                 ${renderMedicationReviewNote(p)}
             </section>
             <section class="review-section">
                 <h4>经济情况（小计 <span class="${pNet > 0 ? 'review-pos' : pNet < 0 ? 'review-neg' : ''}">${coinIcon()} ${signedPoints(pNet)}</span>）</h4>
-                ${rep?.repeatFinish ? '<p class="doctor-note" style="margin:0 0 6px;">返院重结：仅更新评分，经济与压力不重复计入。</p>' : ''}
+                ${!historicalReceipt && rep?.repeatFinish ? '<p class="doctor-note" style="margin:0 0 6px;">返院重结：仅更新评分，经济与压力不重复计入。</p>' : ''}
                 ${ledgerHtml}
             </section>
             <details class="review-chart-wrap" open>
@@ -1864,6 +1874,9 @@ function renderGameHUD() {
                 ? `<div style="font-size:12px;color:var(--active-text);font-weight:700;">危重 · 手术中（倒计时已暂停，剩余约 ${Math.max(0, Math.ceil(p.deathCountdown || 0))} 分钟）</div>`
                 : `<div style="font-size:12px;color:var(--danger);font-weight:700;">危重 · 剩余约 ${Math.max(0, Math.ceil(p.deathCountdown || 0))} 分钟</div>`)
             : '';
+        const rescueExtensionHtml = criticalCountdownHtml && p.status === 'active' && p.deathCountdown > 0 && p.critical_rescue_extension_used
+            ? `<small style="display:block;color:var(--muted);">本次已争取 ${Number(p.critical_rescue_extension_minutes) || 10} 分钟 · 仍需完成处置</small>`
+            : '';
         const exitActionBtn = isOutpatientOrER
             ? `<button class="btn-exit-full btn-finish-diag${pendingClassFor('btnFinishDiagnosis')}" id="btnFinishDiagnosis" ${lockAttr}>${pointerTagFor('btnFinishDiagnosis')}${t('hud.finishDiag')}</button>`
             : `<button class="btn-exit-full btn-discharge-full${pendingClassFor('btnDischarge')}" id="btnDischarge" ${lockAttr}>${pointerTagFor('btnDischarge')}${t('hud.discharge')}</button>`;
@@ -1909,6 +1922,7 @@ function renderGameHUD() {
     ${surgeryHistoryHtml}
     <div class="complexity-display">复杂度 ${p.complexity}</div>
     ${criticalCountdownHtml}
+    ${rescueExtensionHtml}
   </div>
   <div class="patient-workbench" id="patientWorkbench">
   <div class="workbench-controls">
@@ -2019,12 +2033,10 @@ function renderGameHUD() {
     </div>
     <div class="hud-more-control" id="hudMoreControl">
       <div class="hud-more-menu ${mobileUIState.moreMenuOpen ? 'open' : ''}" id="hudMoreMenu" role="menu">
-        <button class="btn-secondary hud-menu-item" id="btnStandby15" role="menuitem" ${gameState.rescueOvertime ? 'disabled' : ''}>${t('hud.standby15')}</button>
-        <button class="btn-secondary hud-menu-item" id="btnStandby30" role="menuitem" ${gameState.rescueOvertime ? 'disabled' : ''}>${t('hud.standby30')}</button>
-        <button class="btn-secondary hud-menu-item" id="btnStandby60" role="menuitem" ${gameState.rescueOvertime ? 'disabled' : ''}>${t('hud.standby60')}</button>
+        <button class="btn-secondary hud-menu-item" id="btnWait" role="menuitem">${t('hud.wait')}</button>
         <button class="btn-ghost hud-menu-item hud-menu-leave" id="btnMenuLeave" role="menuitem">${t('hud.leave')}</button>
       </div>
-      <button class="mobile-more-trigger ${mobileUIState.moreMenuOpen ? 'open' : ''}" id="btnMobileMore" type="button" aria-label="更多操作（待命与离开）" aria-haspopup="menu" aria-expanded="${mobileUIState.moreMenuOpen ? 'true' : 'false'}">
+      <button class="mobile-more-trigger ${mobileUIState.moreMenuOpen ? 'open' : ''}" id="btnMobileMore" type="button" aria-label="更多操作（等待与离开）" aria-haspopup="menu" aria-expanded="${mobileUIState.moreMenuOpen ? 'true' : 'false'}">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
           <circle cx="5" cy="12" r="2.2"></circle>
           <circle cx="12" cy="12" r="2.2"></circle>
@@ -2169,12 +2181,10 @@ function renderGameHUD() {
             setMobileMoreMenuOpen(!mobileUIState.moreMenuOpen);
         });
     }
-    for (const minutes of [15,30,60]) {
-        document.getElementById('btnStandby' + minutes).addEventListener('click', () => {
-            setMobileMoreMenuOpen(false);
-            dispatch({kind:'standby', minutes});
-        });
-    }
+    document.getElementById('btnWait').addEventListener('click', () => {
+        setMobileMoreMenuOpen(false);
+        dispatch({kind:'standby_until_event'});
+    });
     document.getElementById('btnMenuLeave').addEventListener('click', () => {
         setMobileMoreMenuOpen(false);
         showModal('离开值班', '返回主菜单后可以继续本班。提前离岗将直接结算，本班不计入通关。', [

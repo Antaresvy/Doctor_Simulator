@@ -78,8 +78,8 @@
         "primaryDept": "cardiology"
       },
       {
-        "id": "asthma2",
-        "label": "哮喘急性发作",
+        "id": "hemopt",
+        "label": "咯血",
         "correct": false,
         "primaryDept": "pulmonology"
       }

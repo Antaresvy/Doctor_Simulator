@@ -10,6 +10,7 @@ async function createClinicEngine() {
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
     let engine, response;
+    let lastSaved;
     let originalSave = null;
     let backupKey = `${key}.before-case-index-v1.bak`;
     let restoreWarning;
@@ -36,16 +37,18 @@ async function createClinicEngine() {
             },
             persist(ptr, length) {
                 try {
-                    if (originalSave !== null) {
-                        if (localStorage.getItem(key) !== originalSave) {
-                            saveError = '存档已在其他页面更新，请刷新后继续。';
-                            return false;
-                        }
-                        if (localStorage.getItem(backupKey) !== originalSave) {
-                            localStorage.setItem(backupKey, originalSave);
-                        }
+                    // Compare even for a fresh session. The WASM transaction rolls
+                    // back if a different tab wrote since our last read or write.
+                    if (localStorage.getItem(key) !== lastSaved) {
+                        saveError = '存档已在其他页面更新，请刷新后继续。';
+                        return false;
                     }
-                    localStorage.setItem(key, read(ptr, length));
+                    if (originalSave !== null && localStorage.getItem(backupKey) !== originalSave) {
+                        localStorage.setItem(backupKey, originalSave);
+                    }
+                    const next = read(ptr, length);
+                    localStorage.setItem(key, next);
+                    lastSaved = next;
                     originalSave = null;
                     return true;
                 } catch {
@@ -59,6 +62,7 @@ async function createClinicEngine() {
     });
     engine = instance.exports;
     const saved = localStorage.getItem(key);
+    lastSaved = saved;
     if (saved !== null) {
         write(saved);
         const restored = engine.restore();
@@ -182,7 +186,13 @@ const updateGameViewport = (() => {
     window.__TAURI__ = { core: {
         async invoke(command, args) {
             switch (command) {
-                case 'action': return (await ready)(args.a);
+                case 'action': {
+                    const dispatch = await ready;
+                    // Keep comparison and write in the same origin-wide lock.
+                    const locks = window.navigator?.locks;
+                    if (args.a.kind === 'view' || !locks) return dispatch(args.a);
+                    return locks.request('clinic-save', () => dispatch(args.a));
+                }
                 case 'apply_window': return applyBrowserWindow(args);
                 case 'apply_zoom':
                     document.documentElement.style.zoom = args.scale === 1 ? '' : String(args.scale);

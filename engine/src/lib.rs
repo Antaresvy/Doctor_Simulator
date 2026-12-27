@@ -79,6 +79,14 @@ struct ClinicalFeedback {
     hint_text: Option<String>,
 }
 
+// A new illness episode on the same chart can require treatment again. Its
+// clinical outcome is live; its first successful treatment award is final.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct FirstTreatmentCredit {
+    score: i32,
+    wrong_dx: bool,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 struct Patient {
     case: usize,
@@ -97,6 +105,10 @@ struct Patient {
     critical: bool,
     stabilized: bool,
     countdown: i32,
+    #[serde(default)]
+    critical_rescue_extension_used: bool,
+    #[serde(default)]
+    critical_rescue_extension_minutes: i32,
     progression: f64,
     deterioration: f64,
     wait: i32,
@@ -141,6 +153,8 @@ struct Patient {
     settled_devices: Vec<String>,
     #[serde(default)]
     settled_score: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    first_treatment_credit: Option<FirstTreatmentCredit>,
     #[serde(default, skip_serializing_if = "V::is_null")]
     ward_plan_result: V,
     #[serde(default)]
@@ -233,6 +247,12 @@ pub struct Game {
     #[serde(default, skip)]
     last_feedback_events: Vec<V>,
     used_hints: bool,
+    #[serde(default)]
+    rest_minutes: i32,
+    #[serde(default)]
+    physical_count: i32,
+    #[serde(default)]
+    paid_physicals: i32,
     notices: Vec<String>,
     #[serde(default)]
     notice_log: Vec<Notice>,
@@ -279,6 +299,9 @@ impl Default for Game {
             tx_streak: 0,
             last_feedback_events: Vec::new(),
             used_hints: Default::default(),
+            rest_minutes: 0,
+            physical_count: 0,
+            paid_physicals: 0,
             notices: Default::default(),
             notice_log: Default::default(),
             next_notice_id: 0,
@@ -487,6 +510,7 @@ impl Game {
                 }
                 if self.phase == "game" && self.settings["hintsEnabled"] == true {
                     self.used_hints = true;
+                    self.refresh_score();
                 }
             }
             "tutorial" => {
@@ -547,10 +571,8 @@ impl Game {
                 }
                 self.finish(true);
             }
+            "standby_until_event" => self.standby_until_event()?,
             "standby" => {
-                if self.overtime {
-                    return Err("抢救加班期间不可待命".into());
-                }
                 match a["minutes"].as_i64() {
                     Some(n @ (15 | 30 | 60)) => self.advance(n as i32, true),
                     _ => return Err("无效的待命时长".into()),

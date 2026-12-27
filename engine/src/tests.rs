@@ -1184,7 +1184,10 @@ fn concurrent_exam_and_rescue_overtime_settle_independently() {
         .unwrap();
     g.advance(5, false); // 到达 1020，同时触发 exam_overtime 与 overtime
     assert!(g.exam_overtime && g.overtime);
-    assert!(g.apply(&json!({"kind":"standby","minutes":15})).is_err());
+    let before = g.patients[1].countdown;
+    g.apply(&json!({"kind":"standby","minutes":15})).unwrap();
+    assert_eq!(g.now, 1035);
+    assert_eq!(g.patients[1].countdown, before - 15);
 
     // 检查完成后患者 0 返回并离院，此时不应提前交班，因患者 1 仍在抢救
     g.advance(20, false);
@@ -1209,7 +1212,7 @@ fn concurrent_exam_and_rescue_overtime_settle_independently() {
     g.apply(&json!({"kind":"exam","i":0,"choices":["tsh"]}))
         .unwrap();
     g.advance(5, false);
-    g.advance(60, false); // 到 1080 结算抢救加班
+    g.apply(&json!({"kind":"standby","minutes":60})).unwrap(); // 到 1080 结算抢救加班
     assert!(!g.overtime);
     assert!(g.overtime_settled);
     assert_eq!(g.stats.unstable_prognosis, 1);
@@ -1219,6 +1222,53 @@ fn concurrent_exam_and_rescue_overtime_settle_independently() {
     assert!(g.apply(&json!({"kind":"standby","minutes":15})).is_ok());
     // 检查患者离院后正常交班
     g.apply(&json!({"kind":"discharge","i":0})).unwrap();
+    assert_eq!(g.phase, "handoff");
+}
+
+#[test]
+fn rescue_overtime_standby_respects_countdown_and_cap() {
+    for minutes in [15, 30, 60] {
+        let mut g = Game {
+            phase: "game".into(),
+            now: 1015,
+            end: 1020,
+            critical_enabled: true,
+            next_arrival: 2000,
+            ..Game::default()
+        };
+        g.spawn(1);
+        g.patients[0].countdown = 200;
+        g.advance(5, false);
+        assert!(g.overtime);
+        let before = g.patients[0].countdown;
+        g.apply(&json!({"kind":"standby","minutes":minutes})).unwrap();
+        assert_eq!(g.now, 1020 + minutes);
+        assert_eq!(g.patients[0].countdown, before - minutes);
+        assert_eq!(g.patients.len(), 1);
+        if minutes < 60 {
+            assert!(g.overtime);
+            assert_eq!(g.phase, "game");
+            g.apply(&json!({"kind":"standby","minutes":60})).unwrap();
+            assert_eq!(g.now, 1080);
+        }
+        assert_eq!(g.phase, "handoff");
+        assert_eq!(g.stats.unstable_prognosis, 1);
+    }
+}
+
+#[test]
+fn rescue_overtime_standby_does_not_pause_critical_death() {
+    let mut g = Game {
+        phase: "game".into(), now: 1015, end: 1020,
+        critical_enabled: true, next_arrival: 2000, ..Game::default()
+    };
+    g.spawn(1);
+    g.patients[0].countdown = 10;
+    g.advance(5, false);
+    assert!(g.overtime);
+    g.apply(&json!({"kind":"standby","minutes":15})).unwrap();
+    assert_eq!(g.patients[0].status, "deceased");
+    assert_eq!(g.stats.deaths, 1);
     assert_eq!(g.phase, "handoff");
 }
 
@@ -1557,9 +1607,16 @@ mod doctor {
             -2
         );
         act(&mut g, "admit", &[]);
-        let extra = g.view()["options"][0]["device"][1]["id"]
-            .as_str()
+        // B3 randomizes device presentation; pick a genuinely non-recommended
+        // device by identity instead of relying on its visual position.
+        let correct_devices = ids(g.patients[0].data(), "correctDeviceIds");
+        let extra = g.view()["options"][0]["device"]
+            .as_array()
             .unwrap()
+            .iter()
+            .filter_map(|row| row["id"].as_str())
+            .find(|id| !correct_devices.iter().any(|correct| correct == id))
+            .expect("fixture must offer a wrong device")
             .to_owned();
         act(&mut g, "drug", &["sertraline", "lorazepam", "bupropion"]);
         act(&mut g, "device", &["bp_monitor", &extra]);
@@ -1612,9 +1669,16 @@ mod doctor {
         let mut g = shift();
         g.coins = 30;
         act(&mut g, "diagnosis", &["anxiety"]);
-        let extra = g.view()["options"][0]["device"][1]["id"]
-            .as_str()
+        // B3 randomizes device presentation; pick a genuinely non-recommended
+        // device by identity instead of relying on its visual position.
+        let correct_devices = ids(g.patients[0].data(), "correctDeviceIds");
+        let extra = g.view()["options"][0]["device"]
+            .as_array()
             .unwrap()
+            .iter()
+            .filter_map(|row| row["id"].as_str())
+            .find(|id| !correct_devices.iter().any(|correct| correct == id))
+            .expect("fixture must offer a wrong device")
             .to_owned();
         act(&mut g, "drug", &["buspirone"]);
         act(&mut g, "device", &[&extra]);
@@ -1645,7 +1709,7 @@ mod doctor {
             .apply(&json!({"kind":"diagnosis","i":0,"choices":[]}))
             .is_err());
         assert_eq!(serde_json::to_value(&g.doctor).unwrap(), state);
-        for id in ["anxiety", "hyperthyroid", "anxiety", "anxiety"] {
+        for (index, id) in ["anxiety", "hyperthyroid", "anxiety", "anxiety"].into_iter().enumerate() {
             let now = g.now;
             act(&mut g, "diagnosis", &[id]);
             assert_eq!(g.now, now + 5);
@@ -1653,14 +1717,14 @@ mod doctor {
             for key in ["energy", "focus", "morale"] {
                 let cost = state[key].as_i64().unwrap() - next[key].as_i64().unwrap();
                 if id == "anxiety" {
-                    assert_eq!(cost, if key == "energy" { 0 } else { -2 });
+                    assert_eq!(cost, if key == "energy" || index > 0 { 0 } else { -2 });
                 } else {
                     assert!((1..=3).contains(&cost), "{key} cost {cost}");
                 }
             }
             let stress = next["stress"].as_i64().unwrap() - state["stress"].as_i64().unwrap();
             if id == "anxiety" {
-                assert_eq!(stress, -2);
+                assert_eq!(stress, if index == 0 { -2 } else { 0 });
             } else {
                 assert!((3..=5).contains(&stress));
             }
@@ -3220,4 +3284,193 @@ fn male_appendicitis_optional_hcg_reports_no_sample_without_reward() {
         .unwrap();
     assert_eq!(exams["score"], 0);
     assert_eq!(exams["detail"], "完成 0/2 项推荐检查");
+}
+
+fn ready_ward_patient() -> Game {
+    let idx = cases().iter().position(|c| c["id"] == "psy_acute_toxic_delirium_huang").unwrap();
+    let mut g = Game {
+        phase: "game".into(), now: 480, end: 1020, critical_enabled: true,
+        ..Game::default()
+    };
+    g.spawn(idx);
+    for (kind, choices) in [
+        ("diagnosis", json!([cases()[idx]["correctDiagnosisId"]])),
+        ("device", cases()[idx]["correctDeviceIds"].clone()),
+        ("admit", json!([])), ("exam", json!(["renal","abg"])),
+    ] {
+        g.apply(&json!({"kind":kind,"choices":choices,"i":0})).unwrap();
+    }
+    g.apply(&json!({"kind":"standby","minutes":30})).unwrap();
+    g
+}
+
+fn submit_ward(g: &mut Game) {
+    g.apply(&json!({"kind":"ward_plan","i":0,
+        "choices":["diazepam_iv","icu","renal_support"]})).unwrap();
+}
+
+#[test]
+fn new_ward_order_keeps_overtime_alive_with_or_without_reload() {
+    let mut g = ready_ward_patient();
+    g.now = 1035;
+    g.next_arrival = 0;
+    g.exam_overtime = true;
+    g.spawn(0);
+    g.patients[1].exam_followthrough = true;
+    submit_ward(&mut g);
+    assert_eq!(g.patients[0].ward_plan_due_at, 1095);
+    let reloaded = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+    for mut run in [g, reloaded] {
+        run.apply(&json!({"kind":"discharge","i":1})).unwrap();
+        assert_eq!(run.phase, "game");
+        assert!(run.patients[0].exam_followthrough);
+        run.apply(&json!({"kind":"standby_until_event"})).unwrap();
+        assert_eq!(run.now, 1095);
+        assert_eq!(run.stats.correct_treatments, 1);
+    }
+}
+
+#[test]
+fn changing_diagnosis_does_not_reopen_settled_ward_orders() {
+    let mut g = ready_ward_patient();
+    submit_ward(&mut g);
+    g.apply(&json!({"kind":"standby","minutes":60})).unwrap();
+    let c = g.patients[0].data();
+    let wrong = g.options(&g.patients[0])["diagnosis"].as_array().unwrap().iter()
+        .find(|row| row["id"] != c["correctDiagnosisId"]).unwrap()["id"].clone();
+    let before = (g.coins, g.tx_streak, g.stats.correct_treatments);
+    assert_eq!(before.2, 1);
+    g.apply(&care_action("diagnosis", json!([wrong]))).unwrap();
+    g = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+    assert_eq!(g.patients[0].correct, Some(false));
+    assert!(g.apply(&care_action("device", c["correctDeviceIds"].clone())).is_err());
+    g.apply(&care_action("diagnosis", json!([c["correctDiagnosisId"]]))).unwrap();
+    assert!(g.apply(&care_action("ward_plan", json!(["diazepam_iv","icu","renal_support"]))).is_err());
+    assert_eq!((g.coins, g.tx_streak, g.stats.correct_treatments), before);
+}
+
+#[test]
+fn ordinary_queue_claims_released_bed_before_new_arrival() {
+    for action in ["discharge", "transfer", "admit"] {
+        let mut g = care_game(0);
+        let capacity = g.outpatient_capacity() as usize;
+        for _ in 0..capacity {
+            g.spawn(0);
+        }
+        assert_eq!(g.patients[capacity].status, "waiting");
+        g.next_arrival = g.now + 1;
+        g.apply(&care_action(action, json!([]))).unwrap();
+        assert_eq!(g.patients[capacity].slot, "op-01", "{action}");
+        assert_eq!(g.patients[capacity].wait, 0);
+    }
+}
+
+#[test]
+fn monitoring_only_charges_new_extra_devices_once() {
+    let index = all_cases().iter().position(|c| c["id"] == "card_flutter_cti_01").unwrap();
+    let mut g = care_game(index);
+    g.department = "cardiology".into();
+    g.coins = 100;
+    let c = g.patients[0].data();
+    g.apply(&care_action("diagnosis", json!([c["correctDiagnosisId"]]))).unwrap();
+    let choices = g.options(&g.patients[0])["device"].as_array().unwrap()
+        .iter().map(|row| row["id"].clone()).collect::<Vec<_>>();
+    assert_eq!(choices.len(), 6);
+    for _ in 0..2 {
+        g.apply(&care_action("device", json!(choices))).unwrap();
+        assert_eq!(g.coins, 100);
+    }
+    let correct = c["carePlan"].as_array().unwrap().iter().find(|row| row["correct"] == true).unwrap();
+    g.apply(&care_action("care", json!([correct["id"]]))).unwrap();
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.coins, 129);
+}
+
+#[test]
+fn rest_requires_five_elapsed_minutes_even_at_handoff() {
+    let mut end = care_game(0);
+    end.now = 1019;
+    end.next_arrival = 0;
+    end.advance(15, true);
+    assert_eq!(end.view()["doctor"]["stress"], 10);
+    let mut g = care_game(0);
+    g.next_arrival = 481;
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.now, 481);
+    let mut g = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+    g.next_arrival = 484;
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.now, 484);
+    assert_eq!(g.view()["doctor"]["stress"], 10);
+    g.next_arrival = 485;
+    g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+    assert_eq!(g.now, 485);
+    assert_eq!(g.view()["doctor"]["stress"], 9);
+}
+
+#[test]
+fn stars_require_treatment_coverage_and_a_safe_handoff() {
+    for (treated, deaths, stars) in [(0,0,0), (1,0,1), (2,0,2), (4,0,3), (5,1,2)] {
+        let mut g = care_game(0);
+        g.difficulty = "hell".into();
+        for _ in 1..8 { g.spawn(0); }
+        g.stats.correct_treatments = treated;
+        g.stats.deaths = deaths;
+        g.finish(false);
+        assert_eq!((g.stars, g.progress[0], g.unlocked), (stars, stars, 2));
+    }
+}
+
+#[test]
+fn referrals_and_devices_do_not_reveal_the_answer_by_position() {
+    let mut g = care_game(0);
+    g.difficulty = "hell".into();
+    let mut referrals = 0;
+    let mut prefix = 0;
+    for (i,c) in all_cases().iter().enumerate() {
+        let care = c["carePlan"].as_array().filter(|v| v.len() > 1);
+        let device = c["department"] == "psychiatry" && !ids(c,"correctDeviceIds").is_empty();
+        if care.is_none() && !device { continue; }
+        g.patients[0].case = i;
+        g.department = c["department"].as_str().unwrap().into();
+        let opts = g.options(&g.patients[0]);
+        if let Some(rows) = care {
+            if rows.iter().any(|r| r["correct"] == true && r["id"] == opts["care"][0]["id"]) {
+                referrals += 1;
+            }
+        }
+        if device && c["correctDeviceIds"][0] == opts["device"][0]["id"] { prefix += 1; }
+        let again = g.options(&g.patients[0]);
+        for key in ["care","device"] { assert_eq!(opts[key], again[key]); }
+    }
+    assert!(referrals < 350 && prefix < 14, "{referrals} {prefix}");
+}
+
+#[test]
+fn repeated_diagnosis_keeps_only_first_positive_effect() {
+    let mut g = care_game(0);
+    for _ in 0..5 {
+        g.apply(&care_action("diagnosis", json!(["anxiety"]))).unwrap();
+    }
+    assert_eq!((g.now,g.coins,g.stats.correct_diagnoses), (505,15,1));
+    assert_eq!(g.view()["doctor"]["stress"], 8);
+}
+
+#[test]
+fn early_retry_cannot_loop_physical_income() {
+    let mut g = Game::default();
+    let start = json!({"kind":"start","mode":"campaign","level":1,
+        "department":"psychiatry","difficulty":"easy"});
+    for round in 0..5 {
+        g.apply(&start).unwrap();
+        for i in 0..2 { g.apply(&json!({"kind":"physical","i":i})).unwrap(); }
+        if round != 2 { g.apply(&json!({"kind":"finish"})).unwrap(); }
+        g = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+        assert_eq!(g.coins, 20);
+    }
+    g.apply(&json!({"kind":"retry"})).unwrap();
+    g.finish(false);
+    g.apply(&start).unwrap();
+    g.apply(&care_action("physical", json!([]))).unwrap();
+    assert_eq!(g.coins, 30);
 }
