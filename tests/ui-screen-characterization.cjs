@@ -126,14 +126,17 @@ async function characterize(browser,width,height){
     const browser=await launchClinicBrowser();
     try{
         const result=[];
-        for(const [w,h] of [[1366,768],[390,844],[320,568],[844,390]]){
+        const single=process.argv.indexOf('--viewport');
+        const sizes=[[1366,768],[390,844],[320,568],[844,390]].filter(([w,h])=>single<0||`${w}x${h}`===process.argv[single+1]);
+        assert(sizes.length,'Unknown viewport');
+        for(const [w,h] of sizes){
             const value=await characterize(browser,w,h);result.push(value);
             console.log(`UI screen characterization ${w}×${h}: ${value.rows.length} canonical screens`);
         }
         const output=process.argv.indexOf('--json'),compare=process.argv.indexOf('--compare');
         if(output>=0)fs.writeFileSync(process.argv[output+1],JSON.stringify(result,null,2));
         if(compare>=0){
-            const expected=JSON.parse(fs.readFileSync(process.argv[compare+1],'utf8'));
+            const expected=JSON.parse(fs.readFileSync(process.argv[compare+1],'utf8')).filter(row=>sizes.some(([w,h])=>row.width===w&&row.height===h));
             assert.equal(result.length,expected.length);
             for(let i=0;i<result.length;i++){
                 assert.equal(result[i].width,expected[i].width);assert.equal(result[i].height,expected[i].height);
@@ -146,7 +149,7 @@ async function characterize(browser,width,height){
                     }
                 }
             }
-            console.log('All 80 canonical screen states match the baseline');
+            console.log(`All ${result.reduce((sum,row)=>sum+row.rows.length,0)} canonical screen states match the baseline`);
         }
     }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
