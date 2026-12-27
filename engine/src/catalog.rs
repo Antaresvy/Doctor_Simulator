@@ -218,6 +218,31 @@ pub(crate) fn all_drugs() -> &'static [V] {
     &ALL
 }
 
+// Preserve the canonical catalog for rules and the global drug reference.
+// The browser additionally needs the prescribing catalog's label even when
+// an order is archived and the patient's current drug options are disabled.
+pub(crate) fn display_drugs() -> &'static [V] {
+    static DISPLAY: LazyLock<Vec<V>> = LazyLock::new(|| {
+        let mut rows = all_drugs().to_vec();
+        let index: std::collections::HashMap<_, _> = rows.iter().enumerate()
+            .map(|(i, row)| (row["id"].as_str().unwrap().to_owned(), i)).collect();
+        for department in departments() {
+            let dept = department["id"].as_str().unwrap();
+            let catalog = if dept == PRIMARY_DEPARTMENT { drugs() } else { prescribing_catalog(dept) };
+            for local in catalog {
+                let Some(&i) = local["id"].as_str().and_then(|id| index.get(id)) else { continue };
+                if let Some(label) = local["displayName"].as_str() {
+                    if rows[i]["displayName"].as_str() != Some(label) {
+                        rows[i]["prescribingLabels"][dept] = label.into();
+                    }
+                }
+            }
+        }
+        rows
+    });
+    &DISPLAY
+}
+
 pub(crate) fn surgery_plan(c: &V) -> &'static V {
     if let Some(s) = c["department"].as_str().and_then(specialty) {
         // Only explicit plans for the upgraded case are playable.

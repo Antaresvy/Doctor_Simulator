@@ -363,7 +363,7 @@ impl Game {
         if include_catalogs {
             state["cases"] = json!(all_cases());
             state["departments"] = json!(departments());
-            state["drugs"] = json!(all_drugs());
+            state["drugs"] = json!(display_drugs());
             state["devices"] = json!(devices());
             state["surgeries"] = json!(all_surgeries());
             state["abbreviations"] = json!(abbreviations());

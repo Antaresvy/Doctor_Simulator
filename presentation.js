@@ -115,10 +115,22 @@ function applyMotionPreference() {
     document.documentElement.classList.toggle('reduce-motion', !!gameState.settings.reduceMotion);
 }
 
+// Medication names in patient records use the authored prescribing context,
+// never the currently selected department or an option list that may be closed.
+function drugDisplayName(id, caseData) {
+    const drug = DRUGS.find(item => item.id === id);
+    const local = drug?.prescribingLabels?.[caseData?.department];
+    return typeof local === 'string' && local ? local : drug?.displayName || id;
+}
+
+function displayDrugOrders(ids, caseData) {
+    return (ids || []).map(id => drugDisplayName(id, caseData)).join('、');
+}
+
 function getCorrectTreatmentText(caseData) {
     const names = (ids, catalog) => [...new Set((ids || []).map(id =>
         catalog.find(item => item.id === id)?.displayName).filter(Boolean))].join('、');
-    const drugs = names(caseData.correctDrugIds, DRUGS);
+    const drugs = [...new Set((caseData.correctDrugIds || []).map(id => drugDisplayName(id, caseData)).filter(Boolean))].join('、');
     const devices = names(caseData.correctDeviceIds, DEVICES);
     if (caseData.wardPlan) {
         const checks = caseData.wardPlan.requiredExamIds?.length ? '并完成指定检查' : '';
@@ -444,7 +456,7 @@ function formatPendingOrderNote(p) {
     const needDrugs = p.options.treatment?.hasDrugRoute;
     const needDevs = (p.caseData?.correctDeviceIds || []).filter(Boolean);
     if (p.drugsConfirmed && needDevs.length > 0 && !p.devicesConfirmed) {
-        const drugNames = displayOrders(p.drugsUsed || [], DRUGS);
+        const drugNames = displayDrugOrders(p.drugsUsed, p.caseData);
         const devNames = gameState.settings?.hintsEnabled
             ? needDevs.map(id => (DEVICES || []).find(d => d.id === id)?.displayName || id).join('、') : '';
         return `已开方（${drugNames}），尚未结算：等待确认仪器${devNames ? `（${devNames}）` : ''}`;
@@ -550,7 +562,7 @@ function renderVisitSupplement(p) {
         addNote('值班医师诊断', diagnosisDisplayText(diagnosis?.label || p.diagnosisId));
     }
     const { drugs: shownDrugs, devices: shownDevices } = effectivePatientOrders(p);
-    if (shownDrugs.length) addNote('用药', displayOrders(shownDrugs, DRUGS));
+    if (shownDrugs.length) addNote('用药', displayDrugOrders(shownDrugs, p.caseData));
     if (shownDevices.length) addNote('仪器', displayOrders(shownDevices, DEVICES));
     if (p.consultCompleted) addNote('会诊', '已完成');
     const pendingNote = formatPendingOrderNote(p);
