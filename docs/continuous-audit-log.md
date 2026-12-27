@@ -383,3 +383,9 @@ Codex 在五小时剩余 11%、周剩余 55% 时主动结束，保留了 19 项�
 本轮验证的是具体不支持 reference-types 的客户端能力边界，不等于所有旧版浏览器实测通过或完整 MVP 兼容。新、旧同工具链制品在额外禁用 bulk-memory、sign-extension 或 saturating-float-to-int 时均分别被原有指令拒绝；本轮没有引入这些要求，也没有为了更古老的客户端更换标准库或降低游戏功能。CI 工具链为固定的 Rust 1.100.1，本地哈希不应当被误认为跨工具链一致的 CI 制品，需以 CI 重建及校验为最终依据。
 
 **本机全套复测。** Rust 单测 285/285、legacy 单测 51/51、现行 Node 脚本 15/15、实际 Chromium 160 现行浏览器脚本 9/9、legacy 端到端用例 12/12（零重试）；数据与检验报告重建及 JS 语法检查均通过。全库 1,082 病例 × 四档难度的 4,328 条处置路径全部通过（零死亡、零意外结果）；普通与替代反馈合计 17,038 项均通过；136 组时序回归全部通过。实际浏览器测试包含住院/转介、救治与倒计时、旧页存档保护、返诊、教程及加班等待。测试完成后新生成包 JS 和原始 WASM 的上述本机哈希未改变；远端 CI/部署测试另计。
+
+## 2026-12-27：PR #30 合并后的 GitHub Actions 运行时更新
+
+**发现与修复。** 以已合并的上游主线 `85b8c8de` 为基线，唯一工作流 `.github/workflows/ci.yml` 的四处旧 JavaScript Action 使用弃用的 Node 20 运行时。仅升级 `actions/checkout@v4 → v5`、`actions/setup-node@v4 → v5` 及两个 `actions/upload-artifact@v4 → v6` 引用。项目运行 Node.js 22、Rust 工具链、触发条件、权限、测试命令、凭证策略及制品名称、路径、上传条件、保留时间保持不变；未修改游戏源码或 `engine.js`。
+
+**兼容性与验证。** 核查官方 [checkout v5](https://github.com/actions/checkout/releases/tag/v5.0.0)、[setup-node v5](https://github.com/actions/setup-node/releases/tag/v5.0.0) 和 [upload-artifact v6](https://github.com/actions/upload-artifact/releases/tag/v6.0.0) 发布说明及目标标签 `action.yml`，三者均为 Node 24 运行时、最低 Actions Runner 2.327.1。该仓库现有任务使用 GitHub 托管 `ubuntu-latest`（非自托管 runner），其版本由 GitHub 管理；新运行的确切 runner 版本仍由 CI 日志确认。setup-node v5 的自动缓存读取仓库根目录 `package.json` 中的 `packageManager`，本仓库无此根文件，原缓存行为不变。upload-artifact v6 保留 v4 起使用的不可变 ZIP 制品机制；两个上传步骤的输入字段和不同制品名仍兼容。本机 YAML 解析、四处版本断言（修改前按预期失败、修改后通过）、完整工作流文本对照及 `git diff --check` 均通过；未重新生成 WASM。本次是隔离的 CI 配置更新，本地静态检查并不证明新版本 Action 已在 GitHub 上成功运行，须以提交后的独立 CI 结果为准。
