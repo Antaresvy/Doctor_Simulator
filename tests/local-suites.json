@@ -43,7 +43,8 @@
     ["web-preference-contracts.cjs"],
     ["browser-notification-selectability.cjs"],
     ["encyclopedia-index.cjs"],
-    ["runtime-state-trace.cjs"]
+    ["runtime-state-trace.cjs"],
+    ["local-medication-names-browser.cjs"]
   ],
   "observations": [
     ["characterization-baseline.cjs"],
