@@ -8,7 +8,7 @@ const {resolve} = require('node:path');
 const {parseArgs} = require('node:util');
 const {repoRoot,loadWasmBundle,createWasmHarness} = require('./support/wasm.cjs');
 const {values:flags} = parseArgs({options:{bundle:{type:'string'},json:{type:'string'}}});
-const artifact=loadWasmBundle(flags.bundle || resolve(repoRoot,'engine.js'));
+const artifact=loadWasmBundle(flags.bundle || resolve(repoRoot,'web/generated/engine.js'));
 const hash = data => createHash('sha256').update(data).digest('hex');
 const readJson = p=>JSON.parse(readFileSync(resolve(repoRoot,'database',p),'utf8'));
 

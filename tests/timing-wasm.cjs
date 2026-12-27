@@ -4,7 +4,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {createWasmHarness} = require('./support/wasm.cjs');
-const harness = createWasmHarness({bundle:process.argv[2] || 'engine.js'});
+const harness = createWasmHarness({bundle:process.argv[2]});
 const act = harness.act;
 const restore = harness.restore;
 const cases = act({kind:'view'}).cases;

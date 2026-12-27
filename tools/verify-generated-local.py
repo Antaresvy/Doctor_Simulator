@@ -64,11 +64,11 @@ def verify_specialties():
 
 def payload(js):
     match=re.search(rb'const data\s*=\s*"([A-Za-z0-9+/=]+)"',js)
-    if not match:raise SystemExit("engine.js does not contain the expected compressed WASM payload")
+    if not match:raise SystemExit("web/generated/engine.js does not contain the expected compressed WASM payload")
     return gzip.decompress(base64.b64decode(match[1],validate=True))
 
 def verify_engine():
-    # Two fully independent target directories, never overwrite engine.js.
+    # Two fully independent target directories, never overwrite the shipped web/generated/engine.js.
     # Independent targets can be large; keep them on the repository's disk
     # rather than exhausting a machine's /tmp tmpfs. This ignored directory
     # is only the parent; all new build artifacts are private temporary dirs.
@@ -84,13 +84,13 @@ def verify_engine():
             target=root/f'target-{index}'
             build_env={**env,'CARGO_TARGET_DIR':str(target)}
             run([sys.executable,str(root/'engine/build.py')],root,build_env)
-            js=(root/'engine.js').read_bytes()
+            js=(root/'web/generated/engine.js').read_bytes()
             wasm=(target/'wasm32-unknown-unknown/release/clinic_web.wasm').read_bytes()
             if payload(js)!=wasm:raise SystemExit("Embedded Wasm differs from its raw build")
             compiled.append((js,wasm))
             print(f"build {index}: JS {sha(js)}, raw WASM {sha(wasm)}")
         if compiled[0]!=compiled[1]:raise SystemExit("Local independent builds differ")
-        tracked=(ROOT/'engine.js').read_bytes()
+        tracked=(ROOT/'web/generated/engine.js').read_bytes()
         if payload(tracked)!=compiled[0][1]:
             raise SystemExit("Shipped raw Wasm differs from this local toolchain's reproducible build; "
                              "verify the recorded toolchain or regenerate in an authorized isolated checkout. "

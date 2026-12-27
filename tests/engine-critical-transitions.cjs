@@ -10,7 +10,7 @@ const {createHash} = require('node:crypto');
 const {gunzipSync} = require('node:zlib');
 const assert = require('node:assert/strict');
 const sha = b=>createHash('sha256').update(b).digest('hex');
-const packed = fs.readFileSync(process.argv[2] || path.join(__dirname,'../engine.js'),'utf8');
+const packed = fs.readFileSync(process.argv[2] || path.join(__dirname,'../web/generated/engine.js'),'utf8');
 const mod = new WebAssembly.Module(gunzipSync(Buffer.from(packed.match(/const data = "([^"]+)"/)[1],'base64')));
 const traces=[];
 function boot(label, seed=20261226) {

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const gameState = {settings:{plainLabGuide:'auto'}, difficulty:'easy'};
 const context = vm.createContext({gameState});
-vm.runInContext(fs.readFileSync(path.join(root,'presentation.js'),'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/presentation.js'),'utf8'), context);
 const render = (result, id = 'ctn') => context.renderLabResult({result,id});
 for (const difficulty of ['easy','normal','hard','hell']) {
     gameState.difficulty = difficulty;

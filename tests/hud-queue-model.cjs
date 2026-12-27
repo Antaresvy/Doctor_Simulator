@@ -42,12 +42,15 @@ test('variable outpatient capacity and filtering stay consistent',()=>{
 // Registration is verified with an isolated classic-script evaluation so a
 // missing dependency or duplicate listener fails without launching Chromium.
 // Full DOM behavior is covered separately by ui-screen-characterization.
-test('index orders the UI modules and the compatibility entry installs only once',()=>{
+test('index orders the HUD/screen modules and their UI initializer installs only once',()=>{
     const root=path.join(__dirname,'..');
     const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
-    const scripts=[...index.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1])
-        .filter(x=>x.startsWith('web/ui/')||x==='screens.js');
-    assert.equal(scripts.at(-1),'screens.js');
+    const entry=[...index.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]);
+    const first=entry.indexOf('web/ui/workflow.js'), last=entry.indexOf('web/ui/initialize.js');
+    assert(first>=0&&last>first,'the screen module group is declared in the real entry');
+    const scripts=entry.slice(first,last+1);
+    assert(scripts.every(file=>file.startsWith('web/ui/')));
+    assert.equal(scripts.at(-1),'web/ui/initialize.js');
     assert.equal(new Set(scripts).size,scripts.length);
     let listenerCount=0;
     const sandbox=vm.createContext({

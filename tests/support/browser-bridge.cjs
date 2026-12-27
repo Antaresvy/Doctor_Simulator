@@ -1,4 +1,4 @@
-// Node-only adapter running the actual browser.js and shipped embedded WASM.
+// Node-only adapter running the actual web/runtime/bootstrap.js and shipped embedded WASM.
 // It does NOT model all browser API behavior: cross-page/DOM tests still use
 // real Chromium, and browser-save-conflict has its own explicit lock contract.
 'use strict';
@@ -28,7 +28,7 @@ function createBrowserBridgeHarness({root=repoRoot, storage=new Map(), writeSave
         window, document, localStorage, navigator: {locks: {request: (_name, _options, callback) => Promise.resolve().then(callback)}}, WebAssembly, TextEncoder, TextDecoder, Uint8Array, atob, Blob, Response, DecompressionStream,
         crypto: webcrypto
     });
-    vm.runInContext(read('engine.js'), context, {filename: 'engine.js'});
+    vm.runInContext(read('web/generated/engine.js'), context, {filename: 'web/generated/engine.js'});
     runClassicGroup(context,'runtime',{projectRoot:root});
     return a => window.__TAURI__.core.invoke('action', {a});
 }

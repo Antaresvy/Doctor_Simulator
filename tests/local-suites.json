@@ -1,5 +1,6 @@
 {
   "data": [
+    ["project-layout.py"],
     ["specialties-manifest.py"],
     ["published-assets.py"]
   ],
@@ -31,6 +32,7 @@
     ["hud-queue-model.cjs"]
   ],
   "browser": [
+    ["root-layout-browser.cjs"],
     ["browser-harness-isolation.cjs"],
     ["web.cjs"],
     ["repair-browser.cjs"],

@@ -3,7 +3,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {createWasmHarness} = require('./support/wasm.cjs');
-const harness = createWasmHarness({bundle:process.argv[2] || 'engine.js'});
+const harness = createWasmHarness({bundle:process.argv[2]});
 const act = (kind,choices,more={}) => harness.act({kind,i:0,choices,...more});
 const restore = harness.restore;
 const cases=act('view').cases, index=cases.findIndex(c=>c.id==='gs_appendicitis_01');

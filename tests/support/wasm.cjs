@@ -9,7 +9,7 @@ const { createHash, randomFillSync } = require('node:crypto');
 
 const repoRoot = resolve(__dirname, '../..');
 const SAVE_KEY = 'com.antares.clinic-in-session.web.demo-v1';
-function loadWasmBundle(bundle = resolve(repoRoot, 'engine.js')) {
+function loadWasmBundle(bundle = resolve(repoRoot, 'web/generated/engine.js')) {
     const source = readFileSync(bundle, 'utf8');
     const packed = source.match(/\bconst data\s*=\s*"([A-Za-z0-9+/=]+)"/);
     assert(packed, 'missing embedded WASM payload: ' + bundle);

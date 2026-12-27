@@ -7,10 +7,10 @@ const root = path.resolve(__dirname, '../..');
 function classicGroup(group, projectRoot=root) {
     const files = [...fs.readFileSync(path.join(projectRoot,'index.html'),'utf8')
         .matchAll(/<script\s+src="([^"]+)"\s*><\/script>/g)].map(m=>m[1]);
-    const entry = group === 'runtime' ? 'browser.js' : 'bridge.js';
+    const entry = `web/${group}/bootstrap.js`;
     if (!['runtime','state'].includes(group)) throw Error('Unknown script group '+group);
-    const scripts = files.filter(name=>name.startsWith(`web/${group}/`) || name===entry);
-    if (scripts.at(-1)!==entry || scripts.some(name=>! /^(?:web\/(?:runtime|state)\/[\w.-]+\.js|browser\.js|bridge\.js)$/.test(name)))
+    const scripts = files.filter(name=>name.startsWith(`web/${group}/`));
+    if (scripts.at(-1)!==entry || scripts.some(name=>! /^web\/(?:runtime|state)\/[\w.-]+\.js$/.test(name)))
         throw Error('Invalid classic script dependency order: '+scripts.join(', '));
     return scripts;
 }

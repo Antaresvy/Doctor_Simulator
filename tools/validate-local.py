@@ -38,10 +38,8 @@ def registered_tests():
     return manifest
 
 def js_sources():
-    paths=sorted(ROOT.glob('*.js'))
-    # Runtime JS may be split into explicit subdirectories in future refactors.
-    for subdir in ('ui','web'):
-        paths+=sorted((ROOT/subdir).rglob('*.js'))
+    paths = [p for p in sorted((ROOT/'web').rglob('*.js'))
+             if not set(p.relative_to(ROOT).parts) & {'node_modules','test-results','playwright-report'}]
     for path in sorted((ROOT/'tests').rglob('*.cjs')):
         if not set(path.relative_to(ROOT).parts)&{'node_modules','test-results','playwright-report'}:
             paths.append(path)
@@ -68,7 +66,7 @@ def create_plan(groups,manifest):
             add(group,'fresh local reproducibility and debug build',[sys.executable,'tools/verify-generated-local.py','wasm'])
         elif group=='legacy':
             for label,command in [('legacy unit',['npm','test']),('legacy syntax',['npm','run','check']),('legacy E2E',['npm','run','test:e2e'])]:
-                add(group,label,command,'legacy')
+                add(group,label,command,'tests/legacy')
         for file,*args in manifest.get(group,[]):
             command=sys.executable if file.endswith('.py') else 'node'
             if file=='specialties-manifest.py':

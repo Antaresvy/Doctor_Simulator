@@ -4,8 +4,8 @@
 /engine/target/
 
 # Legacy browser test dependencies and generated diagnostics
-/legacy/node_modules/
-/legacy/test-results/
-/legacy/playwright-report/
-/legacy/blob-report/
+/tests/legacy/node_modules/
+/tests/legacy/test-results/
+/tests/legacy/playwright-report/
+/tests/legacy/blob-report/
 

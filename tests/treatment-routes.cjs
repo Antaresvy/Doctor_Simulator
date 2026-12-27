@@ -12,10 +12,10 @@ const {values: flags} = parseArgs({options:{
     suite:{type:'string',default:'all'}, json:{type:'string'},
 }});
 if ((!!flags.baseline === !!flags['expect-fixed']) || !['all','timing','matrix'].includes(flags.suite)) {
-    throw Error('Usage: node treatment-routes.cjs (--baseline | --expect-fixed) [--suite timing|matrix|all] [--repo path] [--bundle engine.js] [--json output.json]');
+    throw Error('Usage: node treatment-routes.cjs (--baseline | --expect-fixed) [--suite timing|matrix|all] [--repo path] [--bundle web/generated/engine.js] [--json output.json]');
 }
 const root=path.resolve(flags.repo), levels=['easy','normal','hard','hell'];
-const artifact=loadWasmBundle(flags.bundle || path.join(root,'engine.js'));
+const artifact=loadWasmBundle(flags.bundle || path.join(root,'web/generated/engine.js'));
 const wasmId=artifact.sha256;
 const report={wasmSha256:wasmId,mode:flags.baseline?'baseline':'expect-fixed',
     suite:flags.suite, timing:{}, matrix:{}, failures:[], observedTimingDeaths:[]};

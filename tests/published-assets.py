@@ -19,14 +19,14 @@ class PublishedAssetsTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         shutil.copy(ROOT / ".assetsignore", self.root)
         self.write("wrangler.jsonc", '{"assets":{"directory":"."}}')
-        self.write("index.html", '<script src="engine.js"></script><link rel="stylesheet" href="web/styles/main.css"><script src="web/ui/main.js"></script>')
-        self.write("engine.js", "// embedded engine fixture")
+        self.write("index.html", '<script src="web/generated/engine.js"></script><link rel="stylesheet" href="web/styles/main.css"><script src="web/ui/main.js"></script>')
+        self.write("web/generated/engine.js", "// embedded engine fixture")
         self.write("web/ui/main.js", "// nested classic script fixture")
         self.write("web/styles/main.css", '@import "nested/more.css"; .title { background: url(../art.png) }')
         self.write("web/styles/nested/more.css", '.other { color: #fff }')
         self.write("web/art.png", "synthetic image")
         for name in ("docs/audit.md", ".cargo/config.toml", "tests/test.cjs", "database/cases.json",
-                     "engine/src/lib.rs", "legacy/index.html", "tools/dev.py", ".env.local",
+                     "engine/src/lib.rs", "tests/legacy/index.html", "tools/dev.py", ".env.local",
                      ".dev.vars", ".npmrc", "web/node_modules/package/index.js"):
             self.write(name, "not a published file")
 
@@ -49,14 +49,14 @@ class PublishedAssetsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         assets = json.loads(result.stdout)
         self.assertIn("index.html", assets["required"])
-        self.assertIn("engine.js", assets["required"])
+        self.assertIn("web/generated/engine.js", assets["required"])
         self.assertFalse(any(n.startswith(("docs/", ".cargo/", "tests/", "engine/", "database/")) for n in assets["published"]))
 
     def test_nested_runtime_directory_and_css_closure(self):
         result = self.result()
         self.assertEqual(result.returncode, 0, result.stderr)
         assets = json.loads(result.stdout)
-        expected = {"index.html", "engine.js", "web/ui/main.js", "web/styles/main.css", "web/styles/nested/more.css", "web/art.png"}
+        expected = {"index.html", "web/generated/engine.js", "web/ui/main.js", "web/styles/main.css", "web/styles/nested/more.css", "web/art.png"}
         self.assertEqual(set(assets["required"]), expected)
         self.assertEqual(set(assets["published"]), expected)
 
@@ -89,7 +89,7 @@ class PublishedAssetsTests(unittest.TestCase):
         for html, expected in [
             ('<script type="module" src="web/ui/main.js"></script>', "classic scripts"),
             ('<script src="https://example.invalid/script.js"></script>', "non-relative runtime resource"),
-            ('<script src="/engine.js"></script>', "non-relative runtime resource"),
+            ('<script src="/web/generated/engine.js"></script>', "non-relative runtime resource"),
         ]:
             with self.subTest(html=html):
                 self.write("index.html", html)
@@ -99,8 +99,8 @@ class PublishedAssetsTests(unittest.TestCase):
     def test_module_case_and_base_href_cannot_bypass_complete_closure(self):
         original = (self.root / "index.html").read_text(encoding="utf-8")
         for html, expected in [
-            (original.replace('<script src="engine.js">', '<script type="MODULE" src="engine.js">'), "classic scripts"),
-            (original.replace('<script src="engine.js">', '<script type="  MoDuLe  " src="engine.js">'), "classic scripts"),
+            (original.replace('<script src="web/generated/engine.js">', '<script type="MODULE" src="web/generated/engine.js">'), "classic scripts"),
+            (original.replace('<script src="web/generated/engine.js">', '<script type="  MoDuLe  " src="web/generated/engine.js">'), "classic scripts"),
             ('<base href="./web/">' + original, "base href"),
         ]:
             with self.subTest(html=html):

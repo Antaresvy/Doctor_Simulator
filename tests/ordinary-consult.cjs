@@ -15,7 +15,7 @@ const ui = vm.createContext({
     isClinicalHintActive: () => false, closeModal(){}, escapeHtml: String,
     DEPARTMENTS: [{id:'general_internal', name:'普内科'}]
 });
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'dialogs.js'), 'utf8'), ui);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web/ui/dialogs.js'), 'utf8'), ui);
 function check({correct, completed = false, ward = false, wardAllowed = true, selectedDept = 'general_internal'}, enabled) {
     const p = {uid:'0', name:'patient', diagnosisId:'selected', correct, diagnosisCorrect:correct,
         consultCompleted:completed, caseData:{diagnosisOptions:[{id:'selected', primaryDept:selectedDept, correct}]},

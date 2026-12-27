@@ -5,7 +5,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const root = path.join(__dirname, '..');
 const bytes = zlib.gunzipSync(Buffer.from(
-    fs.readFileSync(path.join(root, 'engine.js'), 'utf8').match(/const data = "([^"]+)"/)[1], 'base64'));
+    fs.readFileSync(path.join(root, 'web/generated/engine.js'), 'utf8').match(/const data = "([^"]+)"/)[1], 'base64'));
 const mod = new WebAssembly.Module(bytes);
 
 function boot() {

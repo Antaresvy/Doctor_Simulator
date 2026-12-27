@@ -5,7 +5,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const assert = require('node:assert/strict');
 
-const packed = fs.readFileSync(path.join(__dirname, '../engine.js'), 'utf8');
+const packed = fs.readFileSync(path.join(__dirname, '../web/generated/engine.js'), 'utf8');
 const mod = new WebAssembly.Module(zlib.gunzipSync(Buffer.from(packed.match(/const data = "([^"]+)"/)[1], 'base64')));
 function boot() {
     let e, result, save;

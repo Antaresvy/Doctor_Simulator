@@ -182,8 +182,8 @@ def audit(project=ROOT):
     not_published = required - assets
     if not_published:
         raise ValueError(f".assetsignore excludes required runtime assets: {sorted(not_published)}")
-    if "engine.js" not in required:
-        raise ValueError("index.html must include the embedded engine.js")
+    if "web/generated/engine.js" not in required:
+        raise ValueError("index.html must include the embedded web/generated/engine.js")
     private = {
         name for name in assets
         if set(Path(name).parts) & PRIVATE_DIRS or Path(name).name in PRIVATE_FILES

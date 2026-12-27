@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const root=path.resolve(__dirname,'..'), reportPath=process.argv[2];
 const {loadWasmBundle,createWasmHarness}=require('./support/wasm.cjs');
-const artifact=loadWasmBundle(path.join(root,'engine.js')), wasmHash=artifact.sha256;
+const artifact=loadWasmBundle(path.join(root,'web/generated/engine.js')), wasmHash=artifact.sha256;
 const harness=createWasmHarness({artifact,seed:0x61756474});
 const act=harness.submit, must=harness.act;
 function restore(g){assert.equal(harness.restore(g).skipped,null);}

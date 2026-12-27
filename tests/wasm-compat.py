@@ -14,10 +14,10 @@ from pathlib import Path
 
 
 def packed_wasm() -> bytes:
-    source = (Path(__file__).resolve().parents[1] / 'engine.js').read_text(encoding='ascii')
+    source = (Path(__file__).resolve().parents[1] / 'web/generated/engine.js').read_text(encoding='ascii')
     data = re.search(r'const data = "([A-Za-z0-9+/=]+)";', source)
     if data is None:
-        raise ValueError('Could not find embedded WebAssembly in engine.js')
+        raise ValueError('Could not find embedded WebAssembly in web/generated/engine.js')
     return gzip.decompress(base64.b64decode(data.group(1), validate=True))
 
 

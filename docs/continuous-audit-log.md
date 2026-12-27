@@ -562,3 +562,13 @@ D2 独立 W2 快照与真实 .assetsignore 构成相等的25项发布集合/引�
 ### C1 · 临床动作分派、纯资格查询与稳定阻断码
 
 独立 refactor/phase4-engine-eligibility 自精确 ab319e0 与对应正式包5d2d890实施。将 Game action 分派从 lib.rs 提取为 engine/src/action.rs，将临床资格查询与 requirement/block code 从临床处置拆至 clinical/eligibility.rs；options.rs 与提交前检查共享同一型别化 OrderProjection/OrderKind，仅阶段所需资格，保留原 offered ID、局部药品 metadata、原 missing 原文和排除规则，新增有序 missingCodes（treatment/reassessment/wardPlan，段不存在不凭空添加）。提交仍需真实患者资格及可选ID检查，不能将UI码当作授权，未改病例、评分、提示/拒绝、药械、紧急状态、分值或设计。C1初验 native 对新字段 Null 与真实实包 undefined 先RED，修复后原生299/299，真实实包55个控制、48明确拒绝、223完整旧回复/保存/RNG记录除这三处新增码外完全一致，B4五条账本合同仍PASS，WABT通过。最终补验四难度×1082病例4,328路线、136时序、17,038反馈和2,164结构化反馈均绿；三份矩阵JSON除精确产物fingerprint外全等。详细官方本机独立证据见 docs/refactor/engine-action-eligibility.md；源005532a 与终验文档5b5431c 已合而未取独立生成包。新增 engine-action-eligibility.cjs 列入 WASM 组。后续Web消费稳定code、C2共享从此精确源开始；最终组合统一重建/错峰实际回归仍需完成，无远端CI/发布。
+
+## 2026-12-27：完整根目录布局清理与静态入口迁移
+
+**范围与依据。** 基于统一源码 `e79e529c`（W2/U 已整合），原 Git 根含 27 个受跟踪文件、11 个一级目录。按用户明确批准的目录方案，最终收敛为 6 个文件（index.html、README.md、LICENSE、wrangler.jsonc、.gitignore、.assetsignore）和 7 个目录（web、engine、database、tools、tests、docs、.github）。现役 CSS/图片/经典脚本与内嵌包分别归 `web/styles`、`web/assets/images`、`web/runtime,state,ui,features`、`web/generated/engine.js`；根仅唯一 index 入口，不留旧脚本 alias。旧版整体迁 `tests/legacy`，保留独立目录、29 个文件和原文档所述历史 ZIP。活动病例清单/数据、Rust 业务规则、CSS 表现、存档与 API 不改，入口脚本顺序只替换路径。
+
+**授权清理。** 用户明确同意移除全部 158 个无现役引用的受跟踪非运行素材：根 audio.wav、audio 2.wav、video.mp4、video 2.mp4，frames/67、keyframes/29、lc2/58。总逻辑内容 54,868,441 字节、154 个唯一 Git blob（重复音视频与两组重复帧），不把逻辑大小当成 Git 历史释放空间；原始路径与内容可从迁移前提交 `e79e529c` 及历史初版恢复。仅移除上述 tracked 清单，不删除运行图片、文档/许可、旧版历史 ZIP、用户本地未跟踪/ignored 文件；根 Web audio.js 是实际运行音频代码，原样搬迁，不属于音视频删除范围。
+
+**路径合同。** 同步 HTML/CSS（预加载、CSS url）、正式生成器、全部 WASM/VM 加载器、真实浏览器 secure-origin fixture（改为只供真正 D2 本地发布集合）、D2 新嵌入包位置、E1 递归语法和旧版 cwd、既有 CI 的生成包精确比较/上传路径和旧版工作目录及诊断路径；保留 CI 的构建版本、权限、检查条件与生成品名称。本阶段不触发远端 CI/部署，也不提前实施后续纠正跨工具链字节误报的永久策略。根结构 RED 3 项按预期失败，迁移后 3/3，D2 8/8、本地 runner 分类 3/3；实际本地发布闭包 38 → 38 文件，仅路径映射，移动脚本和两张运行 PNG blob 无差异，CSS/HTML 仅资源引用替换。
+
+**本机实际验证。** 两个独立 fresh 目录的官方 engine/build.py 串行重建均正确创建 web/generated/engine.js（无根生成包），与移动前制品 JS SHA-256 `517fc84b462b1027e66ad433888f7fa38e99a49045fde7ab1ce6664ac3bd8b1e`、raw WASM `9ec40ced5b9f0fefc1ed53fdd8d459e75b42f39548377f02c6e1356b45faa7d8` 完全相同；WABT 1.0.39 正负兼容控制通过。迁移语法检查全部通过，实际 VM/引擎 bridge、患者状态、病历/转归、会诊、检验全库（82,707 报告）、临床反馈、收据与提前离岗、HUD 导出模型验证通过；旧版 51/51 单测及语法通过。新增真实 Chromium 在单浏览器两个独立上下文验证 file:// 和实际本机 loopback HTTP，三层 CSS、两张图片均可加载解码，实际点击开班与等待均正常推进，无异常资源请求或页面错误。该阶段已释放构建与浏览器窗口，完整 C1/C2 与 Web 合并后的全量 Rust/WASM/浏览器及旧版端到端矩阵留给最终串行验收；不声称远端运行结果。

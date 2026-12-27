@@ -1,4 +1,4 @@
-# engine.js embeds the game engine and case data. Only publish runtime assets.
+# web/generated/engine.js embeds the game engine and case data. Only publish runtime assets.
 engine/
 database/
 README.md
@@ -18,12 +18,8 @@ playwright-report
 test-results
 tests
 e2e
-legacy/
 tools/
 LICENSE
-frames/
-keyframes/
-lc2/
 *.mp4
 *.wav
 *.zip
