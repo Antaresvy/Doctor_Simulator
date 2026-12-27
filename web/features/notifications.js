@@ -1,12 +1,30 @@
 const notifDismissTimers = new Map();
 const notifDismissingIds = new Set();
 
+// The persisted engine uses the broad "change" kind for these actual
+// transition events. Classify its exact emitted messages for presentation,
+// without rewriting the historical notice, inferring a death from a current
+// patient state, or treating arbitrary user/case text as a critical warning.
+function noticeUrgency(kind, text) {
+    if (kind === 'change') {
+        if (text === '不幸去世') return 3;
+        if (text === '已转为危重，需立即处理' || /^危重 · 剩余约 \d+ 分钟$/.test(text)) return 2;
+    }
+    return kind === 'return_urgent' ? 1 : 0;
+}
+
+// The input order is newest-first. Stable sorting preserves that order
+// within each priority, including multiple events at the same game minute.
+function orderNotifications(items) {
+    return [...items].sort((a,b) => noticeUrgency(b.type,b.text) - noticeUrgency(a.type,a.text));
+}
+
 function getNotifAutoDismissMs(notif) {
     let delay = (gameState.settings.notifAutoDismissSec || 8) * 1000;
-    if (notif.type === 'change' || notif.type === 'finish_diag' || notif.type === 'surgery_ok' || notif.type === 'surgery_warn') {
-        delay = Math.max(delay, 12000);
-    } else if (notif.type === 'return_urgent') {
+    if (noticeUrgency(notif.type, notif.text)) {
         delay = Math.max(delay, 15000);
+    } else if (notif.type === 'change' || notif.type === 'finish_diag' || notif.type === 'surgery_ok' || notif.type === 'surgery_warn') {
+        delay = Math.max(delay, 12000);
     }
     return delay;
 }
@@ -57,7 +75,8 @@ function pushNotification(type, patientId, slotKey, text, meta = null, opts = {}
     };
     gameState.notifications.unshift(notif);
     if (gameState.notifications.length > 6) {
-        const dropped = gameState.notifications.slice(6);
+        const kept = new Set(orderNotifications(gameState.notifications).slice(0, 6).map(item => item.id));
+        const dropped = gameState.notifications.filter(item => !kept.has(item.id));
         dropped.forEach(item => {
             clearNotifDismissTimer(item.id);
             notifDismissingIds.delete(item.id);
@@ -65,7 +84,7 @@ function pushNotification(type, patientId, slotKey, text, meta = null, opts = {}
                 gameState.extractedNotifId = null;
             }
         });
-        gameState.notifications = gameState.notifications.slice(0, 6);
+        gameState.notifications = gameState.notifications.filter(item => kept.has(item.id));
     }
     if (!opts.deferRender) renderNotifications();
     if (!opts.silent) audioEngine.notification(type);
@@ -411,10 +430,7 @@ function renderNotifications() {
     const container = document.getElementById('notifStack');
     if (!container) return;
     const band = typeof container.closest === 'function' ? container.closest('.notification-band') : null;
-    const ordered = [
-        ...gameState.notifications.filter(n => n.type === 'return_urgent'),
-        ...gameState.notifications.filter(n => n.type !== 'return_urgent')
-    ];
+    const ordered = orderNotifications(gameState.notifications);
     const extracted = gameState.extractedNotifId
         ? ordered.find(n => n.id === gameState.extractedNotifId)
         : null;
@@ -435,7 +451,8 @@ function renderNotifications() {
         let extraClass = '';
         if (isExtracted) extraClass = 'extracted';
         if (isTopSwipeable) extraClass += ' notif-top-card';
-        if (n.type === 'return_urgent') extraClass += ' notif-urgent';
+        const urgency = noticeUrgency(n.type,n.text);
+        if (urgency) extraClass += ' notif-urgent';
         if (n.type === 'finish_diag') extraClass += ' notif-finish';
         if (n.type === 'surgery_warn') extraClass += ' notif-urgent';
 
@@ -451,6 +468,7 @@ function renderNotifications() {
             surgery_ok: 'var(--ok)',
             surgery_warn: 'var(--danger)'
         }[n.type] || 'var(--muted)';
+        if (urgency) iconColor = 'var(--danger)';
         if (n.type === 'finish_diag' && n.meta?.report?.gradeLevel) {
             const gradeColorMap = {
                 excellent: 'var(--ok)',
@@ -472,7 +490,7 @@ function renderNotifications() {
             : (n.slotKey && n.slotKey.startsWith('op-')
                 ? '诊'
                 : (n.slotKey && n.slotKey.startsWith('wd-') ? '入' : '讯'));
-        const tagName = {
+        const tagName = urgency === 3 ? '患者死亡' : urgency === 2 ? '危重提醒' : {
             admit: admitTag,
             change: '患者情况变化',
             followup: '患者复诊',
@@ -485,7 +503,7 @@ function renderNotifications() {
             surgery_warn: '手术完成 · 异常',
             system: '系统提示'
         }[n.type] || '系统提示';
-        const iconChar = {
+        const iconChar = urgency > 1 ? '!' : {
             admit: admitIcon,
             change: '变',
             followup: '诊',
@@ -516,11 +534,12 @@ function renderNotifications() {
             if (getSelectablePatient(n.patientId)) bodyText += ' · 点击立即查看';
         }
 
-        const tagClass = n.type === 'return_urgent' ? 'notif-tag notif-tag-urgent' : 'notif-tag';
+        if (urgency === 2 && getSelectablePatient(n.patientId)) bodyText += ' · 点击立即查看';
+        const tagClass = urgency ? 'notif-tag notif-tag-urgent' : 'notif-tag';
         html += `<div class="notification-card ${extraClass}" data-notif-id="${escapeHtml(n.id)}" data-notif-type="${escapeHtml(n.type)}" ${isTopSwipeable ? 'data-swipeable="true"' : ''} style="cursor:pointer;">
   <div class="notif-icon" style="background:${iconColor};font-size:14px;">${iconChar}</div>
   <div class="notif-body">
-    <span class="${tagClass}" style="${n.type === 'return_urgent' ? '' : 'color:' + iconColor + ';'}">${tagName}</span>
+    <span class="${tagClass}" style="${urgency ? '' : 'color:' + iconColor + ';'}">${tagName}</span>
     <div class="notif-name">${nameLine}</div>
     <div class="notif-text">${bodyText}</div>
   </div>
@@ -607,6 +626,10 @@ function handleNotifClick(notifId) {
         dismissClicked(true);
         return;
     }
+    if (noticeUrgency(notif.type, notif.text) === 2) {
+        dismissClicked(true);
+        return;
+    }
     dismissClicked(false);
 }
 
@@ -644,6 +667,9 @@ function openMessageBoxModal() {
         updateMsgboxBadge();
     }
     const kindLabel = (entry) => {
+        const urgency = noticeUrgency(entry.kind,entry.text);
+        if (urgency === 3) return '患者死亡';
+        if (urgency === 2) return '危重提醒';
         if (entry.kind === 'admit') {
             if (entry.slot === 'waiting') return '候诊';
             if (entry.slot && entry.slot.startsWith('op-')) return gameState.shiftType === 'night' ? '留观' : '就诊';
@@ -667,7 +693,8 @@ function openMessageBoxModal() {
         const who = p ? p.name : '值班室';
         const slotText = entry.slot ? (entry.slot === 'waiting' ? '候诊队列' : getSlotLabel(entry.slot)) : '';
         const clickable = Boolean(getSelectablePatient(uid));
-        return `<li class="msgbox-item kind-${escapeHtml(entry.kind || 'system')}${clickable ? ' is-clickable' : ''}"${clickable ? ` data-msg-patient="${escapeHtml(uid)}" data-msg-slot="${escapeHtml(p.slotKey || entry.slot)}"` : ''}>
+        const presentationKind = noticeUrgency(entry.kind,entry.text) ? 'return_urgent' : (entry.kind || 'system');
+        return `<li class="msgbox-item kind-${escapeHtml(presentationKind)}${clickable ? ' is-clickable' : ''}"${clickable ? ` data-msg-patient="${escapeHtml(uid)}" data-msg-slot="${escapeHtml(p.slotKey || entry.slot)}"` : ''}>
             <div class="msgbox-meta">
                 <span class="msgbox-tag">${escapeHtml(kindLabel(entry))}</span>
                 <strong>${escapeHtml(who)}${slotText ? ` · ${escapeHtml(slotText)}` : ''}</strong>

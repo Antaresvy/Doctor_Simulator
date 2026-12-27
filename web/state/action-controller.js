@@ -1,13 +1,24 @@
 // One serialized action and acknowledgement lifecycle for the UI.
 function publishNotices(entries, action = {}) {
-    const list = Array.isArray(entries) ? entries.slice(-6) : [];
+    // Inspect the whole bounded batch before trimming the visual stack.
+    // The last six alone can omit a death/critical warning at its beginning.
+    const list = Array.isArray(entries) ? entries : [];
     const priority = { return_urgent: 4, surgery_warn: 3, change: 2, finish_diag: 2, lab: 1, surgery_sched: 1, admit: 1, followup: 1, system: 0 };
     let soundType = null;
+    let soundPriority = -1;
+    const considerSound = (type,text) => {
+        const urgency = noticeUrgency(type,text);
+        const rank = urgency > 1 ? 4 + urgency : (priority[type] ?? 0);
+        if (rank >= soundPriority) {
+            soundPriority = rank;
+            soundType = urgency > 1 ? 'return_urgent' : type;
+        }
+    };
     let dischargeNoticeId = null;
     for (const entry of list) {
         if (typeof entry === 'string') {
             pushNotification('system', null, '', entry, null, { silent: true, deferRender: true });
-            soundType = soundType || 'system';
+            considerSound('system',entry);
             continue;
         }
         const uid = entry.patient != null ? String(entry.patient) : null;
@@ -22,20 +33,18 @@ function publishNotices(entries, action = {}) {
             silent: true,
             deferRender: true
         });
-        if (!soundType || (priority[type] ?? 0) >= (priority[soundType] ?? 0)) {
-            soundType = type;
-        }
+        considerSound(type,entry.text);
     }
     if (action.kind === 'discharge') {
         const p = gameState.patients[action.i];
         const report = p.report;
         if (report?.totalScore != null) {
             pushNotification('finish_diag', p.uid, '', '查看诊疗完整性', {report}, { noticeId: dischargeNoticeId, silent: true, deferRender: true });
-            soundType = 'finish_diag';
+            if (soundPriority < 5) soundType = 'finish_diag';
         } else {
             const receipt = report?.receipt;
             pushNotification('followup', p.uid, '已出院', receipt ? receiptSummary(receipt) : '已办理出院', {receipt}, { noticeId: dischargeNoticeId, silent: true, deferRender: true });
-            soundType = 'followup';
+            if (soundPriority < 5) soundType = 'followup';
         }
     }
     if (list.length || action.kind === 'discharge') {

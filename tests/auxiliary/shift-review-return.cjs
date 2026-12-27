@@ -97,3 +97,41 @@ test('first visit without any receipt remains unscored',()=>{
     assert.equal(scorePill(html),'未结算');
     assert.doesNotMatch(html,/上次离院/);
 });
+test('operation review displays actual historical summaries, not internal outcome identifiers',()=>{
+    const history=[
+        {displayName:'术式A',outcome:'success',summary:'术式A 术式得当，病情明显好转（基础分 +50）'},
+        {displayName:'术式B',outcome:'redundant',summary:'术式B 重复手术（基础分 -30）'},
+        {displayName:'术式C',outcome:'unindicated',summary:'术式C 无手术指征过度手术，术后病情加重（基础分 -60）'},
+        {displayName:'术式D',outcome:'wrong',summary:'术式D 术式不当，术后病情恶化（基础分 -60，可重新预约补救）'}
+    ];
+    const row=render(patient({surgeryHistory:history})).match(/<strong>手术记录<\/strong>([^<]+)/)[1];
+    assert.deepEqual(row,history.map(s=>s.summary).join('；'));
+    const fallback=render(patient({surgeryHistory:history.map(({summary,...s})=>s)})).match(/<strong>手术记录<\/strong>([^<]+)/)[1];
+    assert.match(fallback,/术后好转/);
+    assert.match(fallback,/重复手术/);
+    assert.match(fallback,/无手术指征/);
+    assert.match(fallback,/术式不当/);
+    assert.doesNotMatch(fallback,/success|redundant|unindicated|wrong/);
+});
+
+test('read-only review shows persisted corrective category and respects player hint policy',()=>{
+    const p=patient({status:'deceased',outcome:'worsened',clinical_feedback:{
+        kind:'treatment',text:'治疗后病情加重 · 仪器方案不完整，缺少必需监护项目。',
+        hint_text:'治疗后病情加重 · 缺少必需监护项目：测试提示限定名称。'
+    }});
+    for(const status of ['deceased','active','discharged']) {
+        p.status=status;
+        context.gameState.settings={hintsEnabled:false};
+        let before=JSON.stringify(p), html=render(p);
+        assert.match(html,/末次实际反馈/);
+        assert(html.includes(p.clinical_feedback.text));
+        assert.doesNotMatch(html,/测试提示限定名称/);
+        assert.equal(JSON.stringify(p),before);
+        context.gameState.settings={hintsEnabled:true};
+        html=render(p);
+        assert(html.includes(p.clinical_feedback.hint_text));
+        assert.equal(JSON.stringify(p),before);
+    }
+    p.clinical_feedback=null;
+    assert.doesNotMatch(render(p),/末次实际反馈/,'no synthetic explanation or stale historical receipt feedback');
+});

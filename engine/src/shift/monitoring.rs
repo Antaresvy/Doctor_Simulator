@@ -3,7 +3,47 @@
 //! active, records a return, and hands the returning chart to placement.
 use super::*;
 
+const FOLLOWUP_MARKER: &str = "（复诊）";
+
+fn numbered_followup(name: &str) -> Option<(&str, u32)> {
+    let (base, suffix) = name.rsplit_once("（复诊）·第")?;
+    let digits = suffix.strip_suffix('次')?;
+    let count = digits.parse::<u32>().ok()?;
+    (!base.is_empty() && !base.ends_with(FOLLOWUP_MARKER)
+        && count >= 2 && count.to_string() == digits).then_some((base, count))
+}
+
+// Keep separate ledger names for successive scheduled visits. Only a trailing
+// game-generated marker (or marker plus canonical visit number) is parsed.
+fn next_followup_name(name: &str) -> String {
+    if let Some((base, count)) = numbered_followup(name) {
+        return format!("{base}{FOLLOWUP_MARKER}·第{}次", count.saturating_add(1));
+    }
+    let mut base = name;
+    let mut previous = 0u32;
+    while let Some(rest) = base.strip_suffix(FOLLOWUP_MARKER) {
+        base = rest;
+        previous += 1;
+    }
+    if previous == 0 {
+        format!("{name}{FOLLOWUP_MARKER}")
+    } else {
+        format!("{base}{FOLLOWUP_MARKER}·第{}次", previous + 1)
+    }
+}
+
 impl Patient {
+    // The historic option shuffle included the name. Preserve its byte stream
+    // for numbered follow-ups so this display cleanup cannot reshuffle choices
+    // or change deterministic hints. No extra seed/name is persisted. Bound
+    // the derived iterator for implausible externally rewritten ordinals.
+    pub(crate) fn option_seed_name_bytes(&self) -> impl Iterator<Item = u8> + '_ {
+        let (base, count) = numbered_followup(&self.name)
+            .filter(|(_, count)| *count <= u32::from(u16::MAX))
+            .unwrap_or((self.name.as_str(), 0));
+        base.bytes().chain(FOLLOWUP_MARKER.bytes().cycle().take(count as usize * FOLLOWUP_MARKER.len()))
+    }
+
     pub(super) fn scheduled_followup_due(&self, end: i32) -> Option<i32> {
         (self.status == "discharged" && !self.followup_done && self.followup > 0 && self.followup <= end)
             .then_some(self.followup)
@@ -62,7 +102,7 @@ impl Game {
             first_wrong_tx_forgiven: p.first_wrong_tx_forgiven,
             prior_success: p.prior_success || p.outcome == "improved" || p.first_treatment_credit.is_some(),
             case: p.case,
-            name: format!("{}（复诊）", p.name),
+            name: next_followup_name(&p.name),
             age: p.age,
             visit: at,
             spawn: at,

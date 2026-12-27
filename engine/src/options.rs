@@ -88,7 +88,7 @@ impl Game {
             .as_str()
             .unwrap_or("")
             .bytes()
-            .chain(p.name.bytes())
+            .chain(p.option_seed_name_bytes())
             .fold(
                 (p.legacy_display_index.unwrap_or(p.case) as u64)
                     .wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ (p.variant as u64),

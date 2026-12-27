@@ -76,9 +76,19 @@ function renderShiftReviewScreen(container) {
                 return `${e.displayName}（${e.result}）[${tag}]`;
             }).join('；') + (extraExamCount > 2 ? `（注：额外排查 ${extraExamCount} 项，超出 2 项免扣额度已扣分）` : '')
             : '无';
+        const surgeryOutcomeLabels = {
+            success: '术后好转', redundant: '重复手术',
+            unindicated: '无手术指征', wrong: '术式不当'
+        };
         const surgeryList = (p.surgeryHistory || []).length
-            ? (p.surgeryHistory || []).map(s => `${s.displayName || nameOf(SURGERIES, s.id)}（${s.outcome || s.summary || '已记录'}）`).join('；')
+            ? p.surgeryHistory.map(s => s.summary || `${s.displayName || nameOf(SURGERIES, s.surgeryId || s.id)}（${surgeryOutcomeLabels[s.outcome] || '已记录'}）`).join('；')
             : '无';
+        // The engine keeps the last actual correction even on a terminal
+        // chart. Respect the same hints setting as the live chart; do not
+        // reconstruct a presumed solution from the case answer or old receipt.
+        const correction = p.clinical_feedback;
+        const correctionText = correction?.text &&
+            (gameState.settings?.hintsEnabled && correction.hint_text ? correction.hint_text : correction.text);
 
         let scoreHtml = `<p class="doctor-note">该患者未办理出院结算，无完整性单项报告。最终复杂度：${p.complexity}${p.isReturned ? ` · 恶化返院 ${p.returns} 次` : ''}。</p>`;
         if (rep && rep.totalScore != null) {
@@ -127,6 +137,7 @@ function renderShiftReviewScreen(container) {
                 <div class="review-grid">
                     ${renderDiagnosisReview(historicalReceipt ? null : rep, p)}
                     <div class="review-kv"><strong>治疗转归</strong>${escapeHtml(outcomeText)}</div>
+                    ${correctionText ? `<div class="review-kv" style="grid-column:1 / -1;"><strong>末次实际反馈</strong>${escapeHtml(correctionText)}</div>` : ''}
                     <div class="review-kv"><strong>体格检查</strong>${p.hasSeenPhysicalExam ? '已完成' : '未做'}${p.consultCompleted ? ' · 已完成会诊' : ''}</div>
                     <div class="review-kv"><strong>治疗用药</strong>${escapeHtml(drugsList)}</div>
                     <div class="review-kv"><strong>监测 / 仪器</strong>${escapeHtml(devicesList)}</div>
