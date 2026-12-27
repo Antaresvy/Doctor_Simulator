@@ -3,35 +3,13 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
-const { webcrypto } = require('node:crypto');
-
-const root = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const key = 'com.antares.clinic-in-session.web.demo-v1';
+const {SAVE_KEY:key,repoRoot:root} = require('./support/wasm.cjs');
+const {createBrowserBridgeHarness} = require('./support/browser-bridge.cjs');
+const read = file => fs.readFileSync(path.join(root,file),'utf8');
+// These particular migration/conflict scenarios deliberately share localStorage.
 const storage = new Map();
-
-function loadBrowserBridge(writeSave = (k, v) => storage.set(k, v)) {
-    const window = { addEventListener() {}, visualViewport: null, innerWidth: 1366 };
-    const document = {
-        documentElement: {style: {setProperty() {}}, classList: {toggle() {}}},
-        elementFromPoint: () => null,
-        querySelector: () => null
-    };
-    const localStorage = {
-        get length() { return storage.size; },
-        key: index => [...storage.keys()][index] ?? null,
-        getItem: k => storage.get(k) ?? null,
-        setItem: writeSave,
-        removeItem: k => storage.delete(k)
-    };
-    const context = vm.createContext({
-        window, document, localStorage, navigator: {locks: {request: (_name, _options, callback) => Promise.resolve().then(callback)}}, WebAssembly, TextEncoder, TextDecoder, Uint8Array, atob, Blob, Response, DecompressionStream,
-        crypto: webcrypto
-    });
-    vm.runInContext(read('engine.js'), context, {filename: 'engine.js'});
-    vm.runInContext(read('browser.js'), context, {filename: 'browser.js'});
-    return a => window.__TAURI__.core.invoke('action', {a});
+function loadBrowserBridge(writeSave) {
+    return createBrowserBridgeHarness({root,storage,writeSave});
 }
 
 async function checkCaseMigration(current) {

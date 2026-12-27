@@ -1,28 +1,20 @@
 // Exhaustive ordinary-treatment score and feedback regression against shipped WASM.
 // Optional JSON report: node tests/ordinary-feedback-matrix.cjs /tmp/report.json
 'use strict';
-const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path'), zlib=require('node:zlib'), crypto=require('node:crypto');
+const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const root=path.resolve(__dirname,'..'), reportPath=process.argv[2];
-const bundle=fs.readFileSync(path.join(root,'engine.js'),'utf8');
-const wasm=zlib.gunzipSync(Buffer.from(bundle.match(/\bconst data\s*=\s*"([A-Za-z0-9+/=]+)"/)[1],'base64'));
-const wasmHash=crypto.createHash('sha256').update(wasm).digest('hex');
-let e,response,lastSave,seed=0x61756474;
-const read=(p,l)=>Buffer.from(e.memory.buffer,p,l).toString('utf8');
-e=new WebAssembly.Instance(new WebAssembly.Module(wasm),{browser:{
- random_bytes(p,l){const bytes=new Uint8Array(e.memory.buffer,p,l);for(let i=0;i<l;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;bytes[i]=seed&255}},
- reply(p,l){response=JSON.parse(read(p,l));},persist(p,l){lastSave=read(p,l);return true;}
-}}).exports;
-function input(x){const b=Buffer.from(JSON.stringify(x)),p=e.input(b.length);new Uint8Array(e.memory.buffer,p,b.length).set(b);response=null;}
-function act(x){input(x);e.action();assert(response);return response;}
-function must(x){const r=act(x);assert(!r.error,r.error);return r;}
-function restore(g){input(g);assert(e.restore(),response?.error||'restore failed');assert.equal(response.skipped,null);}
+const {loadWasmBundle,createWasmHarness}=require('./support/wasm.cjs');
+const artifact=loadWasmBundle(path.join(root,'engine.js')), wasmHash=artifact.sha256;
+const harness=createWasmHarness({artifact,seed:0x61756474});
+const act=harness.submit, must=harness.act;
+function restore(g){assert.equal(harness.restore(g).skipped,null);}
 const cat=must({kind:'view'}), cases=cat.cases, allDevices=cat.devices;
 assert.equal(cases.length,1082);
 const deptRules=Object.fromEntries(cat.departments.map(d=>[d.id,JSON.parse(fs.readFileSync(path.join(root,'database',d.id,'drugs.json'),'utf8')).rules||[]]));
 const ordinary=cases.map((c,index)=>({c,index})).filter(({c})=>!c.wardPlan&&(['correctDrugIds','effectiveRegimens','effectiveDrugIds','secondaryDrugIds'].some(k=>c[k]?.length)||deptRules[c.department].some(r=>r.reviewedForGame&&r.caseId===c.id&&r.diagnosisId===c.correctDiagnosisId)));
 assert.equal(ordinary.length,502);
 must({kind:'start',department:'general_surgery',difficulty:'hard',mode:'endless',level:1});
-const template=JSON.parse(lastSave), src=template.patients.find(p=>p.status==='active');assert(src);
+const template=JSON.parse(harness.saved), src=template.patients.find(p=>p.status==='active');assert(src);
 const report={wasmSha256:wasmHash,catalogCases:cases.length,ordinaryRoutes:ordinary.length,difficulty:'hard',syntheticFixture:'actual shipped case data, engine-generated initial save, isolated patient, timing disabled, real diagnosis and real drug/device actions, exercise both order sequences',counts:{},results:[],failures:[],observations:{completeRiskNotExplicitlyWarned:[],pureDrugOmissionUnavailable:[],deviceOmissionRequiresSubstitute:[],riskNotOffered:[],noIncompatibleNondecoy:[],unavailableAlternate:[],monitorCategoryCatalogMismatch:[]},perCase:[]};
 const add=(o,k,n=1)=>o[k]=(o[k]||0)+n, array=x=>x||[];
 const uniq=x=>[...new Set(x)], contained=(a,b)=>a.every(x=>b.includes(x)), key=a=>[...a].sort().join('|');
@@ -186,7 +178,7 @@ for(const [num,{c,index}] of ordinary.entries()){
  const recordsBefore=report.results.length;
  try{
   restore(fixture(c,index));const state=must({kind:'diagnosis',i:0,choices:[c.correctDiagnosisId]});
-  assert.equal(state.patients[0].correct,true);const base=JSON.parse(lastSave),options=state.options[0];
+  assert.equal(state.patients[0].correct,true);const base=JSON.parse(harness.saved),options=state.options[0];
   assert(options.treatment.hasDrugRoute&&options.treatment.canOrderDrug,'ordinary route unavailable');
   const plans=plansFor(c);
   assert(plans.length,'no expected valid plan');

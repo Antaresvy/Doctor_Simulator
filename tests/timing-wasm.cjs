@@ -2,30 +2,14 @@
 // Run at the repository root; optional argument points to a different engine.js.
 // Isolated process-local saves only; no browser profile or real player files.
 'use strict';
-const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const { gunzipSync } = require('node:zlib');
-const crypto = require('node:crypto');
-const packed = fs.readFileSync(process.argv[2] || 'engine.js', 'utf8').match(/\bconst data\s*=\s*"([A-Za-z0-9+/=]+)"/);
-assert(packed, 'missing embedded WASM');
-let engine, response, save;
-const read = (p, n) => Buffer.from(engine.memory.buffer, p, n).toString('utf8');
-engine = new WebAssembly.Instance(new WebAssembly.Module(gunzipSync(Buffer.from(packed[1], 'base64'))), {browser:{
-    random_bytes(p,n) { crypto.randomFillSync(new Uint8Array(engine.memory.buffer,p,n)); },
-    reply(p,n) { response = JSON.parse(read(p,n)); },
-    persist(p,n) { save = read(p,n); return true; },
-}}).exports;
-function input(value) {
-    const bytes = Buffer.from(JSON.stringify(value));
-    const ptr = engine.input(bytes.length);
-    new Uint8Array(engine.memory.buffer,ptr,bytes.length).set(bytes);
-    response = null;
-}
-function act(a) { input(a); engine.action(); assert(response && !response.error, response?.error); return response; }
-function restore(s) { input(s); assert(engine.restore(), response?.error); }
+const {createWasmHarness} = require('./support/wasm.cjs');
+const harness = createWasmHarness({bundle:process.argv[2] || 'engine.js'});
+const act = harness.act;
+const restore = harness.restore;
 const cases = act({kind:'view'}).cases;
 act({kind:'start', department:'psychiatry', mode:'campaign', difficulty:'normal', level:1});
-const template = JSON.parse(save);
+const template = JSON.parse(harness.saved);
 const initial = template.patients.find(p => p.status === 'active');
 assert(initial);
 const index = cases.findIndex(c => c.department==='psychiatry' && c.canBecomeCritical && !c.requiresMedicationReview && !c.correctDeviceIds?.length);
@@ -79,13 +63,13 @@ test('no new arrivals exactly at shift handoff while rescuing',()=>{
 test('expired legacy save cannot settle a final order; stabilized zero survives',()=>{
     const ci=cases.findIndex(c=>c.id==='card_stemi_shock_01'), c=cases[ci];
     act({kind:'start', department:'cardiology', mode:'campaign', difficulty:'hell', level:1});
-    const game=JSON.parse(save);
+    const game=JSON.parse(harness.saved);
     const fixture={...patient,case:ci,slot:'wd-01',critical:true,countdown:55,progression:0,
         complexity:-95,severity:5,spawn:game.now,visit:game.now};
     restore({...game,next_arrival:0,patients:[fixture]});
     for(const [kind,choices] of [['diagnosis',[c.correctDiagnosisId]],['physical',[]],
         ['interview',[]],['device',c.correctDeviceIds]]) act({kind,i:0,choices});
-    const before=JSON.parse(save);
+    const before=JSON.parse(harness.saved);
     assert.equal(before.patients[0].status,'active');
     assert(before.patients[0].devices_confirmed);
     assert(!before.patients[0].stabilized);
@@ -96,7 +80,7 @@ test('expired legacy save cannot settle a final order; stabilized zero survives'
     assert.equal(state.stats.deaths,before.stats.deaths+1);
     assert.equal(state.now,before.now);
     assert.equal(state.coins,before.coins);
-    input({kind:'drug',i:0,choices:c.correctDrugIds}); engine.action();
+    const response = harness.submit({kind:'drug',i:0,choices:c.correctDrugIds});
     assert(response.error,'expired order must be rejected');
     state=act({kind:'view'});
     assert.equal(state.stats.correct_treatments,before.stats.correct_treatments);

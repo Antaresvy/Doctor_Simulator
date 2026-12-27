@@ -4,19 +4,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {gunzipSync} = require('node:zlib');
 const root=path.resolve(__dirname,'..');
-const packed=fs.readFileSync(path.join(root,'engine.js'),'utf8').match(/\bconst data\s*=\s*"([A-Za-z0-9+/=]+)"/);
-assert(packed);
-let engine,response,save,seed=0x66656564;
-const read=(p,n)=>Buffer.from(engine.memory.buffer,p,n).toString('utf8');
-engine=new WebAssembly.Instance(new WebAssembly.Module(gunzipSync(Buffer.from(packed[1],'base64'))),{browser:{
-    random_bytes(p,n){const bytes=new Uint8Array(engine.memory.buffer,p,n); for(let i=0;i<n;i++){seed^=seed<<13; seed^=seed>>>17; seed^=seed<<5; bytes[i]=seed&255;}},
-    reply(p,n){response=JSON.parse(read(p,n));},persist(p,n){save=read(p,n);return true;}
-}}).exports;
-function input(value){const bytes=Buffer.from(JSON.stringify(value)),p=engine.input(bytes.length);new Uint8Array(engine.memory.buffer,p,bytes.length).set(bytes);response=null;}
-function act(kind,choices=[],more={}){input({kind,i:0,choices,...more});engine.action();assert(response&&!response.error,response?.error);return response;}
-function restore(value){input(value);assert(engine.restore(),response?.error);}
+const {createWasmHarness} = require('./support/wasm.cjs');
+const harness = createWasmHarness({seed:0x66656564});
+const act = (kind,choices=[],more={}) => harness.act({kind,i:0,choices,...more});
+const restore = harness.restore;
 const view=act('view'), cases=view.cases;
 assert.equal(cases.length,1082);
 const rules=Object.fromEntries(view.departments.map(d=>[d.id,JSON.parse(fs.readFileSync(path.join(root,'database',d.id,'drugs.json'),'utf8')).rules||[]]));
@@ -24,7 +16,7 @@ const templates={};
 function fresh(c,hints){
     if(!templates[c.department]){
         act('start',[],{mode:'endless',difficulty:'hard',level:1,department:c.department});
-        templates[c.department]=JSON.parse(save);
+        templates[c.department]=JSON.parse(harness.saved);
     }
     const base=templates[c.department], src=base.patients.find(p=>p.status==='active');
     assert(src,c.id);

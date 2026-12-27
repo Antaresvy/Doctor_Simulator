@@ -4,8 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {gunzipSync} = require('node:zlib');
-const {createHash} = require('node:crypto');
+const {loadWasmBundle,createWasmHarness} = require('./support/wasm.cjs');
 const {parseArgs} = require('node:util');
 const {values: flags} = parseArgs({options:{
     'expect-fixed': {type:'boolean'}, baseline: {type:'boolean'},
@@ -16,39 +15,18 @@ if ((!!flags.baseline === !!flags['expect-fixed']) || !['all','timing','matrix']
     throw Error('Usage: node treatment-routes.cjs (--baseline | --expect-fixed) [--suite timing|matrix|all] [--repo path] [--bundle engine.js] [--json output.json]');
 }
 const root=path.resolve(flags.repo), levels=['easy','normal','hard','hell'];
-const bundle=fs.readFileSync(flags.bundle || path.join(root,'engine.js'),'utf8');
-const packed=bundle.match(/\bconst data\s*=\s*"([A-Za-z0-9+/=]+)"/);
-assert(packed,'shipped engine.js no longer contains one recognizable WASM payload');
-const wasm=gunzipSync(Buffer.from(packed[1],'base64'));
-const wasmId=createHash('sha256').update(wasm).digest('hex');
-const moduleWasm=new WebAssembly.Module(wasm);
+const artifact=loadWasmBundle(flags.bundle || path.join(root,'engine.js'));
+const wasmId=artifact.sha256;
 const report={wasmSha256:wasmId,mode:flags.baseline?'baseline':'expect-fixed',
     suite:flags.suite, timing:{}, matrix:{}, failures:[], observedTimingDeaths:[]};
 console.log('Testing embedded WASM '+wasmId+' ('+report.mode+', '+flags.suite+')');
 
 function makeEngine(seed) {
-    let e, response, lastSave;
-    const read=(p,l)=>Buffer.from(e.memory.buffer,p,l).toString('utf8');
-    e=new WebAssembly.Instance(moduleWasm,{browser:{
-        // Deterministic fixture generation, never connected to real browser storage.
-        random_bytes(p,l) {
-            const bytes=new Uint8Array(e.memory.buffer,p,l);
-            for(let i=0;i<l;i++){
-                seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-                bytes[i]=seed & 255;
-            }
-        },
-        reply(p,l){response=JSON.parse(read(p,l));},
-        persist(p,l){lastSave=read(p,l);return true;},
-    }}).exports;
-    function input(x){
-        const bytes=Buffer.from(JSON.stringify(x)), p=e.input(bytes.length);
-        new Uint8Array(e.memory.buffer,p,bytes.length).set(bytes); response=null;
-    }
+    const harness=createWasmHarness({artifact,seed});
     return {
-        act(x){input(x);e.action();assert(response,'action response missing');return response;},
-        restore(x){input(x);assert(e.restore(),response?.error||'restore rejected');assert.equal(response.skipped,null,"a current save must not require reindexing");},
-        get save(){return lastSave;},
+        act:harness.submit,
+        restore(x){assert.equal(harness.restore(x).skipped,null,"a current save must not require reindexing");},
+        get save(){return harness.saved;},
     };
 }
 const ok=(r,stage)=>{if(r.error)throw Error(stage+': '+r.error);return r;};

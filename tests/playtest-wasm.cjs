@@ -2,34 +2,15 @@
 // saves only. This is an engine test, not an automated playthrough.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const {gunzipSync} = require('node:zlib');
-const crypto = require('node:crypto');
-const packed = fs.readFileSync(process.argv[2] || 'engine.js', 'utf8')
-    .match(/\bconst data\s*=\s*"([A-Za-z0-9+/=]+)"/);
-assert(packed);
-let engine, response, save;
-const read = (p,n) => Buffer.from(engine.memory.buffer,p,n).toString('utf8');
-engine = new WebAssembly.Instance(new WebAssembly.Module(gunzipSync(Buffer.from(packed[1],'base64'))),{browser:{
-    random_bytes(p,n) { crypto.randomFillSync(new Uint8Array(engine.memory.buffer,p,n)); },
-    reply(p,n) { response=JSON.parse(read(p,n)); },
-    persist(p,n) { save=read(p,n); return true; },
-}}).exports;
-function input(value) {
-    const bytes=Buffer.from(JSON.stringify(value)), p=engine.input(bytes.length);
-    new Uint8Array(engine.memory.buffer,p,bytes.length).set(bytes); response=null;
-}
-function act(kind,choices,more={}) {
-    input({kind,i:0,choices,...more}); engine.action();
-    assert(response && !response.error,response?.error);
-    return response;
-}
-function restore(value) { input(value); assert(engine.restore(),response?.error); }
+const {createWasmHarness} = require('./support/wasm.cjs');
+const harness = createWasmHarness({bundle:process.argv[2] || 'engine.js'});
+const act = (kind,choices,more={}) => harness.act({kind,i:0,choices,...more});
+const restore = harness.restore;
 const cases=act('view').cases, index=cases.findIndex(c=>c.id==='gs_appendicitis_01');
 assert(index>=0);
 const c=cases[index];
 act('start',[],{mode:'endless',difficulty:'hard',level:1,department:'general_surgery'});
-const template=JSON.parse(save), src=template.patients.find(p=>p.status==='active');
+const template=JSON.parse(harness.saved), src=template.patients.find(p=>p.status==='active');
 assert(src);
 function fixture(hints) {
     const p={...src,case:index,slot:'wd-01',status:'active',critical:false,unstable:false,

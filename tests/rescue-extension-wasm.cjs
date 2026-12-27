@@ -3,37 +3,20 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
-const { gunzipSync } = require('node:zlib');
-const script = fs.readFileSync(path.resolve(__dirname, '../engine.js'), 'utf8');
-const packed = script.match(/\bconst data\s*=\s*"([A-Za-z0-9+/=]+)"/);
-assert(packed, 'missing shipped WASM');
-let engine, response, save, seed = 6;
-const read = (p, n) => Buffer.from(engine.memory.buffer, p, n).toString('utf8');
-const moduleBytes = new WebAssembly.Module(gunzipSync(Buffer.from(packed[1], 'base64')));
+const {loadWasmBundle, createWasmHarness} = require('./support/wasm.cjs');
+const artifact = loadWasmBundle();
+let harness, save;
 function freshEngine(seedValue) {
-    seed = seedValue;
-    engine = new WebAssembly.Instance(moduleBytes, {browser:{
-    random_bytes(p, n) {
-        const bytes = new Uint8Array(engine.memory.buffer, p, n);
-        for (let i = 0; i < n; i++) {
-            seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-            bytes[i] = seed & 255;
-        }
-    },
-    reply(p, n) { response = JSON.parse(read(p, n)); },
-    persist(p, n) { save = JSON.parse(read(p, n)); return true; },
-    }}).exports;
+    harness = createWasmHarness({artifact,seed:seedValue});
 }
 freshEngine(6);
-function input(data) {
-    const buf = Buffer.from(JSON.stringify(data)), ptr = engine.input(buf.length);
-    new Uint8Array(engine.memory.buffer, ptr, buf.length).set(buf);
-    response = null;
+function submit(a) {
+    const priorWrites = harness.writes, result = harness.submit(a);
+    if (harness.writes !== priorWrites) save = JSON.parse(harness.saved);
+    return result;
 }
-function submit(a) { input(a); engine.action(); return response; }
 function act(a) { const s = submit(a); assert(!s.error, s.error); return s; }
-function restore(s) { input(s); assert(engine.restore(), response?.error); return act({kind:'view'}); }
+function restore(s) { harness.restore(s); return act({kind:'view'}); }
 const cases = act({kind:'view'}).cases;
 const nms = 'psy_nms_01', delirium = 'psy_delirium_01';
 const notice = '病情暂时稳定，抢救时间 +10 分钟（仍需完成治疗）';

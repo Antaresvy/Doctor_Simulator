@@ -1,19 +1,16 @@
 // Exhaustive referral, device-only, ward and surgery feedback regression.
 // Optional JSON report: node tests/alternate-feedback-matrix.cjs /tmp/report.json
 'use strict';
-const fs=require('fs'),assert=require('node:assert/strict'),{gunzipSync}=require('zlib'),{createHash}=require('crypto');
-const wasm=gunzipSync(Buffer.from(fs.readFileSync(require('node:path').resolve(__dirname,'../engine.js'),'utf8').match(/\bconst data\s*=\s*"([A-Za-z0-9+/=]+)"/)[1],'base64'));
-let e,r,save,saves=0,seed=0x60533002;
-const read=(p,n)=>Buffer.from(e.memory.buffer,p,n).toString('utf8');
-e=new WebAssembly.Instance(new WebAssembly.Module(wasm),{browser:{random_bytes(p,n){const a=new Uint8Array(e.memory.buffer,p,n);for(let i=0;i<n;i++){seed ^= seed<<13;seed ^= seed>>>17;seed ^= seed<<5;a[i]=seed&255}},reply(p,n){r=JSON.parse(read(p,n));},persist(p,n){save=read(p,n);saves++;return true;}}}).exports;
-const report={sha256:createHash('sha256').update(wasm).digest('hex'),caseCount:0,counts:{},cases:{},failures:[],findings:{},messages:{},summary:{}};
+const fs=require('fs'),assert=require('node:assert/strict');
+const {loadWasmBundle,createWasmHarness}=require('./support/wasm.cjs');
+const artifact=loadWasmBundle(), harness=createWasmHarness({artifact,seed:0x60533002});
+const report={sha256:artifact.sha256,caseCount:0,counts:{},cases:{},failures:[],findings:{},messages:{},summary:{}};
 let c,tests=0,passed=0;
 const add=(o,k)=>o[k]=(o[k]||0)+1;
-function input(v){const b=Buffer.from(JSON.stringify(v)),p=e.input(b.length);new Uint8Array(e.memory.buffer,p,b.length).set(b);r=null;}
-function act(kind,choices=[],more={}){input({kind,i:0,choices,...more});e.action();assert(r);return r}
+const act=(kind,choices=[],more={})=>harness.submit({kind,i:0,choices,...more});
 function ok(kind,choices=[],more={}){const s=act(kind,choices,more);assert(!s.error,kind+': '+s.error);assert.equal(s.phase,'game');assert.equal(s.patients[0].status,'active');return s}
-function restore(v){input(v);assert(e.restore(),r?.error);assert.equal(r.skipped,null)}
-function denied(kind,choices,pattern){const before=saves,s=act(kind,choices);assert(s.error,kind+' should reject');if(pattern)assert.match(s.error,pattern);assert.equal(saves,before,'rejection persisted');return s.error}
+function restore(v){assert.equal(harness.restore(v).skipped,null)}
+function denied(kind,choices,pattern){const before=harness.writes,s=act(kind,choices);assert(s.error,kind+' should reject');if(pattern)assert.match(s.error,pattern);assert.equal(harness.writes,before,'rejection persisted');return s.error}
 function msg(s,kind='change'){const n=s.notice_log.findLast(n=>n.patient===0&&n.kind===kind);assert(n,kind+' notice missing');add(report.messages,n.text);return n.text}
 function test(name,fn,details={}){tests++;add(report.counts,name);try{fn();passed++}catch(err){report.failures.push({id:c.id,test:name,...details,error:err.message})}}
 function find(type,details={}){(report.findings[type]??=[]).push({id:c.id,...details})}
@@ -21,7 +18,7 @@ const view=act('view'),cases=view.cases,dev=new Map(view.devices.map(d=>[d.id,d]
 const target=cases.filter(c=>c.wardPlan||!['correctDrugIds','effectiveDrugIds','secondaryDrugIds','effectiveRegimens'].some(f=>c[f]?.length));assert.equal(target.length,580);
 const templates={};
 function load({dx='correct',hints=false,ward=false}={}){
- if(!templates[c.department]){const g=act('start',[],{mode:'endless',department:c.department,difficulty:'hard',level:1});assert(!g.error);templates[c.department]=JSON.parse(save)}
+ if(!templates[c.department]){const g=act('start',[],{mode:'endless',department:c.department,difficulty:'hard',level:1});assert(!g.error);templates[c.department]=JSON.parse(harness.saved)}
  const g=templates[c.department],src=g.patients.find(p=>p.status==='active'),diagnosis=dx==='correct'?c.correctDiagnosisId:dx==='wrong'?c.diagnosisOptions.find(d=>d.id!==c.correctDiagnosisId).id:'';
  restore({...g,next_arrival:0,notices:[],notice_log:[],next_notice_id:0,tutorial:false,settings:{...g.settings,hintsEnabled:hints},used_hints:hints,
   patients:[{...src,case:cases.indexOf(c),slot:ward?'wd-01':'op-01',status:'active',critical:false,unstable:false,stabilized:false,countdown:0,
@@ -77,7 +74,7 @@ function settleCare(s){
 function completeCare(id){return settleCare(act('care',[id]))}
 function doneCare(){prepCare();const s=completeCare(c.carePlan.find(x=>x.correct).id);assert.equal(s.patients[0].outcome,'improved');assert.equal(s.patients[0].settled_score,45);return s}
 function wait(s,key){for(let i=0;i<10&&s.patients[0][key];i++)s=ok('standby',[],{minutes:60});assert.equal(s.patients[0][key],0);return s}
-function setReady(extra){const g=JSON.parse(save);Object.assign(g.patients[0],extra);restore(g)}
+function setReady(extra){const g=JSON.parse(harness.saved);Object.assign(g.patients[0],extra);restore(g)}
 for(c of target){
  report.caseCount++;const req=c.correctDeviceIds||[],care=c.carePlan||[],validCare=care.filter(x=>x.correct),wrongCare=care.filter(x=>!x.correct),valid=validCare[0],tag=[care.length?'C':'',req.length?'I':'',c.surgeryPlan?.correctId?'S':'',c.wardPlan?'W':''].join('');
  report.cases[c.id]={department:c.department,route:tag,reassessment:!!c.reassessment,requiredDevices:req.length};add(report.summary,tag);
@@ -98,14 +95,14 @@ for(c of target){
  }
  if(valid){
   for(const dx of ['none','wrong'])test('referral_'+dx+'_diagnosis',()=>{
-   load({dx});const before=saves,s=act('care',[valid.id]);
-   if(c.department!=='psychiatry'){assert(s.error&&s.error.includes('诊断'));assert.equal(saves,before);return}
+   load({dx});const before=harness.writes,s=act('care',[valid.id]);
+   if(c.department!=='psychiatry'){assert(s.error&&s.error.includes('诊断'));assert.equal(harness.writes,before);return}
    if(!s.error){const done=settleCare(s);assert.equal(done.patients[0].outcome,'improved');find('psychiatry_referral_without_correct_diagnosis',{dx,m:msg(done),score:done.patients[0].settled_score,correct:done.patients[0].correct})}else assert(s.error)
   });
   if(req.length)test('referral_without_device',()=>{
-   load();const before=saves,s=act('care',[valid.id]);
+   load();const before=harness.writes,s=act('care',[valid.id]);
    if(c.department==='psychiatry'&&!s.error){const done=settleCare(s);assert.equal(done.patients[0].outcome,'improved');find('psychiatry_referral_bypasses_device',{m:msg(done),score:done.patients[0].settled_score})}
-   else{assert(s.error&&s.error.includes('监护'));assert.equal(saves,before)}
+   else{assert(s.error&&s.error.includes('监护'));assert.equal(harness.writes,before)}
   });
   for(const w of wrongCare)test('wrong_referral',()=>{
    prepCare();const s=completeCare(w.id),m=msg(s);assert.match(m,/转介方向不符/);assert.notEqual(s.patients[0].outcome,'improved');assert.equal(s.stats.correct_treatments,0);assert.equal(s.stats.wrong_treatments,1);assert(s.patients[0].clinical_feedback?.text && s.patients[0].clinical_feedback.kind==='referral','wrong referral not persisted');
