@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {loadWasmBundle,createWasmHarness} = require('../support/wasm.cjs');
+const {loadWasmBundle,createWasmHarness,readDepartmentJson} = require('../support/wasm.cjs');
 const {parseArgs} = require('node:util');
 const {values: flags} = parseArgs({options:{
     'expect-fixed': {type:'boolean'}, baseline: {type:'boolean'},
@@ -184,7 +184,7 @@ if(report.failures.length){
 } else console.log(flags.baseline?'Baseline expectations matched.':'All selected checks passed.');
 
 function loadRules(department){
-    const data=JSON.parse(fs.readFileSync(path.join(root,'database/departments',department,'drugs.json'),'utf8'));
+    const data=readDepartmentJson(department,'drugs.json');
     return (data.rules||[]).filter(r=>r.reviewedForGame);
 }
 function alternateType(c){

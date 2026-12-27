@@ -17,6 +17,17 @@ function loadWasmBundle(bundle = resolve(repoRoot, 'web/generated/engine.js')) {
     return {bytes, sha256:createHash('sha256').update(bytes).digest('hex'), module:new WebAssembly.Module(bytes)};
 }
 
+// The published specialty manifest is the single authority for data paths.
+// A human-readable directory (e.g. otorhinolaryngology) need not equal its ID.
+function readDepartmentJson(departmentId, file) {
+    const database = resolve(repoRoot,'database');
+    const { departments } = JSON.parse(readFileSync(resolve(database,'manifests/specialties.json'),'utf8'));
+    const entry = departments.find(department => department.id === departmentId);
+    assert(entry, 'unregistered specialty: ' + departmentId);
+    assert(['cases.json','drugs.json','exams.json'].includes(file), 'unknown specialty source: ' + file);
+    return JSON.parse(readFileSync(resolve(database,entry.directory,file),'utf8'));
+}
+
 function seededRandom(seed) {
     let state = seed | 0;
     return bytes => {
@@ -85,4 +96,4 @@ function createWasmHarness({
         get rawReply(){ return rawReply; },
     };
 }
-module.exports = {repoRoot,SAVE_KEY,loadWasmBundle,createWasmHarness,seededRandom};
+module.exports = {repoRoot,SAVE_KEY,loadWasmBundle,createWasmHarness,seededRandom,readDepartmentJson};

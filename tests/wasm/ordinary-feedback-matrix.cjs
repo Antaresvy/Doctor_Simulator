@@ -3,14 +3,14 @@
 'use strict';
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const root=path.resolve(__dirname,'../..'), reportPath=process.argv[2];
-const {loadWasmBundle,createWasmHarness}=require('../support/wasm.cjs');
+const {loadWasmBundle,createWasmHarness,readDepartmentJson}=require('../support/wasm.cjs');
 const artifact=loadWasmBundle(path.join(root,'web/generated/engine.js')), wasmHash=artifact.sha256;
 const harness=createWasmHarness({artifact,seed:0x61756474});
 const act=harness.submit, must=harness.act;
 function restore(g){assert.equal(harness.restore(g).skipped,null);}
 const cat=must({kind:'view'}), cases=cat.cases, allDevices=cat.devices;
 assert.equal(cases.length,1082);
-const deptRules=Object.fromEntries(cat.departments.map(d=>[d.id,JSON.parse(fs.readFileSync(path.join(root,'database/departments',d.id,'drugs.json'),'utf8')).rules||[]]));
+const deptRules=Object.fromEntries(cat.departments.map(d=>[d.id,readDepartmentJson(d.id,'drugs.json').rules||[]]));
 const ordinary=cases.map((c,index)=>({c,index})).filter(({c})=>!c.wardPlan&&(['correctDrugIds','effectiveRegimens','effectiveDrugIds','secondaryDrugIds'].some(k=>c[k]?.length)||deptRules[c.department].some(r=>r.reviewedForGame&&r.caseId===c.id&&r.diagnosisId===c.correctDiagnosisId)));
 assert.equal(ordinary.length,502);
 must({kind:'start',department:'general_surgery',difficulty:'hard',mode:'endless',level:1});

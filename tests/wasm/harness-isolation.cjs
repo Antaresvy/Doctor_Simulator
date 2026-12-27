@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { loadWasmBundle, createWasmHarness } = require('../support/wasm.cjs');
+const { loadWasmBundle, createWasmHarness, readDepartmentJson } = require('../support/wasm.cjs');
 
 const start = {kind:'start', department:'psychiatry', mode:'endless', difficulty:'hard', level:1};
 
@@ -75,4 +75,14 @@ test('Node-only bridge adapter isolates its default storage too', async () => {
     const a = createBrowserBridgeHarness(), b = createBrowserBridgeHarness();
     assert.equal((await a({kind:'start', ...start})).phase,'game');
     assert.equal((await b({kind:'view'})).phase,'menu');
+});
+
+// Directory names are human-readable, not internal department IDs.
+test('specialty source fixture resolves registered paths rather than assuming ID equals directory', () => {
+    const cases = readDepartmentJson('ent','cases.json');
+    assert(cases.length > 0);
+    assert(cases.every(c => c.department === 'ent'));
+    const catalog = createWasmHarness({seed:42}).view();
+    assert.deepEqual(cases,catalog.cases.filter(c => c.department === 'ent'));
+    assert.throws(() => readDepartmentJson('nonexistent_department','cases.json'), /unregistered specialty/);
 });

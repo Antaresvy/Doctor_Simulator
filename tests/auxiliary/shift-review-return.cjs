@@ -6,9 +6,10 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
+const {readDepartmentJson} = require('../support/wasm.cjs');
 const root = path.join(__dirname, '../..');
-const c = JSON.parse(fs.readFileSync(path.join(root,'database/departments/psychiatry/cases.json'), 'utf8')).find(c=>c.id==='psy_nms_01');
-const drugs = JSON.parse(fs.readFileSync(path.join(root,'database/departments/psychiatry/drugs.json'),'utf8')).items;
+const c = readDepartmentJson('psychiatry','cases.json').find(c=>c.id==='psy_nms_01');
+const drugs = readDepartmentJson('psychiatry','drugs.json').items;
 const catalogs = JSON.parse(fs.readFileSync(path.join(root,'database/shared/catalogs.json'), 'utf8'));
 const patientTemplate = {
     uid:'0', name:'测试患者', age:c.age || 44, sex:c.sex, caseData:c, options:{exam:[]},

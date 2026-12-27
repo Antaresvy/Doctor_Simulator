@@ -2,9 +2,7 @@
 // All drug IDs and labels below are game catalog fixtures. The selected extra
 // item is intentionally a decoy, exercising history, not medical advice.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const {createWasmHarness,loadWasmBundle,SAVE_KEY} = require('../support/wasm.cjs');
+const {createWasmHarness,loadWasmBundle,SAVE_KEY,readDepartmentJson} = require('../support/wasm.cjs');
 const {launchClinicBrowser,openClinicPage} = require('../support/browser.cjs');
 const LOCAL = '氟哌啶醇注射液';
 const GLOBAL = '氟哌啶醇注射液/片';
@@ -127,7 +125,7 @@ function inspectProjection() {
     const rows=new Map(first.drugs.map(d=>[d.id,d]));
     const expected=new Map();
     for(const {id:department} of first.departments) {
-        const data=JSON.parse(fs.readFileSync(path.join(__dirname,'../../database/departments',department,'drugs.json'),'utf8'));
+        const data=readDepartmentJson(department,'drugs.json');
         for(const local of data.items) {
             const global=rows.get(local.id);
             if(!global || local.displayName===global.displayName)continue;

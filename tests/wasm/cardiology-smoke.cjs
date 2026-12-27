@@ -1,11 +1,8 @@
 // Node-only fallback for the real browser bridge and shipped WebAssembly bundle.
 // DOM rendering and browser interaction are tested separately in tests/browser/web.cjs.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const {SAVE_KEY:key,repoRoot:root} = require('../support/wasm.cjs');
+const {SAVE_KEY:key,repoRoot:root,readDepartmentJson} = require('../support/wasm.cjs');
 const {createBrowserBridgeHarness} = require('../support/browser-bridge.cjs');
-const read = file => fs.readFileSync(path.join(root,file),'utf8');
 // These particular migration/conflict scenarios deliberately share localStorage.
 const storage = new Map();
 function loadBrowserBridge(writeSave) {
@@ -63,10 +60,10 @@ async function checkCaseMigration(current) {
 }
 
 (async () => {
-    const expectedCases = JSON.parse(read('database/departments/cardiology/cases.json'));
+    const expectedCases = readDepartmentJson('cardiology','cases.json');
     const caseId = 'card_hfpef_02';
     const expectedCore = expectedCases.find(c => c.id === caseId).exams.find(e => e.id === 'echo').result;
-    const expectedOptional = JSON.parse(read('database/departments/cardiology/exams.json'))
+    const expectedOptional = readDepartmentJson('cardiology','exams.json')
         .resultsByCase[caseId].nt_probnp;
     const init = loadBrowserBridge();
     const base = await init({kind: 'view'});

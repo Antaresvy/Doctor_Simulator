@@ -2,16 +2,13 @@
 // outcome is empty. Isolated in-memory fixtures, never real player saves.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const root=path.resolve(__dirname,'../..');
-const {createWasmHarness} = require('../support/wasm.cjs');
+const {createWasmHarness,readDepartmentJson} = require('../support/wasm.cjs');
 const harness = createWasmHarness({seed:0x66656564});
 const act = (kind,choices=[],more={}) => harness.act({kind,i:0,choices,...more});
 const restore = harness.restore;
 const view=act('view'), cases=view.cases;
 assert.equal(cases.length,1082);
-const rules=Object.fromEntries(view.departments.map(d=>[d.id,JSON.parse(fs.readFileSync(path.join(root,'database/departments',d.id,'drugs.json'),'utf8')).rules||[]]));
+const rules=Object.fromEntries(view.departments.map(d=>[d.id,readDepartmentJson(d.id,'drugs.json').rules||[]]));
 const templates={};
 function fresh(c,hints){
     if(!templates[c.department]){

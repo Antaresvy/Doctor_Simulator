@@ -1,5 +1,6 @@
 // With Playwright installed: CHROMIUM=/path/to/chrome node tests/browser/web.cjs
 const {launchClinicBrowser,createClinicContext,settleAction} = require('../support/browser.cjs');
+const {readDepartmentJson} = require('../support/wasm.cjs');
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const path = require('node:path');
@@ -306,8 +307,8 @@ async function checkCardiology(browser, errors) {
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     const caseId = 'card_hfpef_02';
-    const cardiologyCases = require('../../database/departments/cardiology/cases.json');
-    const optionalResult = require('../../database/departments/cardiology/exams.json').resultsByCase[caseId].nt_probnp;
+    const cardiologyCases = readDepartmentJson('cardiology','cases.json');
+    const optionalResult = readDepartmentJson('cardiology','exams.json').resultsByCase[caseId].nt_probnp;
     const coreResult = cardiologyCases.find(c => c.id === caseId).exams.find(e => e.id === 'echo').result;
     const click = selector => page.locator(selector).first().click();
     const settle = () => settleAction(page);

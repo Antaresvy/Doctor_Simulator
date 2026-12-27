@@ -6,7 +6,7 @@ const {createHash} = require('node:crypto');
 const {readFileSync} = require('node:fs');
 const {resolve} = require('node:path');
 const {parseArgs} = require('node:util');
-const {repoRoot,loadWasmBundle,createWasmHarness} = require('../support/wasm.cjs');
+const {repoRoot,loadWasmBundle,createWasmHarness,readDepartmentJson} = require('../support/wasm.cjs');
 const {values:flags} = parseArgs({options:{bundle:{type:'string'},json:{type:'string'}}});
 const artifact=loadWasmBundle(flags.bundle || resolve(repoRoot,'web/generated/engine.js'));
 const hash = data => createHash('sha256').update(data).digest('hex');
@@ -15,7 +15,7 @@ const readJson = p=>JSON.parse(readFileSync(resolve(repoRoot,'database',p),'utf8
 function observe() {
     const harness=createWasmHarness({artifact,randomBytes:bytes=>bytes.fill(21)});
     const catalog=harness.view(), entryIds=readJson('manifests/case-index.json');
-    const cases=new Map(catalog.departments.flatMap(d=>readJson('departments/'+d.id+'/cases.json')).map(c=>[c.id,c]));
+    const cases=new Map(catalog.departments.flatMap(d=>readDepartmentJson(d.id,'cases.json')).map(c=>[c.id,c]));
     assert.deepEqual(catalog.cases,entryIds.map(([id])=>cases.get(id)));
     const initial={replyBytes:harness.replyBytes,memoryCapacity:harness.memoryCapacity};
     const history=[];
