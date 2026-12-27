@@ -127,11 +127,19 @@ function displayDrugOrders(ids, caseData) {
     return (ids || []).map(id => drugDisplayName(id, caseData)).join('、');
 }
 
+function deviceRequirementNames(caseData) {
+    const name = id => DEVICES.find(item => item.id === id)?.displayName || id;
+    return (caseData?.correctDeviceIds || []).map(id => {
+        const alternative = caseData.deviceAlternatives?.[id] || [];
+        return alternative.length
+            ? [id, ...alternative].map(name).join(' / ') + '（任选其一）'
+            : name(id);
+    }).join('、');
+}
+
 function getCorrectTreatmentText(caseData) {
-    const names = (ids, catalog) => [...new Set((ids || []).map(id =>
-        catalog.find(item => item.id === id)?.displayName).filter(Boolean))].join('、');
     const drugs = [...new Set((caseData.correctDrugIds || []).map(id => drugDisplayName(id, caseData)).filter(Boolean))].join('、');
-    const devices = names(caseData.correctDeviceIds, DEVICES);
+    const devices = deviceRequirementNames(caseData);
     if (caseData.wardPlan) {
         const checks = caseData.wardPlan.requiredExamIds?.length ? '并完成指定检查' : '';
         return `确认诊断 → 首诊监护（${devices}）→ 收治入院${checks} → 留观处置（选一种用药并完成配套处置）→ 等待结算`;
@@ -454,7 +462,7 @@ function formatPendingOrderNote(p) {
     if (p.drugsConfirmed && needDevs.length > 0 && !p.devicesConfirmed) {
         const drugNames = displayDrugOrders(p.drugsUsed, p.caseData);
         const devNames = gameState.settings?.hintsEnabled
-            ? needDevs.map(id => (DEVICES || []).find(d => d.id === id)?.displayName || id).join('、') : '';
+            ? deviceRequirementNames(p.caseData) : '';
         return `已开方（${drugNames}），尚未结算：等待确认仪器${devNames ? `（${devNames}）` : ''}`;
     }
     if (p.devicesConfirmed && needDrugs && !p.drugsConfirmed) {

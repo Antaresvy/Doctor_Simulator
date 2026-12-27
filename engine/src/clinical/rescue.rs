@@ -28,17 +28,18 @@ fn clean_rescue_module(p: &Patient, kind: &str) -> bool {
     }
 
     let devices = ids(c, "correctDeviceIds");
-    if devices.is_empty() || p.devices.iter().any(|d| !devices.contains(d)) {
+    let matches = match_devices(c, &devices, &p.devices);
+    if devices.is_empty() || !matches.extra.is_empty() {
         return false;
     }
     match kind {
         "drug" if p.drugs_confirmed && !p.drugs.is_empty() => {
             // A pending device selection may only be a clean subset of the required set.
-            if p.devices_confirmed && p.devices.len() >= devices.len() {
+            if p.devices_confirmed && matches.missing.is_empty() {
                 return false;
             }
         }
-        "device" if p.devices_confirmed && devices.iter().all(|id| p.devices.contains(id)) => {}
+        "device" if p.devices_confirmed && matches.missing.is_empty() => {}
         _ => return false,
     }
 

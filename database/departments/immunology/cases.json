@@ -250,6 +250,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "急性期慎用降尿酸启动策略；秋水仙碱注意肾功能。",
     "deteriorationStep": -5,
     "deteriorationInterval": 60,
@@ -562,6 +567,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "DMARD 与激素。",
     "deteriorationStep": -8,
     "deteriorationInterval": 55,

@@ -68,6 +68,30 @@ class SpecialtyManifestTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, result.stdout)
             self.assertIn(expected_error, result.stderr)
 
+    def test_device_alternatives_reject_unknown_required_slot(self):
+        self.mutate_case("general_internal", lambda c: c.update(
+            deviceAlternatives={"glucometer": ["monitor_multi"]}),
+            lambda c: c["id"] == "ext_general_internal_dehydration_heat")
+        self.reject("deviceAlternatives: unknown required slot")
+
+    def test_device_alternatives_reject_conflicts(self):
+        for mapping, message in [
+            ({"bp_monitor": ["__invalid__"]}, "unknown ID"),
+            ({"bp_monitor": ["bp_monitor"]}, "required/decoy"),
+            ({"bp_monitor": ["monitor_multi", "monitor_multi"]}, "duplicated IDs"),
+            ({"bp_monitor": []}, "empty"),
+        ]:
+            with self.subTest(mapping=mapping):
+                self.mutate_case("general_internal", lambda c: c.update(deviceAlternatives=mapping),
+                    lambda c: c["id"] == "ext_general_internal_dehydration_heat")
+                self.reject(message)
+
+    def test_device_alternatives_reject_same_alias_for_multiple_slots(self):
+        self.mutate_case("general_internal", lambda c: c.update(
+            deviceAlternatives={"bp_monitor": ["monitor_multi"], "glucometer": ["monitor_multi"]}),
+            lambda c: c["id"] == "gim_fever_01")
+        self.reject("alias reused across slots")
+
     def test_layout_separates_source_generated_and_frozen_metadata(self):
         manifest_path = self.db / "manifests/specialties.json"
         self.assertTrue(manifest_path.is_file(), "department authority belongs in manifests/")

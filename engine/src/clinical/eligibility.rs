@@ -320,9 +320,8 @@ impl Patient {
     pub(crate) fn ward_monitor_ready(&self) -> bool {
         self.stabilized
             && !self.unstable
-            && ids(self.data(), "correctDeviceIds")
-                .iter()
-                .all(|id| self.settled_devices.contains(id))
+            && match_devices(self.data(), &ids(self.data(), "correctDeviceIds"), &self.settled_devices)
+                .missing.is_empty()
     }
 
     pub(crate) fn ward_plan_complete(&self) -> bool {

@@ -108,6 +108,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "外用激素与保湿；感染时调整。",
     "deteriorationStep": -4,
     "deteriorationInterval": 60,

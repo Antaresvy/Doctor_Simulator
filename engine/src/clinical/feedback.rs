@@ -108,9 +108,8 @@ pub(super) fn incomplete_order_clue(
 
     // Use the catalog's classification: a support/operation item (e.g. a
     // procedural kit) is not automatically a bedside monitor.
-    let missing: Vec<_> = required_devices
-        .iter()
-        .filter(|id| !p.devices.contains(id))
+    let matches = match_devices(p.data(), required_devices, &p.devices);
+    let missing: Vec<_> = matches.missing.iter()
         .filter_map(|id| devices().iter().find(|d| d["id"] == *id))
         .collect();
     for (monitor, label) in [

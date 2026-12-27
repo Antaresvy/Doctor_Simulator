@@ -43,7 +43,8 @@ for(const c of cases)for(const hints of [false,true]){
         if(required.length)result=act('device',required);
         kind='treatment';
     }else if(required.length){
-        const wrong=o.device.find(x=>!required.includes(x.id));
+        const alternatives=new Set(Object.values(c.deviceAlternatives||{}).flat());
+        const wrong=o.device.find(x=>!required.includes(x.id)&&!alternatives.has(x.id));
         assert(wrong,c.id+' missing device distractor');
         result=act('device',[wrong.id]);kind=c.wardPlan?'ward':'treatment';
     }else{

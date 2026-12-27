@@ -2,6 +2,8 @@ use super::*;
 
 pub(crate) mod eligibility;
 mod assessment;
+mod device_requirements;
+use device_requirements::match_devices;
 mod feedback;
 mod rewards;
 mod discharge;

@@ -100,7 +100,7 @@ pub(super) fn treatment_score(p: &Patient) -> (i32, &'static str) {
     }
     if p.drugs_confirmed || p.devices_confirmed {
         let devices = ids(p.data(), "correctDeviceIds");
-        let device_hits = devices.iter().filter(|id| p.devices.contains(id)).count();
+        let device_hits = match_devices(p.data(), &devices, &p.devices).matched.len();
         let points = regimens::scored_plans(p)
             .iter()
             .map(|plan| {

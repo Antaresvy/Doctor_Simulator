@@ -107,6 +107,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "经验性抑酸与生活方式；必要时胃镜。",
     "deteriorationStep": -3,
     "deteriorationInterval": 60,

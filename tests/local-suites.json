@@ -25,7 +25,8 @@
     ["wasm/engine-treatment-characterization.cjs"],
     ["wasm/playtest-ui-contracts.cjs"],
     ["wasm/playtest-case-report-data.cjs"],
-    ["wasm/followup-history-wasm.cjs"]
+    ["wasm/followup-history-wasm.cjs"],
+    ["wasm/device-equivalence.cjs"]
   ],
   "auxiliary": [
     ["auxiliary/local-runner.test.py"],

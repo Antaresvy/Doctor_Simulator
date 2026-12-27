@@ -88,7 +88,13 @@ for(c of target){
   test('full_device',()=>{load();full(req,[],true)});
   load();const s=ok('diagnosis',[c.correctDiagnosisId]);const wrong=s.options[0].device.find(x=>!req.includes(x.id));assert(wrong,'no distractor '+c.id);
   for(const hints of [false,true]){
-   test(hints?'wrong_device_on':'wrong_device_off',()=>gaps(req,[wrong.id],true,hints),{choices:[wrong.id]});
+   // Keep the original exact same old negative input and probe. It is
+   // a valid clean route only if the case explicitly authorizes this alias.
+   const authorized=req.length===1 && c.deviceAlternatives?.[req[0]]?.includes(wrong.id);
+   test(hints?'wrong_device_on':'wrong_device_off',()=>{
+      if(authorized){load({hints});full([wrong.id]);(report.approvedEquivalentReclassifications??=[]).push({id:c.id,hints,device:wrong.id});}
+      else gaps(req,[wrong.id],true,hints);
+   },{choices:[wrong.id]});
    if(req.length>1)for(const m of req){const choices=req.filter(id=>id!==m);test(hints?'missing_one_on':'missing_one_off',()=>gaps(req,choices,false,hints),{choices,missing:m})}
   }
   test('full_device_plus_extra',()=>{load();full(req,[wrong.id],true)});

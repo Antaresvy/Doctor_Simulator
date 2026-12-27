@@ -537,6 +537,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "抗甲状腺药物，门诊随访。",
     "deteriorationStep": -6,
     "deteriorationInterval": 60,
@@ -685,6 +690,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "左甲状腺素替代；启动前评估肾上腺皮质功能。",
     "deteriorationStep": -6,
     "deteriorationInterval": 55,
@@ -3645,6 +3655,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "用病因证据引导治疗；初始核对血象肝功并说明发热、咽痛等警讯。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -5524,6 +5539,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "辨别危象并按病情与专科意见调整替代及慢减；保留应激教育。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -5821,6 +5841,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "分型决定手术与药物路径，不能凭单侧影像就定位。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -5966,6 +5991,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "正常钾不能排除，专科确认后监测血钾、肌酐和血压。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -6115,6 +6145,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "专科术前阻滞策略不能倒序，病变影像不应直接穿刺。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -7387,6 +7422,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "先排查与覆盖肾上腺功能，再考虑甲状腺激素替代，避免诱发危象。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,

@@ -242,6 +242,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "先排除继发性头痛红旗；止痛对症。",
     "deteriorationStep": -4,
     "deteriorationInterval": 60,

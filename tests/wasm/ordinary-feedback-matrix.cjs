@@ -55,11 +55,19 @@ function coverage(c,plans,drugs,devices){
  const req=array(c.correctDeviceIds);
  const drugMatches=plans.filter(p=>contained(p.drugs,drugs)).sort((a,b)=>a.penalty-b.penalty||b.drugs.length-a.drugs.length);
  const compatible=plans.filter(p=>contained(drugs,p.drugs));
- const missedDev=req.filter(d=>!devices.includes(d)), missingMonitor=missedDev.filter(id=>allDevices.find(x=>x.id===id)?.category==='监护'), missingOther=missedDev.filter(id=>allDevices.find(x=>x.id===id)?.category!=='监护');
+ // Independent matrix oracle: reserve exact canonical IDs, then consume
+ // at most one explicit per-case alternative for every remaining slot.
+ const used=new Set(req.filter(d=>devices.includes(d)));
+ const missedDev=req.filter(d=>!devices.includes(d)).filter(d=>{
+   const alternative=(c.deviceAlternatives?.[d]||[]).find(x=>devices.includes(x)&&!used.has(x));
+   if(!alternative)return true;used.add(alternative);return false;
+ });
+ const extraDevices=devices.filter(d=>!used.has(d));
+ const missingMonitor=missedDev.filter(id=>allDevices.find(x=>x.id===id)?.category==='监护'), missingOther=missedDev.filter(id=>allDevices.find(x=>x.id===id)?.category!=='监护');
  const risk=drugs.some(d=>array(c.decoyDrugIds).includes(d))||devices.some(d=>array(c.decoyDeviceIds).includes(d));
  const complete=drugMatches.length>0&&missedDev.length===0;
- const partial=!risk&&!complete&&compatible.length>0&&contained(devices,req);
- return {drugMatches,compatible,missedDev,missingMonitor,missingOther,risk,complete,partial};
+ const partial=!risk&&!complete&&compatible.length>0&&extraDevices.length===0;
+ return {drugMatches,compatible,missedDev,missingMonitor,missingOther,risk,complete,partial,extraDevices};
 }
 function scenario(c,base,options,plans,{name,drugs,devices,hints,deviceFirst=false}){
  const q={id:c.id,department:c.department,name,hints,drugOrder:drugs,deviceOrder:devices,deviceFirst};
@@ -105,7 +113,7 @@ function scenario(c,base,options,plans,{name,drugs,devices,hints,deviceFirst=fal
    else assert.match(msg,/病因治疗好转/);
    assert(msg.includes(String(expected)+'/45'),'feedback score mismatch');
    if(ex.risk){assert(p.clinical_feedback?.text,'completed risk missing structured correction');assert.match(p.clinical_feedback.text,/风险|不适用/);assert.match(msg,/风险|不适用/);}
-   else if(p.extras>0||devices.some(d=>!array(c.correctDeviceIds).includes(d))) {assert(p.clinical_feedback?.text,'extra order missing structured correction');assert.match(p.clinical_feedback.text,/额外|多余|不适用|风险/);}
+   else if(p.extras>0||ex.extraDevices.length>0) {assert(p.clinical_feedback?.text,'extra order missing structured correction');assert.match(p.clinical_feedback.text,/额外|多余|不适用|风险/);}
    else assert(p.clinical_feedback==null,'correct clean order retained correction');
 
    assert(!drugLabel.test(msg)&&!msg.includes(monitorLabel)&&!msg.includes(otherLabel),'complete route received missing feedback');

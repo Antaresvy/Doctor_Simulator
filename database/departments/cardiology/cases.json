@@ -582,6 +582,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "评估靶器官损害；口腔速溶硝苯地平等用法需审核。",
     "deteriorationStep": -5,
     "deteriorationInterval": 60,
@@ -3504,6 +3509,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "interview": {
       "speaker": "同行家人",
       "text": "冬天在楼道停得多，但晚上能平躺；这一个月袜口印变深。"
@@ -4351,6 +4361,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "interview": {
       "speaker": "伴侣",
       "text": "他走得快了，最近血压、体重记录也比较稳定；问停药纯粹是觉得已经好了。"
@@ -6361,6 +6376,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "interview": {
       "speaker": "同事",
       "text": "她不是先紧张才发作，有一次安静整理书架时忽然脸色发白，汗把领口湿透。"
@@ -6521,6 +6541,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "interview": {
       "speaker": "配偶",
       "text": "漏药的天数很少，利尿剂之前就收到过一次低钾提醒。"

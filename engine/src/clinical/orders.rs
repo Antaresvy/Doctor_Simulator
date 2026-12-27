@@ -54,12 +54,13 @@ fn assess_orders(p: &Patient) -> OrderAssessment {
         return OrderAssessment::Waiting;
     }
     let risk = harmful(p);
-    let extra_devices = p.devices.iter().filter(|d| !required_devices.contains(d)).count() as i32;
+    let device_match = match_devices(c, &required_devices, &p.devices);
+    let extra_devices = device_match.extra.len() as i32;
     let drug_plan = plans.iter()
         .filter(|plan| plan.drugs.iter().all(|id| p.drugs.contains(id)))
         .min_by_key(|plan| (plan.penalty, std::cmp::Reverse(plan.drugs.len())));
     let drugs_covered = drug_plan.is_some();
-    let complete = drug_plan.filter(|_| required_devices.iter().all(|id| p.devices.contains(id)));
+    let complete = drug_plan.filter(|_| device_match.missing.is_empty());
     let stage = if !required_devices.is_empty()
         && !has_medication
         && c["carePlan"].as_array().is_some_and(|plans| !plans.is_empty())
@@ -68,8 +69,8 @@ fn assess_orders(p: &Patient) -> OrderAssessment {
     {
         // Care-only monitoring is an initial stage, not completion. Repeating
         // the same equipment is free; only newly added extras incur that charge.
-        let charge_extras = p.devices.iter().filter(|id| !required_devices.contains(id)
-            && (p.treatment_tier != "monitoring" || !p.settled_devices.contains(id))).count() as i32;
+        let charge_extras = device_match.extra.iter().filter(|id|
+            p.treatment_tier != "monitoring" || !p.settled_devices.contains(id)).count() as i32;
         let score = p.first_treatment_credit.as_ref().map_or(25, |credit| credit.score);
         OrderStage::MonitoringOnly { charge_extras, score }
     } else if let Some(plan) = complete {
@@ -89,8 +90,8 @@ fn assess_orders(p: &Patient) -> OrderAssessment {
         ).count() as i32;
         let charged_drugs = extra_drugs + p.drugs.iter().filter(|d| decoys.contains(d)).count() as i32;
         let risky_devices = ids(c, "decoyDeviceIds");
-        let extra_nonrisk_devices = p.devices.iter()
-            .filter(|d| !required_devices.contains(d) && !risky_devices.contains(d)).count() as i32;
+        let extra_nonrisk_devices = device_match.extra.iter()
+            .filter(|d| !risky_devices.contains(d)).count() as i32;
         let score = p.first_treatment_credit.as_ref().map_or_else(
             || assessment::improved_points(plan.tier, wrong_dx, helpful_extras, risk, extra_drugs).score,
             |credit| credit.score,
@@ -110,7 +111,7 @@ fn assess_orders(p: &Patient) -> OrderAssessment {
     } else if risk == 0 && (!p.drugs.is_empty() || !p.devices.is_empty())
         && plans.iter().any(|plan|
             p.drugs.iter().all(|d| plan.drugs.contains(d))
-                && p.devices.iter().all(|d| required_devices.contains(d))
+                && device_match.extra.is_empty()
         )
     {
         OrderStage::Partial
@@ -148,11 +149,12 @@ impl Patient {
             return;
         }
         let needed = ids(c, "correctDeviceIds");
+        let device_match = match_devices(c, &needed, &self.settled_devices);
         if !needed.is_empty()
             && needed.len() == self.settled_devices.len()
-            && needed.iter().all(|id| self.settled_devices.contains(id))
+            && device_match.missing.is_empty() && device_match.extra.is_empty()
         {
-            self.devices = needed;
+            self.devices = device_match.matched;
             self.devices_confirmed = true;
         }
     }

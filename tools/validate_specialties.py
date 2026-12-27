@@ -123,6 +123,24 @@ def load_manifest(root=ROOT):
     return entries
 
 
+def validate_device_alternatives(c, by_device):
+    if "deviceAlternatives" not in c:
+        return
+    label = f"{c['id']}: deviceAlternatives"
+    alternatives = c["deviceAlternatives"]
+    check(isinstance(alternatives, dict) and bool(alternatives), f"{label}: expected a nonempty object")
+    required = set(c["correctDeviceIds"])
+    decoys = set(c.get("decoyDeviceIds", []))
+    already = set()
+    for slot, choices in alternatives.items():
+        check(slot in required, f"{label}: unknown required slot {slot}")
+        refs(choices, by_device, label)
+        check(bool(choices), f"{label}: empty alternative list")
+        check(not (set(choices) & (required | decoys)), f"{label}: alias conflicts with required/decoy device")
+        check(not (set(choices) & already), f"{label}: alias reused across slots")
+        already.update(choices)
+
+
 def validate_route(c, known, by_exam, by_drug, surgeries):
     cid = c["id"]
     for key in ("requiresMedicationReview",):
@@ -251,6 +269,7 @@ def validate_department(entry, root, known, references, general):
         check([k for k, v in dx.items() if v["correct"]] == [c["correctDiagnosisId"]], f"{cid}: exactly one matching diagnosis")
         check({v["primaryDept"] for v in dx.values()} <= known, f"{cid}: diagnosis unknown department")
         refs(c.get("correctDeviceIds"), by_device, f"{cid}: correctDeviceIds")
+        validate_device_alternatives(c, by_device)
         validate_route(c, known, by_exam, by_drug, surgeries)
         recommended = index(c.get("exams"), f"{cid} exams")
         optional = exams["resultsByCase"][cid]

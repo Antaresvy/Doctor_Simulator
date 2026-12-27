@@ -243,6 +243,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "补铁并找失血/吸收病因。",
     "deteriorationStep": -5,
     "deteriorationInterval": 60,
@@ -1293,6 +1298,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "成人男性缺铁需寻找出血源；不能用单纯口服补铁代替病因评估。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -5602,6 +5612,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "临床高概率时停止肝素并及时制定非肝素抗凝；不等待确证延误。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -5919,6 +5934,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "结合肿瘤部位、药物相互作用和出血风险制定抗凝。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,

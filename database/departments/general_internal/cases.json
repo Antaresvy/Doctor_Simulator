@@ -695,6 +695,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "对症为主；避免滥用抗菌药。",
     "deteriorationStep": -2,
     "deteriorationInterval": 60,
@@ -843,6 +848,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "抗感染；红旗转上尿路/产科。",
     "deteriorationStep": -4,
     "deteriorationInterval": 60,
@@ -7841,6 +7851,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "移至凉处降温并补充容量，复查肾功能；意识改变、显著升温或恶化时按急症升级。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,

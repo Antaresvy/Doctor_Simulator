@@ -114,6 +114,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "排除器质性疾病后抗焦虑。",
     "deteriorationStep": -4,
     "deteriorationInterval": 60,
@@ -671,6 +676,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "睡眠卫生优先；药物短期。",
     "deteriorationStep": -3,
     "deteriorationInterval": 60,

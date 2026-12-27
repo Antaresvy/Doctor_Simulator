@@ -2196,6 +2196,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "复核基线、药物、容量与血管检查；勿仅凭肌酐变化确诊狭窄。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -2857,6 +2862,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "由肾科及血管团队评估，避免仅按简单造影相关肾损伤解释迟发体征。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -3031,6 +3041,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "按eGFR和蛋白尿双轴分层，调整肾保护治疗前后复查肌酐和钾。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -3182,6 +3197,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "依据长期病史分层管理，若蛋白尿骤增或出现活动性沉渣应重评病因。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -3474,6 +3494,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "先排可纠正缺铁和失血，再由肾科综合评估促红治疗与相关风险。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -3779,6 +3804,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "评估家族风险、影像与进展速度，必要时遗传咨询。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -3922,6 +3952,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "控制血压和可修正肾风险，避免无指征肾毒药物和低估随访。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -4084,6 +4119,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "重点保护残余肾功能并区分活动性感染与旧瘢痕。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -4901,6 +4941,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "协调肾活检确定分型；同步排查感染并按多专科方案治疗。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -5413,6 +5458,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "衡量复发、感染及血栓风险；不把低白蛋白本身视为常规输注指征。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -5585,6 +5635,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "区分支持治疗与高风险免疫治疗指征，以趋势判断，注意血栓及筛查继发原因。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -5753,6 +5808,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "处理体重、血压与蛋白尿；继发适应性病变不默认用免疫抑制。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -5903,6 +5963,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "以免疫病理结合持续低补体解释，进一步专科排查补体异常。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -6703,6 +6768,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "核实成分，按尿pH进行个体化干预，不能以血尿酸升高代替成分检查。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -7194,6 +7264,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "先留适当尿培养，按紧急度、当地耐药、药敏与口服耐受性决策。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -8816,6 +8891,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "基因结果与家系咨询结合；持续跟踪肾功能、蛋白尿及听力。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,
@@ -9106,6 +9186,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "medicationNote": "处理诱因并复查血钾；症状或心电异常加重时升级监护。",
     "medicationSelectionMode": "multiple",
     "requiresMedicationReview": false,

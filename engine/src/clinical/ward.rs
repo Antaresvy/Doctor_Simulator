@@ -108,10 +108,10 @@ impl Game {
                         return Err("请选择仪器".into());
                     }
                     let needed = ids(c, "correctDeviceIds");
-                    let unexpected =
-                        choices.iter().filter(|id| !needed.contains(id)).count() as i32;
+                    let device_match = match_devices(c, &needed, &choices);
+                    let unexpected = device_match.extra.len() as i32;
                     p.ward_penalize(unexpected);
-                    if needed.iter().all(|id| choices.contains(id)) {
+                    if device_match.missing.is_empty() {
                         if p.critical && !p.stabilized {
                             self.stats.stabilized += 1;
                         }

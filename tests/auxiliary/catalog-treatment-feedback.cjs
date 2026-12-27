@@ -119,3 +119,10 @@ for (const c of cases) {
     const labels = c.diagnosisOptions.map(o => o.primaryDept+'|'+context.diagnosisDisplayText(o.label));
     assert.equal(new Set(labels).size, labels.length, c.id);
 }
+
+test('approved BP equivalent shown as one slot, excluded special measurement remains exact', () => {
+    const heat = cases.find(c => c.id === 'ext_general_internal_dehydration_heat');
+    const home = cases.find(c => c.id === 'ext_general_internal_hypertension_home');
+    assert.match(context.getCorrectTreatmentText(heat), /电子血压计.*多参数监护仪.*任选其一/);
+    assert.doesNotMatch(context.getCorrectTreatmentText(home), /任选其一/);
+});

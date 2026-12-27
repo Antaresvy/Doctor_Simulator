@@ -555,6 +555,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "抗感染与止痛。",
     "deteriorationStep": -3,
     "deteriorationInterval": 60,
@@ -703,6 +708,11 @@
     "correctDeviceIds": [
       "bp_monitor"
     ],
+    "deviceAlternatives": {
+      "bp_monitor": [
+        "monitor_multi"
+      ]
+    },
     "handoffTip": "抗生素指征；警惕气道风险。",
     "deteriorationStep": -4,
     "deteriorationInterval": 60,
