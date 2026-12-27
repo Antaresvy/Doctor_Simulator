@@ -26,7 +26,8 @@
     ["catalog-treatment-feedback.cjs"],
     ["patient-status.cjs"],
     ["shift-review-return.cjs"],
-    ["ordinary-consult.cjs"]
+    ["ordinary-consult.cjs"],
+    ["hud-queue-model.cjs"]
   ],
   "browser": [
     ["browser-harness-isolation.cjs"],
@@ -44,7 +45,8 @@
     ["browser-notification-selectability.cjs"],
     ["encyclopedia-index.cjs"],
     ["runtime-state-trace.cjs"],
-    ["local-medication-names-browser.cjs"]
+    ["local-medication-names-browser.cjs"],
+    ["ui-screen-characterization.cjs"]
   ],
   "observations": [
     ["characterization-baseline.cjs"],

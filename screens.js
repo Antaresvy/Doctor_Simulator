@@ -1790,19 +1790,6 @@ function renderShiftReviewScreen(container) {
     });
 }
 
-// The desktop workbench is not visible on the compact overview.
-function placeExamQueue() {
-    const queue = document.getElementById('examiningPatients');
-    const workbench = document.getElementById('patientWorkbench');
-    const beds = document.querySelector('.main-hud .right-slots');
-    if (!queue || !workbench || !beds) return;
-    if (isCompactViewport()) {
-        if (queue.previousElementSibling !== beds) beds.after(queue);
-    } else if (queue.parentElement !== workbench) {
-        workbench.append(queue);
-    }
-}
-
 window.matchMedia('(max-width: 1023px)').addEventListener('change', () => {
     if (gameState.screen !== 'game') return;
     resetMobileUIState();
@@ -1973,17 +1960,15 @@ function renderGameHUD() {
   <div class="info-block"><p>点击诊室或病床格子查看患者详情并处理。</p></div>
 </div><div class="patient-workbench" id="patientWorkbench"></div>`;
     }
-    const opIndices = Array.from({length:snapshot.outpatientCapacity}, (_, i) => i + 1);
+    const queue = buildHudQueueModel(snapshot, gameState.patients);
     const notifHtml = '<div class="notification-stack" id="notifStack" aria-live="polite"></div>';
-    const occupied = prefix => gameState.patients.filter(row => row.status==='active' && row.slotKey.startsWith(prefix)).length;
     const start = gameState.shiftType==='day' ? 480 : 1020;
     const elapsed = Math.min(100,100*(snapshot.now-start)/(snapshot.end-start));
     const drawerStateClass = drawerActive
         ? (isFreshOpen ? 'drawer-entering' : 'drawer-open')
         : '';
     const backdropStateClass = drawerActive && !isFreshOpen ? 'open' : '';
-    const examining = gameState.patients.filter(patient => patient.status === 'examining');
-    const referring = gameState.patients.filter(patient => patient.status === 'referring' && patient.pending_referral);
+    const {examining, referring} = queue;
     const dockHiddenInitial = compact && drawerActive && !isFreshOpen;
     if (compact && drawerActive) {
         mobileUIState.moreMenuOpen = false;
@@ -2019,21 +2004,8 @@ function renderGameHUD() {
     <div class="drawer-backdrop ${backdropStateClass}" id="drawerBackdrop" aria-hidden="true"></div>
     <div class="left-narrative ${drawerStateClass}" id="leftNarrative" role="${compact ? 'dialog' : 'region'}" aria-label="患者诊疗详情">${narrativeHtml}</div>
     ${compact ? '<div class="bed-list">' : ''}
-    <div class="right-slots">
-      <div class="slot-section"><h3>${pixel('cross')}${gameState.shiftType === 'night' ? t('hud.er') : t('hud.outpatient')}<small>${occupied('op-')} / ${opIndices.length}</small></h3><div class="slot-grid ${gameState.shiftType === 'night' ? 'night-op-grid' : ''}">${opIndices.map(i=>renderSlotCell('op-'+String(i).padStart(2,'0'), getPatientBySlot('op-'+String(i).padStart(2,'0')), i)).join('')}</div></div>
-      <div class="slot-section"><h3>${pixel('bed')}${t('hud.ward')}<small>${occupied('wd-')} / 6</small></h3><div class="slot-grid">${[1,2,3,4,5,6].map(i=>renderSlotCell('wd-'+String(i).padStart(2,'0'), getPatientBySlot('wd-'+String(i).padStart(2,'0')), i)).join('')}</div></div>
-    </div>
-    <section class="exam-queue" id="examiningPatients" aria-labelledby="examQueueHeading">
-      <h3 id="examQueueHeading">检查中 <small>${examining.length} 人</small></h3>
-      <ul class="examining-patient-list" id="examiningPatientList" tabindex="0" aria-labelledby="examQueueHeading">${examining.map(patient => {
-          const due = Math.max(...patient.pending_exams.map(exam => exam.due_at));
-          return `<li data-examining-patient="${escapeHtml(patient.uid)}"><span>${escapeHtml(patient.name)}</span><span>预计 ${formatTime(due)} 完成</span></li>`;
-      }).join('') || '<li class="exam-queue-empty">暂无检查中的患者</li>'}</ul>
-      ${referring.length ? `<h3 id="referralQueueHeading">转介中 <small>${referring.length} 人</small></h3>
-      <ul class="examining-patient-list" id="referringPatientList" tabindex="0" aria-labelledby="referralQueueHeading">
-        ${referring.map(patient => `<li data-referring-patient="${escapeHtml(patient.uid)}"><span>${escapeHtml(patient.name)}</span><span>预计 ${formatTime(patient.pending_referral.due_at)} 完成</span></li>`).join('')}
-      </ul>` : ''}
-    </section>
+    ${renderHudBeds(queue, gameState.shiftType, gameState.selectedPatientId)}
+    ${renderHudQueue(queue)}
     ${compact ? '</div>' : ''}
     <aside class="patient-history" id="patientHistory" data-patient-id="${p ? escapeHtml(p.uid) : ''}" aria-labelledby="patientHistoryHeading" tabindex="-1">
       <div class="patient-history-header">
@@ -2228,37 +2200,6 @@ function renderGameHUD() {
     if (typeof audioEngine !== 'undefined' && typeof audioEngine.syncMusicState === 'function') {
         audioEngine.syncMusicState();
     }
-}
-
-function renderSlotCell(slotKey, patient, index) {
-    if (!patient) {
-        return `<div class="slot-cell empty-slot" data-slot="${slotKey}"><span class="bed-code">${slotKey.slice(-2)}</span>${pixel(slotKey.startsWith('op-')?'cross':'bed')}空位</div>`;
-    }
-    const tier = patient.severityTier;
-    const isSelected = gameState.selectedPatientId === patient.uid;
-    const faceSvg = portrait(patient);
-    const slotLabel = slotKey.startsWith('op-') ?
-        (gameState.shiftType === 'night' ? '急诊留观' + index : '门诊' + index) :
-        '病房' + index + '床';
-    let extraClass = `tier-${tier}`;
-    const inSurgery = Boolean(patient.inSurgery && patient.surgeryState);
-    const countdownPaused = inSurgery && patient.surgeryState.phase === 'operating';
-    if (inSurgery) extraClass += ' in-surgery-slot';
-    if (patient.critical && !patient.stabilized && !countdownPaused) extraClass += ' critical-flash';
-    if (patient.isReturned) extraClass += ' returned-slot';
-    if (isSelected) extraClass += ' selected';
-    const slotSubtitle = inSurgery
-        ? surgeryStageTiming(patient.surgeryState)
-        : patient.label;
-    const surgeryBadgeHtml = inSurgery ? `<span class="slot-surgery-badge">${surgeryStageName(patient.surgeryState.phase)}</span>` : '';
-    return `<button type="button" aria-pressed="${isSelected}" class="slot-cell ${extraClass}" data-slot="${slotKey}" title="${escapeHtml(patient.name)} · ${escapeHtml(slotSubtitle)}">
-<span class="bed-code">${slotKey.slice(-2)}</span>
-${surgeryBadgeHtml}
-${patient.critical && !patient.stabilized && !countdownPaused ? `<b class="bed-alert">${patient.deathCountdown}′</b>` : ''}
-<span class="slot-face">${faceSvg}</span>
-<span class="slot-name">${escapeHtml(patient.name)}</span>
-<span class="slot-label">${escapeHtml(slotSubtitle)}</span>
-      </button>`;
 }
 
 function attachSettingsHorizontalScrollLock(panel) {
