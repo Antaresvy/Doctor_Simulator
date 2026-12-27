@@ -19,7 +19,8 @@
     ["engine-contracts-wasm.cjs"],
     ["treatment-ledger.cjs"],
     ["engine-critical-transitions.cjs"],
-    ["engine-action-eligibility.cjs"]
+    ["engine-action-eligibility.cjs", "--exact"],
+    ["engine-treatment-characterization.cjs"]
   ],
   "auxiliary": [
     ["local-runner.test.py"],
