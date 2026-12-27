@@ -737,7 +737,7 @@ const LAB_SIGN = /[↑↓]+|动态上升|升高|增高|偏高|下降|降低|偏�
 function renderLabResult(exam) {
     const text = String(exam.result ?? '');
     if (!plainLabGuideEnabled() || text === '检查结果已回报（示例）') return escapeHtml(text);
-    if (/未实施或未出值|未实施|不适用|未采标本|未做该检查/.test(text)) {
+    if (/已回报无值|未实施或未出值|未实施|不适用|未采标本|未做该检查/.test(text)) {
         return escapeHtml(text) + '<span class="lab-plain-note">通俗解读：本项没有可用的检查结果，不能据此判断是否正常。</span>';
     }
     let cursor = 0, html = '', urgent = false;

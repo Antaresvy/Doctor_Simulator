@@ -10750,7 +10750,7 @@
         },
         {
           "id": "cxr",
-          "result": "可正常或片状影",
+          "result": "【游戏模拟检查·未实施或未出值】本场景未提供明确的胸片影像描述，没有可判读结果；无值不等于阴性。",
           "displayName": "胸部 X 线摄影（胸片）",
           "timeCost": 15
         },
@@ -10821,7 +10821,7 @@
         "maritalObstetricHistory": "已婚已育",
         "familyHistory": "无特殊",
         "physicalExam": "咽充血可有；双肺呼吸音清或少许啰音；无发绀。",
-        "specialtyExam": "消化专科：腹部压痛/反跳痛等见查体。",
+        "specialtyExam": "咽充血可有；双肺呼吸音清或少许啰音；无发绀。",
         "auxExamsOnArrival": "暂缺",
         "preArrivalImpression": "急性呼吸道感染",
         "arrivalPlanNote": "对症，完善血常规与胸片后评估是否抗菌",
@@ -10950,7 +10950,7 @@
         "maritalObstetricHistory": "已婚已育；已绝经约数年（教学设定）",
         "familyHistory": "无特殊",
         "physicalExam": "脱水或水肿貌需鉴别；神志可淡漠。",
-        "specialtyExam": "消化专科：腹部压痛/反跳痛等见查体。",
+        "specialtyExam": "脱水或水肿貌需鉴别；神志可淡漠。",
         "auxExamsOnArrival": "外院血钠降低（加引号）",
         "preArrivalImpression": "电解质紊乱（低钠）待查",
         "arrivalPlanNote": "复查电解质，评估容量状态，专科会诊",

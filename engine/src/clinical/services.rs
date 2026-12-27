@@ -157,7 +157,7 @@ impl Game {
             else {
                 continue;
             };
-            p.exams.push(json!({"id":exam.id,"result":exam_result(c,&exam.id),
+            p.exams.push(json!({"id":exam.id,"result":completed_exam_report(exam_result(c,&exam.id)),
                 "timeCost":check["timeCost"],"displayName":check["displayName"],"completedAt":exam.due_at}));
             let name = check["displayName"].as_str().unwrap_or_default();
             names.push(name);
@@ -199,4 +199,22 @@ impl Game {
         }
     }
 
+}
+
+// A completed order has a returned report, but that does not guarantee that
+// the underlying simulated measurement or sample exists. Keep specific
+// unavailable-result reasons and never manufacture a value from another test.
+fn completed_exam_report(report: String) -> String {
+    const UNAVAILABLE: &str = "【游戏模拟检查·未实施或未出值】";
+    const RETURNED_NO_VALUE: &str = "【游戏模拟检查·已回报无值】";
+    const GENERIC: &str = "本关未安排该项检查，没有可判读结果；未查不等于阴性。";
+    const MISSING_VALUE: &str = "本场景未配置可判读的模拟结果；无值不等于阴性。";
+    let Some(body) = report.strip_prefix(UNAVAILABLE) else {
+        return report;
+    };
+    if let Some(label) = body.strip_suffix(GENERIC) {
+        format!("{RETURNED_NO_VALUE}{label}{MISSING_VALUE}")
+    } else {
+        format!("{RETURNED_NO_VALUE}{body}")
+    }
 }

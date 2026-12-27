@@ -728,3 +728,14 @@ R9 独立数据库迁移编译验收补充：本机 Rust 1.99.1 / Node v26.15.1 
 ### R9 后续 · 实玩 UI 合同修复（独立分支）
 
 原问题：空术式按钮 enabled 但 modal 静默、器械未选可提交、转介真实监护/已确认诊断门槛未提前明确、风险倒计时临界无提示、已稳定危重仍显示红色。保留真实可选手术、现有器械与转介整个判分/倒计时及 fallback 规则，修复仅 UI 空操作/提示和同源引擎资格投影；不添加病例手术方案、不改引擎危重历史字段。本轮新增 test-first 真实桌面5/5预期红、VM5/6红及WASM2/4红；修后真WASM4/4、VM6/6、真实Chromium 1366/390/320 每屏5/5共15/15、辅助分类10/10、语法83/83；官方单独生成包及 raw/ABI/来源验证、WABT reference-types-off 正负测试通过。详细 [UI合同修复](refactor/playtest-ui-contracts.md)。各独立源分支由最终整合者重建全组合产物并统一全量测试；本轮未修改用户存档、主目录或远端。
+
+### R10 实玩复现修复：普内错科模板和检查回报措辞
+
+源自真实 R9 普内、普外困难游玩，当前独立修复基线 d39b8af；不是计分、设备等价、手术或转介路线改动。
+
+- 数据：原活跃 gim_fever_01 与 gim_hyponatremia_01 的 formalChart.specialtyExam 错用消化模板，追溯49631b8；按各病历已给出的 formalChart.physicalExam 原文字修正，两例同源历史共享 general.json 同时修正，消化科原本正确的 gi_pancreatitis_01 / gi_ugib_01 不变。gim_fever_01 的胸片“可正常或片状影”改为明确“本场景未提供明确的胸片影像描述，没有可判读结果；无值不等于阴性”，不新增任何检查测量值或临床结论。精确Git JSON结构差分仅2个文件各3字段（6处文本），全数据库其余原文件及1082个 stable case-index 完全逐字节不变，已更新冻结 metadata 的对应两 SHA 值且只改这两个字典值：
+  - departments/general_internal/cases.json：5e98bff56c2788cf9d56449710bd36321f7f86f94a26189402a60ce59d19e49a → 6db61423a7c97aab5fad645e927364f7527ed914fc6bd09408a95bdd1f4fdc09。
+  - shared/general.json：cb2f0c0de14a54fe4fb440827a0a9d02377e5c1f99dde048ade380dda3c8361e → 6126ed161d946461c38774e8c98bc8bf77f86fb55e960cbe8f3989ee161c2bab。保留冻结前缀、病例计数、科室顺序及其它原发布文件指纹。历史发版指纹变化是真实内容修复，以上旧→新明确记录。
+- 回报：gs_strangulated_obstruction_01 的可选 surg_lactate 在真实游戏已结算回报，却出现通用“本关未安排该项检查”。在 services.rs settle_exams 的实际到期写入唯一入口将旧“未实施或未出值”标记转换成“已回报无值”，只将精确通用无配置占位正文改为“本场景未配置可判读的模拟结果；无值不等于阴性”；其余具体未采样/不适用/无可判读序列及其它理由全部原文保留，仅明确医嘱返回报告的状态。无占位标记的实际结果逐字不变；不改源可选结果数据库，独立血乳酸仍然无值，不从ABG现有乳酸4.3mmol/L反推。源静态 optional marker 审计53,847条（36,869精确通用，其余16,978具体原因），不是53,847个诊疗缺陷。原始 resolver、推荐性、药械、排程耗时、回床、病情与积分未变，不迁移旧存档。通俗检查解释明确识别新marker，不能因此误判正常。
+- RED：在原正式WASM上实际执行新4合约，4/4对应错误（错科、胸片、完成血乳酸仍旧通用占位、未采样仍旧header）失败；原前端VM新marker真实误标“正常”。GREEN：独立新正式包4/4通过，真实时点记录 completedAt、下单零耗时离床、待结果之前没有记录、所有回报后到点续诊；孤立可选血乳酸无奖励、原真实 ABG/CBC 数值和推荐检查奖励完整、具体未采样/不适用文本原样；通俗解释校验82,707条源报告以及新marker不标正常/异常。16科/1082病例、66,486+16,280组合、20/20真实编译 build.rs数据fixture（含合法追加、缺目录、未登记目录、稳定前缀拒绝）通过；生成模拟检验表3,801 fills +138 refinements、SHA c459f3bff37c4aad2dcc3c23f10af672ac1ed70778bd9e4181d406263472571f逐字一致。真实现役 native303/303、4,328全病例×难度普通/替代路线（每难度502普通均45/45、580阻断写档不变且替代完成，零死亡/异常）及136游戏时序全过；本机runner合同16/16、发布资产8/8及目录校验通过。
+- 独立本机 official WASM release 11.93s：source tag c2f2946aea83f567af6fe5463ca5d81bf47867fc0809782ad85bf2976e321280；raw ba7d35b750098cbd19e84a92633b514c0a8810ae0ffe56efbc17890f039877c4；JS 0ddceaa11e8304ab0f439a0313fb61c1c53afaf4d3aa12a56821778fc71bd8a0，Rust1.99.1。实际 provenance 与Fresh raw比对、真实ABI 3 imports/5 exports + view/start/restore、WABT1.0.39 reference-types-off known-good/bad+真实产物过。独立生成包另提交，仅给集成验证证据；总体源码合并后统一正式重建。本轮没有触发远端CI或推送，不改玩法规则。

@@ -22,7 +22,8 @@
     ["wasm/engine-critical-transitions.cjs"],
     ["wasm/engine-action-eligibility.cjs", "--exact"],
     ["wasm/engine-treatment-characterization.cjs"],
-    ["wasm/playtest-ui-contracts.cjs"]
+    ["wasm/playtest-ui-contracts.cjs"],
+    ["wasm/playtest-case-report-data.cjs"]
   ],
   "auxiliary": [
     ["auxiliary/local-runner.test.py"],
