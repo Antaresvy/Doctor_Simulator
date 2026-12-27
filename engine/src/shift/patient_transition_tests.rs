@@ -65,6 +65,7 @@ fn both_deadline_entries_clean_all_pending_work_once_even_after_reload() {
             assert_eq!((g.stats.deaths,g.endless_deaths,g.coins),(1,1,before));
             let mut restored = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
             assert!(!restored.expire_current_critical_deadlines());
+            assert!(!restored.record_patient_death(0), "a terminal chart cannot be charged twice");
             assert_terminal(&restored,0);
             assert_eq!((restored.stats.deaths,restored.endless_deaths,restored.coins),(1,1,before));
         }

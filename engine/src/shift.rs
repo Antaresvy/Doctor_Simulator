@@ -1,5 +1,7 @@
 use super::*;
 
+mod patient_transition;
+
 fn random_name(male: bool) -> String {
     let mut rng = rand::thread_rng();
     let surnames = "王李张刘陈杨黄赵周吴徐孙马朱胡郭何林高罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡余杜叶程魏苏吕丁任卢";
@@ -944,15 +946,10 @@ impl Game {
             {
                 continue;
             }
-            p.status = "deceased".into();
-            p.countdown = 0;
-            p.clear_pending_after_death();
-            self.stats.deaths += 1;
-            if self.mode == "endless" {
-                self.endless_deaths += 1;
+            if self.record_patient_death(i) {
+                expired = true;
+                self.emit("change", Some(i), "不幸去世".into());
             }
-            expired = true;
-            self.emit("change", Some(i), "不幸去世".into());
         }
         if expired {
             if (self.mode == "endless" && self.endless_deaths >= 3)
@@ -1028,13 +1025,13 @@ impl Game {
                 let was_critical = p.critical;
                 let old_countdown = p.countdown;
                 let mut messages = Vec::new();
-                if queue_clock_only {
+                let expired = if queue_clock_only {
                     // Ordinary and exam-return queues keep an existing critical clock,
                     // but do not start a new disease progression before admission.
-                    if was_critical && !p.stabilized { p.tick_countdown(&mut messages); }
+                    was_critical && !p.stabilized && p.tick_countdown(&mut messages)
                 } else {
-                    p.progress_minute(rate, &windows, free != Some(0), &mut messages);
-                }
+                    p.progress_minute(rate, &windows, free != Some(0), &mut messages)
+                };
                 if !was_critical && p.critical {
                     newly_critical = true;
                     if let Some(slots) = &mut free {
@@ -1044,12 +1041,7 @@ impl Game {
                 if was_critical && !p.stabilized && old_countdown > 20 && p.countdown <= 20 {
                     critical_warning = true;
                 }
-                if p.status == "deceased" {
-                    p.clear_pending_after_death();
-                    self.stats.deaths += 1;
-                    if self.mode == "endless" {
-                        self.endless_deaths += 1;
-                    }
+                if expired && self.record_patient_death(i) {
                     freed_bed = true;
                 }
                 for msg in messages {
@@ -1419,34 +1411,13 @@ impl Game {
 }
 
 impl Patient {
-    fn cancel_surgery(&mut self) {
-        self.surgery_until = 0;
-        self.surgery_prep_until = 0;
-        self.surgery_preparing = false;
-        self.surgery_id.clear();
-    }
-
-    fn clear_pending_after_death(&mut self) {
-        self.slot.clear();
-        self.pending_exams.clear();
-        self.pending_referral = None;
-        self.referral_returning = false;
-        self.exam_returning = false;
-        self.return_queue_due = None;
-        self.exam_followthrough = false;
-        self.exam_batch_done.clear();
-        self.ward_plan_due_at = 0;
-        self.ward_plan_orders.clear();
-        self.cancel_surgery();
-    }
-
     fn progress_minute(
         &mut self,
         rate: f64,
         windows: &CriticalWindows,
         allow_critical: bool,
         messages: &mut Vec<String>,
-    ) {
+    ) -> bool {
         let was_unwell = self.critical || self.unstable;
         let was_counting = self.critical && !self.stabilized;
         let c = self.data();
@@ -1501,18 +1472,22 @@ impl Patient {
                 }
             }
         }
-        if was_counting { self.tick_countdown(messages); }
+        was_counting && self.tick_countdown(messages)
     }
 
-    fn tick_countdown(&mut self, messages: &mut Vec<String>) {
+    // Return the deadline event; the game owns the actual terminal transition,
+    // so countdown and current-clock expiry cannot write two death ledgers.
+    fn tick_countdown(&mut self, messages: &mut Vec<String>) -> bool {
         let old = self.countdown;
         self.countdown = self.countdown.saturating_sub(1).max(0);
         if self.countdown <= 0 {
-            self.status = "deceased".into();
-            self.slot.clear();
             messages.push("不幸去世".to_owned());
-        } else if old > 20 && self.countdown <= 20 {
-            messages.push(format!("危重 · 剩余约 {} 分钟", self.countdown));
+            true
+        } else {
+            if old > 20 && self.countdown <= 20 {
+                messages.push(format!("危重 · 剩余约 {} 分钟", self.countdown));
+            }
+            false
         }
     }
 }
