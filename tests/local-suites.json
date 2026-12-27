@@ -36,7 +36,8 @@
     ["tutorial.cjs"],
     ["overtime-standby-browser.cjs"],
     ["engine-contracts-browser.cjs"],
-    ["web-preference-contracts.cjs"]
+    ["web-preference-contracts.cjs"],
+    ["browser-notification-selectability.cjs"]
   ],
   "observations": [
     ["characterization-baseline.cjs"],
