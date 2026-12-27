@@ -1,14 +1,14 @@
 // HUD layout composition. Queue/bed and patient markup are delegated to the
 // independently testable renderers. No action/listener is installed here.
 function renderHudShell({view,state,mobile,p,queue,narrativeHtml,compact,elapsed,drawerStateClass,backdropStateClass,dockHiddenInitial,deptName,shiftLabel}) {
-    const {examining,referring} = queue;
+    const {waiting,examining,referring} = queue;
     const notifHtml = '<div class="notification-stack" id="notifStack" aria-live="polite"></div>';
     return `
 <div class="game-shell ${state.shiftType}${state.notifications.length > 0 ? ' has-active-notifs' : ''}">
   <div class="game-header"><div class="shift-timeline" aria-hidden="true"><i style="width:${elapsed}%"></i></div>
     <div>
       <div class="dept-title" title="${escapeHtml(deptName)}">${pixel(state.shiftType==="night"?"moon":"sun")} ${compact ? getDeptPrimaryName(state.department) : deptName}<span class="shift-name"> · ${shiftLabel}</span></div>
-      <div class="dept-sub">第${view.level}班 · 候诊${state.waitingQueue.length}人 ${examining.length ? `<span>· 检查中${examining.length}人</span>` : ''}${referring.length ? `<span>· 转介中${referring.length}人</span>` : ''}</div>
+      <div class="dept-sub">第${view.level}班 · 候诊${waiting.length}人 ${examining.length ? `<span>· 检查中${examining.length}人</span>` : ''}${referring.length ? `<span>· 转介中${referring.length}人</span>` : ''}</div>
     </div>
     <div class="game-header-right">
       <div>

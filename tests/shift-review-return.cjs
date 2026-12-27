@@ -37,7 +37,7 @@ const context = vm.createContext({
     gameState:{}, snapshot:{doctor:{entries:[]}}, portrait:()=>'', coinIcon:()=>'',
     renderWardPlanResult:()=>'', renderMedicationReviewNote:()=>''
 });
-for (const name of ['presentation.js','screens.js'])
+for (const name of ['presentation.js','web/ui/patient-details.js','web/ui/shift-review.js'])
     vm.runInContext(fs.readFileSync(path.join(root,name), 'utf8'), context);
 const container={innerHTML:'', querySelectorAll:()=>[]};
 function render(p) {

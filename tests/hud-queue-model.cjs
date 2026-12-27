@@ -27,6 +27,7 @@ test('full beds and both off-bed services use a stable read-only projection',()=
     assert.deepEqual(normalized(model.outpatients.map(row=>[row.slotKey,row.patient?.uid])),[['op-01','2'],['op-02','0']]);
     assert.deepEqual(normalized(model.wards.map(row=>row.patient?.uid??null)),['5',null,null,null,null,null]);
     assert.equal(model.occupiedOutpatients,2);assert.equal(model.occupiedWards,1);
+    assert.deepEqual(normalized(model.waiting.map(row=>row.uid)),['1','6']);
     assert.deepEqual(normalized(model.examining.map(row=>row.uid)),['3']);
     assert.deepEqual(normalized(model.referring.map(row=>row.uid)),['4']);
 });
@@ -35,5 +36,30 @@ test('variable outpatient capacity and filtering stay consistent',()=>{
     const model=build({outpatientCapacity:9},[]);
     assert.equal(model.outpatients.length,9);assert.equal(model.wards.length,6);
     assert.equal(model.occupiedOutpatients,0);assert.equal(model.occupiedWards,0);
-    assert.equal(model.examining.length,0);assert.equal(model.referring.length,0);
+    assert.equal(model.waiting.length,0);assert.equal(model.examining.length,0);assert.equal(model.referring.length,0);
+});
+
+// Registration is verified with an isolated classic-script evaluation so a
+// missing dependency or duplicate listener fails without launching Chromium.
+// Full DOM behavior is covered separately by ui-screen-characterization.
+test('index orders the UI modules and the compatibility entry installs only once',()=>{
+    const root=path.join(__dirname,'..');
+    const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
+    const scripts=[...index.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1])
+        .filter(x=>x.startsWith('web/ui/')||x==='screens.js');
+    assert.equal(scripts.at(-1),'screens.js');
+    assert.equal(new Set(scripts).size,scripts.length);
+    let listenerCount=0;
+    const sandbox=vm.createContext({
+        window:{matchMedia:()=>({addEventListener(event){assert.equal(event,'change');listenerCount++;}})},
+        renderEncyclopediaScreen(){}, t:key=>key
+    });
+    for(const file of scripts) vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),sandbox,{filename:file});
+    assert.equal(listenerCount,1);
+    for(const name of ['renderGameHUD','renderScreen','renderHUD','openSettingsModal','renderShiftReviewScreen',
+        'openTutorialOverlay','tutorialActionComplete','getPatientWorkflowGuidance','renderHudQueue','renderPatientDetails',
+        'closeMobileDrawer','refreshSettingsControls','syncHudMusicButton']) assert.equal(typeof sandbox[name],'function',name);
+    const settings=sandbox.buildSettingsItems('fullscreen');
+    assert.equal(settings.itemsByTab.display.find(row=>row.key==='resolution').disabled,true);
+    assert.equal(sandbox.buildSettingsItems('windowed').itemsByTab.display.find(row=>row.key==='resolution').disabled,false);
 });

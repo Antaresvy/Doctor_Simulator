@@ -3,13 +3,15 @@
 function buildHudQueueModel(view, patients) {
     const activeBySlot = new Map();
     let occupiedOutpatients = 0, occupiedWards = 0;
-    const examining = [], referring = [];
+    const waiting = [], examining = [], referring = [];
     for (const patient of patients) {
         if (patient.status === 'active') {
             // Match existing first-patient-by-slot selection semantics.
             if (!activeBySlot.has(patient.slotKey)) activeBySlot.set(patient.slotKey, patient);
             if (patient.slotKey.startsWith('op-')) occupiedOutpatients++;
             if (patient.slotKey.startsWith('wd-')) occupiedWards++;
+        } else if (patient.status === 'waiting') {
+            waiting.push(patient);
         } else if (patient.status === 'examining') {
             examining.push(patient);
         } else if (patient.status === 'referring' && patient.pending_referral) {
@@ -23,7 +25,7 @@ function buildHudQueueModel(view, patients) {
     });
     return {
         outpatients:beds('op-',view.outpatientCapacity), wards:beds('wd-',6),
-        occupiedOutpatients, occupiedWards, examining, referring
+        occupiedOutpatients, occupiedWards, waiting, examining, referring
     };
 }
 

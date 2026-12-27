@@ -13,7 +13,7 @@ const key = 'com.antares.clinic-in-session.web.demo-v1';
         // starting a server or relying on browser-specific file: storage rules.
         await context.route('https://clinic.test/**', async route => {
             const name = decodeURIComponent(new URL(route.request().url()).pathname).slice(1);
-            if (!/^(?:[A-Za-z0-9 _.-]+\.(?:html|css|js|png|wav|mp4)|(?:frames|keyframes)\/[A-Za-z0-9_.-]+\.png|web\/(?:runtime|state)\/[A-Za-z0-9_.-]+\.js)$/.test(name))
+            if (!/^(?:[A-Za-z0-9 _.-]+\.(?:html|css|js|png|wav|mp4)|(?:frames|keyframes)\/[A-Za-z0-9_.-]+\.png|web\/(?:runtime|state|ui)\/[A-Za-z0-9_.-]+\.js)$/.test(name))
                 return route.fulfill({status:404,body:''});
             return route.fulfill({path:path.join(root,name)});
         });

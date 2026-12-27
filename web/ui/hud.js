@@ -83,3 +83,16 @@ function renderGameHUD() {
         audioEngine.syncMusicState();
     }
 }
+
+function syncHudMusicButton() {
+    const btn = document.getElementById('btnHudMusic');
+    if (!btn) return;
+    const on = Boolean(gameState.settings?.music);
+    btn.classList.toggle('is-muted', !on);
+    btn.title = on ? '静音背景音乐' : '开启 8-bit 背景音乐';
+    btn.setAttribute('aria-label', on ? '静音背景音乐' : '开启背景音乐');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.innerHTML = on
+        ? '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 15V5l8-1.5V13"></path><circle cx="6" cy="15" r="2.2"></circle><circle cx="14" cy="13" r="2.2"></circle></svg>'
+        : '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 15V5l8-1.5V13"></path><circle cx="6" cy="15" r="2.2"></circle><circle cx="14" cy="13" r="2.2"></circle><line x1="3" y1="3" x2="17" y2="17"></line></svg>';
+}
