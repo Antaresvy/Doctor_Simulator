@@ -2469,6 +2469,13 @@ mod tests {
             let mut p = template.clone();
             p.slot = format!("wd-{bed:02}");
             p.admitted = true;
+            // Avoid a randomized deterioration return during expedited
+            // admission's 15-minute action; this test isolates receipt scope.
+            p.correct = Some(true);
+            p.diagnosis = p.data()["correctDiagnosisId"].as_str().unwrap().into();
+            p.outcome = "improved".into();
+            p.stabilized = true;
+            p.unstable = false;
             g.patients.push(p);
         }
         g.refresh_rating();
