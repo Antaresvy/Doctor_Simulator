@@ -63,6 +63,7 @@ fn new_reviewed_drug_and_device_spawns_have_a_difficulty_rounded_floor() {
                 ordinary
             };
             assert_eq!(p.countdown, expected, "{difficulty} {}", c["id"]);
+            assert!(!p.critical_rescue_extension_used);
         }
     }
 }
@@ -108,13 +109,18 @@ fn both_order_sequences_from_each_authored_fresh_hell_case_succeed_once() {
 fn authentic_mid_visit_conversion_opens_window_only_after_threshold() {
     let mut g = spawn(case_index("card_ppcm_02"), "hell");
     assert!(!g.patients[0].critical);
+    g.patients[0].critical_rescue_extension_used = true; // previously spent, not a new episode yet
+    g.patients[0].critical_rescue_extension_minutes = 25;
     let now = g.now;
     // Native progression is 28; Hell consumes two units per actual minute.
     g.advance_patients_to(now + 13, None);
     assert!(!g.patients[0].critical);
+    assert!(g.patients[0].critical_rescue_extension_used);
     g.advance_patients_to(now + 14, None);
     assert!(g.patients[0].critical);
     assert_eq!(g.patients[0].countdown, 55);
+    assert!(!g.patients[0].critical_rescue_extension_used);
+    assert_eq!(g.patients[0].critical_rescue_extension_minutes, 0);
     g.advance_patients_to(now + 20, None);
     assert_eq!(g.patients[0].countdown, 49);
 }
@@ -123,15 +129,18 @@ fn authentic_mid_visit_conversion_opens_window_only_after_threshold() {
 fn urgent_return_and_scheduled_followup_start_fresh_windows() {
     for urgent in [true, false] {
         let mut g = spawn(case_index(SHOCK), "hell");
+        command(&mut g, "diagnosis").unwrap();
+        command(&mut g, "device").unwrap();
         command(&mut g, "physical").unwrap();
         command(&mut g, "discharge").unwrap();
+        assert!(g.patients[0].critical_rescue_extension_used);
         let at = g.now + 5;
         // Use the actual discharge/monitor record; fix only its random scheduling decisions.
         let p = &mut g.patients[0];
         assert_eq!(p.status, "discharged");
         p.monitor["returnRoll"] = json!(if urgent { 0.0 } else { 1.0 });
         p.followup = at;
-        g.process_events(at, false, false);
+        g.process_events(at, false, false, false);
         let i = usize::from(!urgent);
         assert_eq!(g.stats.returns, i32::from(urgent));
         assert_eq!(g.patients.len(), 1 + i);
@@ -142,6 +151,17 @@ fn urgent_return_and_scheduled_followup_start_fresh_windows() {
             ("active", at, 55)
         );
         assert_eq!(returned.physical, urgent);
+        assert!(!returned.critical_rescue_extension_used);
+        assert_eq!(returned.critical_rescue_extension_minutes, 0);
+        if urgent {
+            // Same patient record, but the fresh monitored crisis may earn its own extension.
+            command(&mut g, "device").unwrap();
+            assert_eq!(g.patients[0].countdown, 50); // 55 + 10 - 15
+            assert!(g.patients[0].critical_rescue_extension_used);
+        } else {
+            assert!(g.patients[0].critical_rescue_extension_used); // the old visit is untouched
+            assert_eq!(g.patients[0].critical_rescue_extension_minutes, 10);
+        }
     }
 }
 
@@ -164,9 +184,16 @@ fn old_live_window_survives_reloads_reads_incorrect_corrections_and_pending_orde
     assert_eq!(g.patients[0].countdown, 20);
     command(&mut g, "device").unwrap();
     assert!(g.patients[0].devices_confirmed);
-    assert_eq!(g.patients[0].countdown, 5);
+    assert_eq!(g.patients[0].countdown, 15); // 20 + 10 rescue minutes - 15 for this order
+    assert!(g.patients[0].critical_rescue_extension_used);
     command(&mut g, "device").unwrap();
     assert_eq!(g.patients[0].status, "deceased");
+    assert_eq!(
+        g.notice_log.iter()
+            .filter(|n| n.patient == Some(0) && n.text.contains("抢救时间 +10"))
+            .count(),
+        1
+    );
     let mut g = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
     assert!(command(&mut g, "device").is_err());
     g.advance_patients_to(g.now + 10, None);
@@ -277,4 +304,168 @@ fn restored_stabilized_zero_countdown_is_not_an_expired_period() {
     assert!(restored.patients[0].stabilized);
     assert_eq!(restored.patients[0].countdown, 0);
     assert_eq!(restored.stats.deaths, 0);
+}
+
+#[test]
+fn only_fresh_critical_episode_resets_extension_after_wrong_surgery() {
+    for (stable, prior, remaining, used) in [
+        (true, 0, 40, false), // reviewed Hell base 55 minus the existing surgical penalty
+        (true, 4, 4, true), // stabilization alone is not proof the old clock stopped
+        (false, 40, 25, true),
+        (false, 4, 4, true),
+        (false, 0, 0, true),
+    ] {
+        let mut g = spawn(case_index(SHOCK), "hell");
+        command(&mut g, "diagnosis").unwrap();
+        command(&mut g, "device").unwrap();
+        if stable {
+            command(&mut g, "interview").unwrap();
+            command(&mut g, "drug").unwrap();
+        }
+        assert_eq!(g.patients[0].stabilized, stable);
+        assert!(g.patients[0].critical_rescue_extension_used);
+        g.apply(&json!({"i": 0, "kind": "surgery", "choices": ["rf_ablation"]}))
+            .unwrap();
+        // Include pending operations at a very short or already expired saved boundary.
+        g.patients[0].countdown = prior;
+        let due = g.patients[0].surgery_until;
+        g.process_events(due, false, false, false);
+        let p = &g.patients[0];
+        assert_eq!(g.stats.wrong_surgeries, 1);
+        assert!(!p.stabilized);
+        assert_eq!(
+            (p.countdown, p.critical_rescue_extension_used),
+            (remaining, used),
+            "stable={stable} prior={prior}"
+        );
+        assert_eq!(p.critical_rescue_extension_minutes, if used {10} else {0});
+    }
+}
+
+#[test]
+fn monitored_return_without_a_free_critical_slot_does_not_refresh_extension() {
+    let mut g = spawn(case_index("psy_nms_01"), "normal");
+    command(&mut g, "diagnosis").unwrap();
+    command(&mut g, "drug").unwrap();
+    command(&mut g, "discharge").unwrap();
+    assert!(g.patients[0].critical_rescue_extension_used);
+    g.patients[0].monitor["returnRoll"] = json!(0.0);
+    g.spawn(case_index("psy_delirium_01")); // occupies the only normal psychiatry critical slot
+    let at = g.now + 5;
+    g.process_events(at, false, false, false);
+    let p = &g.patients[0];
+    assert_eq!((g.stats.returns, p.status.as_str()), (1, "active"));
+    assert!(!p.critical && p.countdown == 0 && p.critical_rescue_extension_used);
+    assert!(g.patients[1].critical && !g.patients[1].critical_rescue_extension_used);
+}
+
+fn carry_critical_surgery(at: i32, countdown: i32, extra: bool, next_gate: bool) -> Game {
+    let index = case_index("psy_delirium_01");
+    let mut g = spawn(index, "hard");
+    g.mode = "endless".into();
+    g.next_arrival = 0;
+    if extra {
+        g.now = 990;
+        g.apply(&json!({"kind":"surgery","i":0,"choices":["burr_hole_drainage"]})).unwrap();
+        g.spawn(index);
+    }
+    let i = usize::from(extra);
+    g.now = at;
+    assert!(g.critical_enabled && g.patients[i].critical);
+    g.patients[i].countdown = countdown;
+    g.apply(&json!({"kind":"surgery","i":i,"choices":["burr_hole_drainage"]})).unwrap();
+    assert_eq!((g.phase.as_str(), g.now), ("handoff", 1020));
+    g.apply(&json!({"kind":"next"})).unwrap();
+    assert_eq!((g.level, g.now), (2, 1020));
+    assert!(g.patients[..=i].iter().all(|p| p.critical && p.surgery_until > g.now));
+    // Keep the real carried charts; isolate either possible roll from random walk-ins.
+    g.patients.truncate(i + 1);
+    g.critical_enabled = next_gate;
+    g.next_arrival = 0;
+    g
+}
+
+fn reloaded(g: &Game) -> Game {
+    Game::load(&serde_json::to_string(g).unwrap()).unwrap()
+}
+
+#[test]
+fn critical_handoff_preparation_deadline_cannot_be_evaded_by_reloading() {
+    for gate in [false, true] {
+        let live = carry_critical_surgery(1015, 12, false, gate);
+        for mut g in [live.clone(), reloaded(&live)] {
+            let p = &g.patients[0];
+            assert_eq!((p.critical, p.countdown, p.surgery_preparing), (true, 7, true));
+            g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+            assert_eq!((g.now, g.patients[0].status.as_str(), g.stats.deaths), (1027, "deceased", 1));
+            assert_eq!((g.patients[0].surgery_until, g.stats.successful_surgeries), (0, 0));
+            assert_eq!(reloaded(&g).stats.deaths, 1);
+        }
+    }
+}
+
+#[test]
+fn critical_handoff_operation_pauses_then_resumes_the_same_clock_across_reload() {
+    for gate in [false, true] {
+        let live = carry_critical_surgery(1005, 55, false, gate);
+        let due = live.patients[0].surgery_until;
+        for mut g in [live.clone(), reloaded(&live)] {
+            let p = &g.patients[0];
+            assert_eq!((p.critical, p.countdown, p.surgery_preparing), (true, 40, false));
+            g.advance_to(due - 1, doctor::Activity::Standby, false);
+            assert_eq!(g.patients[0].countdown, 40);
+            let mut g = reloaded(&g);
+            g.advance_to(due, doctor::Activity::Standby, false);
+            assert_eq!(g.stats.wrong_surgeries, 1);
+            let mut g = reloaded(&g);
+            assert_eq!((g.patients[0].critical, g.patients[0].countdown), (true, 25));
+            g.advance_to(due + 25, doctor::Activity::Standby, false);
+            assert_eq!((g.patients[0].status.as_str(), g.stats.deaths), ("deceased", 1));
+        }
+    }
+}
+
+#[test]
+fn critical_handoff_multiple_patients_reserve_slots_before_new_crises() {
+    let index = case_index("psy_delirium_01");
+    for gate in [false, true] {
+        for carried in [1, 2] {
+            let mut g = carry_critical_surgery(1015, 55, carried == 2, gate);
+            g.spawn(index);
+            assert_eq!(g.patients[carried].critical, gate && carried == 1);
+            // A spurious additional critical from the save cannot displace either
+            // true handoff, even when reordered to the front of the patient list.
+            g.spawn(index);
+            let mut invalid = g.patients.pop().unwrap();
+            invalid.critical = true;
+            invalid.countdown = 55;
+            invalid.carried = true; // treatment-credit flag is not surgical provenance
+            g.patients.insert(0, invalid);
+            let mut restored = reloaded(&g);
+            assert!(restored.patients[1..=carried].iter().all(|p| p.critical));
+            assert_eq!(restored.occupied_critical_slots(), if gate { 2 } else { carried });
+            if !gate { assert!(!restored.patients[0].critical); }
+            restored.spawn(index);
+            assert!(!restored.patients.last().unwrap().critical);
+        }
+    }
+}
+
+#[test]
+fn critical_handoff_rejects_stale_unrelated_or_excess_provenance() {
+    let g = carry_critical_surgery(1015, 55, false, false);
+    let mut save = serde_json::to_value(&g).unwrap();
+    let real = save["patients"][0].clone();
+    let mut stale = real.clone();
+    stale["critical_handoff"]["from_level"] = json!(0);
+    let mut unrelated = real.clone();
+    unrelated["surgery_id"] = json!("");
+    unrelated["surgery_until"] = json!(0);
+    unrelated["surgery_history"] = json!([]);
+    let mut wrong_operation = real.clone();
+    wrong_operation["critical_handoff"]["surgery_id"] = json!("not_an_operation");
+    save["patients"] = json!([stale, unrelated, wrong_operation, real, real, real]);
+    let restored = Game::load(&save.to_string()).unwrap();
+    assert_eq!(restored.patients.iter().map(|p| p.critical).collect::<Vec<_>>(),
+               [false, false, false, true, true, false]);
 }

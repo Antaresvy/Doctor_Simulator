@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -36,7 +38,10 @@ jobs:
       - name: Run active Rust engine regressions
         run: cargo test --locked --manifest-path engine/Cargo.toml --lib
       - name: Rebuild shipped WebAssembly bundle
+        id: build_wasm
         run: python3 engine/build.py
+      - name: Verify committed WebAssembly bundle is up to date
+        run: git diff --exit-code -- engine.js
       - name: Check active JavaScript syntax
         run: |
           find . -maxdepth 1 -type f -name '*.js' -print0 | xargs -0 -n 1 node --check
@@ -49,10 +54,13 @@ jobs:
         run: |
           node tests/cardiology-smoke.cjs
           node tests/medication-wasm.cjs
+          node tests/rescue-extension-wasm.cjs
           node tests/timing-wasm.cjs
           node tests/playtest-wasm.cjs
           node tests/catalog-treatment-feedback.cjs
           node tests/patient-status.cjs
+          node tests/shift-review-return.cjs
+          node tests/ordinary-consult.cjs
           node tests/feedback-coverage-wasm.cjs
           node tests/ordinary-feedback-matrix.cjs
           node tests/alternate-feedback-matrix.cjs
@@ -72,9 +80,12 @@ jobs:
       - name: Run active browser end-to-end tests
         run: |
           NODE_PATH="$PWD/legacy/node_modules" node tests/web.cjs
+          NODE_PATH="$PWD/legacy/node_modules" node tests/repair-browser.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/medication.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/clinical-feedback.cjs
+          NODE_PATH="$PWD/legacy/node_modules" node tests/rescue-extension-browser.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/patient-status-browser.cjs
+          NODE_PATH="$PWD/legacy/node_modules" node tests/shift-review-return-browser.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/tutorial.cjs
           NODE_PATH="$PWD/legacy/node_modules" node tests/overtime-standby-browser.cjs
       - name: Run legacy browser end-to-end tests
@@ -89,41 +100,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload rebuilt WebAssembly bundle
+        if: ${{ !cancelled() && steps.build_wasm.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: generated-engine-bundle
           path: engine.js
           if-no-files-found: error
           retention-days: 1
-
-  publish-generated-bundle:
-    name: Commit generated WebAssembly bundle
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integration/upstream-2026-12-26')
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Check out repository without persisted credentials
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Download generated bundle
-        uses: actions/download-artifact@v4
-        with:
-          name: generated-engine-bundle
-          path: .
-      - name: Commit and push generated bundle
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if git diff --quiet -- engine.js; then
-            echo "Generated WebAssembly bundle is already current."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add engine.js
-          git commit -m "build: refresh generated WebAssembly bundle [skip ci]"
-          git config credential.helper '!f() { echo username=x-access-token; echo password="$GH_TOKEN"; }; f'
-          git push origin "HEAD:${GITHUB_REF_NAME}"

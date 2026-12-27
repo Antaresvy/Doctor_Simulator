@@ -34,20 +34,21 @@ function visitStageLabel(p, options, chiefComplaint) {
             if (p.exam_returning) return '检查已完成 · 等待回床';
             break;
     }
-    if (p.surgery_until > 0) return '手术中';
+    if (p.surgery_until > 0) return surgeryStageName(p.surgery_preparing ? 'preparing' : 'operating');
     if (p.ward_plan_due_at > 0) return '留观处置中';
 
     if (options.wardPlan?.complete) return '已完成留观处置';
     if (options.wardPlan && (p.correct === true || p.outcome)) return '留观处置待完成';
     if (p.outcome === 'worsened') return '病情加重 · 待重新处置';
     if (p.unstable && p.wrong_surgeries > 0) return '术后病情不稳 · 待重新处置';
+    if (p.outcome === 'relapsed') return '病情再次不稳 · 待重新处置';
     if (p.outcome === 'improved') {
         if (options.reassessment && !options.reassessment.fallback && !p.reassessment_result)
             return '首轮处置完成 · 待留观复评';
         // An offered operation is not an indication. Respect hints-off mode.
         if (!p.surgery_done && options.surgery?.some(choice => choice.hint))
             return '首轮处置完成 · 待评估手术';
-        return '已完成首轮处置';
+        return p.first_treatment_credit ? '已完成补救处置' : '已完成首轮处置';
     }
     if (p.drugs_confirmed || p.devices_confirmed) return '医嘱待补齐';
     if (p.outcome === 'partial') return '处置未完成';
@@ -63,6 +64,8 @@ function patientView(p, index) {
     const data = snapshot.cases[p.case];
     const surgery = getSurgeryById(p.surgery_id);
     const inSurgery = p.surgery_until > 0;
+    const phase = p.surgery_preparing ? 'preparing' : 'operating';
+    const completeAt = p.surgery_preparing ? p.surgery_prep_until : p.surgery_until;
     const options = snapshot.options[index];
     return {
         ...p, uid: String(index), caseData: data, options,
@@ -81,7 +84,10 @@ function patientView(p, index) {
         treatedWrongDx: !!p.treated_wrong_dx,
         consultCompleted: p.consulted, lastCompletenessReport: p.report,
         inSurgery, surgeryResolved: p.surgery_done,
-        surgeryState: inSurgery ? {displayName:surgery?.displayName, completeAt:p.surgery_until} : null,
+        surgeryState: inSurgery ? {
+            displayName:surgery?.displayName || p.surgery_id, phase, completeAt,
+            remainingMinutes:Math.max(0, completeAt - snapshot.now)
+        } : null,
         surgeryHistory: p.surgery_history
     };
 }
@@ -173,7 +179,10 @@ function resetPanels() {
 function startShift({openTutorial = false} = {}) {
     // An older save may still have a department that is closed for new shifts.
     if (!isDutyDepartmentOpen(gameState.department)) gameState.department = DUTY_DEPARTMENT_LOCK;
-    if (gameState.choosingNext) {
+    const adjacent = snapshot.phase === 'handoff' && gameState.mode === snapshot.mode &&
+        gameState.difficulty === snapshot.difficulty && gameState.shiftNumber === snapshot.level + 1;
+    if (gameState.choosingNext && adjacent &&
+        (snapshot.mode === 'endless' || gameState.department === snapshot.department)) {
         return dispatch({kind:'next', department:gameState.department});
     }
     const start = () => dispatch({
@@ -193,12 +202,18 @@ function canResumeActiveRun() {
     return snapshot.phase === 'game' && gameState.caseDataLoaded && isDutyDepartmentOpen(snapshot.department);
 }
 
-function resumeActiveRun({openTutorial = false} = {}) {
+async function resumeActiveRun({openTutorial = false} = {}) {
     if (!canResumeActiveRun()) return;
     const label = (typeof currentLanguage === 'function' && currentLanguage() === 'en')
         ? 'Returning to the clinic…'
         : '正在返回诊室…';
     showLoadingOverlay(label, 28);
+    // The menu can display a saved tutorial without modifying it. Only a
+    // user's explicit choice to continue normally exits its tutorial mode.
+    if (!openTutorial && snapshot.tutorial) {
+        await setTutorial(false);
+        if (snapshot.tutorial) return; // Conflict or storage failure: stay at menu.
+    }
     const finish = () => {
         syncView(snapshot);
         gameState.screen = 'game';
@@ -344,7 +359,13 @@ function dispatch(action, openTutorial = false) {
         const view = await window.__TAURI__.core.invoke('action', {a:action});
         if (preference) {
             if (action.kind === 'settings') {
-                if (snapshot && view && view.settings) snapshot.settings = view.settings;
+                if (snapshot && view?.settings) {
+                    Object.assign(snapshot, view);
+                    if (view.options && gameState.screen === 'game') {
+                        syncView(snapshot);
+                        renderHUD();
+                    }
+                }
             } else {
                 snapshot = view;
                 if (gameState.screen === 'game') {
@@ -375,7 +396,6 @@ function dispatch(action, openTutorial = false) {
         if (action.kind === 'view' || action.kind === 'reset') {
             loadPreferences();
             gameState.screen = 'menu';
-            if (snapshot.tutorial) setTutorial(false);
         } else {
             gameState.screen = view.phase === 'fail' ? 'campaign_fail' : view.phase;
         }
@@ -401,7 +421,20 @@ function dispatch(action, openTutorial = false) {
     }).catch(error => {
         hideLoadingOverlay(true);
         console.error(error);
-        if (snapshot) renderScreen();
+        if (!snapshot) {
+            // No trusted state exists yet. Retry from disk, never initialize
+            // an empty writable game over an unreadable save.
+            document.getElementById('appRoot').innerHTML = `
+                <main role="alert" class="menu-screen sub-screen">
+                    <h2>无法载入游戏</h2>
+                    <p>请检查浏览器是否允许本站使用本地存储，然后重新读取进度。</p>
+                    <p>${escapeHtml(error.message || error)}</p>
+                    <button class="btn-primary" id="btnRetryLoad">重新加载</button>
+                </main>`;
+            document.getElementById('btnRetryLoad').onclick = () => location.reload();
+            return;
+        }
+        renderScreen();
         showModal('操作未完成', escapeHtml(error.message || error), [
             {label:'知道了', action:closeModal}
         ]);
@@ -414,7 +447,7 @@ function saveSettings() {
 }
 
 function setTutorial(enabled) {
-    dispatch({kind:'tutorial', enabled});
+    return dispatch({kind:'tutorial', enabled});
 }
 
 dispatch({kind:'view'});

@@ -19,6 +19,8 @@ function loadBrowserBridge(writeSave = (k, v) => storage.set(k, v)) {
         querySelector: () => null
     };
     const localStorage = {
+        get length() { return storage.size; },
+        key: index => [...storage.keys()][index] ?? null,
         getItem: k => storage.get(k) ?? null,
         setItem: writeSave,
         removeItem: k => storage.delete(k)

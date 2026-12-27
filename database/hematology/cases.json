@@ -78,8 +78,8 @@
         "primaryDept": "hematology"
       },
       {
-        "id": "aa2",
-        "label": "再生障碍性贫血",
+        "id": "thalassemia",
+        "label": "地中海贫血",
         "correct": false,
         "primaryDept": "hematology"
       }

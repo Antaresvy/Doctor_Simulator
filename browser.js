@@ -12,7 +12,6 @@ async function createClinicEngine() {
     let engine, response;
     let originalSave = null;
     let saveBaseline = null;
-    let backupPending = false;
     let backupKey = `${key}.before-case-index-v1.bak`;
     let restoreWarning;
     let saveError;
@@ -28,6 +27,28 @@ async function createClinicEngine() {
         new Uint8Array(engine.memory.buffer, ptr, bytes.length).set(bytes);
     }
 
+    function backUpOriginal() {
+        if (originalSave === null) return;
+        // Check only this game's backup namespace. A previous tab or a reload
+        // after a rejected primary save may already have secured this exact
+        // original under another timestamp (or a migration suffix).
+        for (let i = 0; i < localStorage.length; i++) {
+            const existing = localStorage.key(i);
+            if (existing?.startsWith(`${key}.`) && existing.endsWith('.bak') &&
+                localStorage.getItem(existing) === originalSave) return;
+        }
+        let candidate = backupKey;
+        for (let i = 1; ; i++) {
+            const prior = localStorage.getItem(candidate);
+            if (prior === originalSave) return;
+            if (prior === null) {
+                localStorage.setItem(candidate, originalSave);
+                return;
+            }
+            candidate = backupKey.replace(/\.bak$/, `.${i}.bak`);
+        }
+    }
+
     const { instance } = await WebAssembly.instantiate(await clinicWasmBytes(), {
         browser: {
             random_bytes(ptr, length) {
@@ -38,19 +59,17 @@ async function createClinicEngine() {
             },
             persist(ptr, length) {
                 try {
+                    // The caller holds the same lock as older tabs while the WASM
+                    // transaction persists. Check null too: two new tabs may race.
                     if (localStorage.getItem(key) !== saveBaseline) {
                         saveError = '存档已在其他页面更新，请刷新后继续。';
                         return false;
                     }
-                    if (backupPending && originalSave !== null &&
-                        localStorage.getItem(backupKey) !== originalSave) {
-                        localStorage.setItem(backupKey, originalSave);
-                    }
-                    const nextSave = read(ptr, length);
-                    localStorage.setItem(key, nextSave);
-                    saveBaseline = nextSave;
+                    backUpOriginal();
+                    const next = read(ptr, length);
+                    localStorage.setItem(key, next);
+                    saveBaseline = next;
                     originalSave = null;
-                    backupPending = false;
                     return true;
                 } catch {
                     return false;
@@ -70,13 +89,11 @@ async function createClinicEngine() {
         if (!restored) {
             // Leave the original untouched on reload, including when storage is full.
             originalSave = saved;
-            backupPending = true;
             backupKey = `${key}.${Date.now()}.bak`;
             restoreWarning = '无法恢复进度，原存档已保留。' + response.error +
                 '。如开始新游戏，会先备份原存档。';
         } else if (response.skipped !== null) {
             originalSave = saved;
-            backupPending = true;
             if (response.skipped > 0) {
                 restoreWarning = `已跳过 ${response.skipped} 条无效的图鉴、变体或近期病例记录。下次保存时会备份原存档。`;
             }
@@ -121,7 +138,7 @@ async function createClinicEngine() {
             return result;
         };
         if (action.kind === 'view') return run();
-        return navigator.locks.request(key, {mode: 'exclusive'}, run);
+        return navigator.locks.request('clinic-save', {mode: 'exclusive'}, run);
     };
 }
 

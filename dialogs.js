@@ -249,7 +249,7 @@ function updateConsultButtonState(p) {
     if (!btnConsult) return;
     if (!p || p.inSurgery) {
         btnConsult.disabled = true;
-        btnConsult.title = p?.inSurgery ? '患者正在手术中' : '请先给出诊断';
+        btnConsult.title = p?.inSurgery ? surgeryStageName(p.surgeryState.phase) : '请先给出诊断';
         return;
     }
     if (!p.diagnosisId) {
@@ -260,6 +260,11 @@ function updateConsultButtonState(p) {
     if (p.options.wardPlan) {
         btnConsult.disabled = !p.options.treatment.canOrderConsult;
         btnConsult.title = btnConsult.disabled ? '当前不可申请会诊' : '申请会诊';
+        return;
+    }
+    if (p.consultCompleted) {
+        btnConsult.disabled = true;
+        btnConsult.title = '本次接诊已完成会诊';
         return;
     }
     const diag = p.caseData.diagnosisOptions.find(o => o.id === p.diagnosisId);
@@ -378,7 +383,7 @@ function openSurgeryModal(patientId) {
 function openConsultModal(patientId) {
     const p = gameState.patients.find(pp => pp.uid === patientId);
     if (!p || p.inSurgery) return;
-    if (!p.diagnosisId) return;
+    if (!p.diagnosisId || (!p.options.wardPlan && p.consultCompleted)) return;
     const diag = p.caseData.diagnosisOptions.find(o => o.id === p.diagnosisId);
     if (!diag || (p.options.wardPlan ? !p.options.treatment.canOrderConsult : diag.primaryDept === gameState.department)) return;
     const showHint = !p.options.wardPlan && isClinicalHintActive('consult');
@@ -639,15 +644,20 @@ function openDeviceModal(patientId) {
         });
 }
 
+function canVacateWard(item) {
+    return item?.status === 'active' && item.slotKey?.startsWith('wd-') &&
+        !item.inSurgery && !item.ward_plan_due_at;
+}
+
 function showUrgentWardVacate(p) {
     const wardPatients = gameState.patients
-        .filter(item => item.status === 'active' && item.slotKey?.startsWith('wd-') && !item.inSurgery)
+        .filter(canVacateWard)
         .sort((a, b) => a.slotKey.localeCompare(b.slotKey));
     let html = `<div class="modal-header"><h2>加急腾床 · ${escapeHtml(p.name)}</h2>
         <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
         <div class="modal-body">${wardPatients.length
             ? '<p>请选择一名当前病房患者办理出院：</p>'
-            : '<p>当前病房患者均在手术中，暂无法加急腾床。</p>'}`;
+            : '<p>当前病房患者均在手术或留观处置中，暂无法加急腾床。</p>'}`;
     wardPatients.forEach(patient => {
         html += `<div class="short-list-option" data-urgent-discharge-uid="${escapeHtml(patient.uid)}" role="button" tabindex="0" style="cursor:pointer;">
             <span>${escapeHtml(patient.name)}</span>
@@ -663,8 +673,7 @@ function showUrgentWardVacate(p) {
             const chosen = gameState.patients.find(item =>
                 item.uid === row.dataset.urgentDischargeUid
             );
-            if (!chosen || chosen.status !== 'active' ||
-                !chosen.slotKey?.startsWith('wd-')) return;
+            if (!canVacateWard(chosen)) return;
             clinical(p, 'expedite', [chosen.uid]);
         };
         row.addEventListener('click', choosePatient);
@@ -713,16 +722,10 @@ function handleTransfer(patientId) {
         }
         return;
     }
-    if (!freeWard) {
-        // 已在病房的患者保持原有转科流程。
-        showModal('病房满员', '病房已满，可以申请转科或加急腾床。', [{
-            label: '申请转科',
-            action: () => { closeModal(); clinical(p, 'transfer'); },
-            cls: 'btn-secondary'
-        }, { label: '取消', action: () => closeModal(), cls: 'btn-secondary' }]);
-        return;
-    }
-    clinical(p, 'admit');
+    showModal('申请转科', '患者已在病房，可以申请转科。', [
+        { label:'申请转科', action:() => { closeModal(); clinical(p, 'transfer'); } },
+        { label:'取消', action:closeModal, cls:'btn-secondary' }
+    ]);
 }
 
 function openDoctorModal() {
@@ -752,7 +755,7 @@ function openDoctorModal() {
             <div class="doctor-effects"><span>精力耗时 ×${(snapshot.effects.timeTenths/10).toFixed(1)}</span><span>经济 ×${(snapshot.effects.incomeTenths/10).toFixed(1)}</span><span>病历遮挡 ${snapshot.effects.mask}%</span></div>
             <p class="doctor-note">压力达到 100 时本班失败。等待可缓解压力，恢复精力、专注和士气。</p>
             <details class="doctor-rules"><summary>状态变化</summary>
-                <p>正确诊断减压 2，专注与士气各恢复 2。误诊增加 3–5 点压力，精力、专注与士气各减少 1–3 点。每实际等待满 5 分钟，压力减少 1，精力、专注和士气各恢复 1；夜班工作每 10 分钟额外增加 1 点压力并消耗 1 点精力。</p>
+                <p>每名患者首次正确诊断减压 2，专注与士气各恢复 2。误诊增加 3–5 点压力，精力、专注与士气各减少 1–3 点。每实际等待满 5 分钟，压力减少 1，精力、专注和士气各恢复 1；夜班工作每 10 分钟额外增加 1 点压力并消耗 1 点精力。</p>
                 <p>专注低于 60 时病历开始模糊。精力和熟练只影响新开的检查。每 7 班（第 1、8 班开始）重置四项状态，同周内跨班保留。</p>
             </details>
             <section class="doctor-ledger">
@@ -762,7 +765,7 @@ function openDoctorModal() {
             <details class="doctor-rules"><summary>经济结算规则</summary>
                 <p>结诊按 80 分为及格线（固定奖励不叠加士气倍率）：90–100 分（优秀）奖 15 经济并减压 4；80–89 分（良好）奖 8 经济；70–79 分（存在不足）扣分且压力 +6；50–69 分（存在遗漏）压力 +14 并按缺漏/错误条目每项扣 8 经济；50 分以下（严重遗漏）压力 +20 并每项扣 12 经济。</p>
                 <p>误诊结算：误诊且治疗无效压力 +18、扣 25 经济；误诊但治疗有效压力 +6、扣 8 经济（不与缺漏条目重复扣款）。</p>
-                <p>诊疗中奖励：查体 +10、每项推荐检查 +6、首次正确诊断 +15。正确诊断后首次好转 +20，有效用药或处置另奖 9。诊断和治疗各自每满 3 连击固定奖 20，压力 -8、士气 +5。错药恶化扣 8 经济，多余药物/仪器/无指征手术每项扣 3 经济。余额最低为 0，跨班保留，士气只影响正收益。</p>
+                <p>诊疗中奖励：查体 +10、每项推荐检查 +6、首次正确诊断 +15。正确诊断后首次好转 +20，有效用药或处置另奖 9。诊断和治疗各自每满 3 连击固定奖 20，压力 -8、士气 +5。错药恶化扣 8 经济，多余药物/仪器/无指征手术每项扣 3 经济。未正常交班且没有正确治疗时，重开后前面已奖励的查体次数不重复发金币。余额最低为 0，跨班保留，士气只影响正收益。</p>
             </details>
         </div>`, {panelClass:'doctor-panel'});
     document.getElementById('modalClose').addEventListener('click', closeModal);
@@ -801,7 +804,7 @@ function openWardPlanModal(patient) {
                     ${plan.situation ? `<p>${escapeHtml(plan.situation)}</p>` : observationPendingText(plan, ready)}
                 </div>
                 ${patient.ward_plan_result ? '<p class="drug-muted">上一轮处置未完成。可修改已选项后重新提交，分数以最后一次为准。</p>' : ''}
-                ${ready ? group('drug', '用药', '可多选，避免重复镇静。') + group('care', '处置与去向', '可多选，按病情选择需要的处置。') : ''}
+                ${ready ? group('drug', '用药', '仅选一种。多选用药得 0 分，并计入额外医嘱处罚。') + group('care', '处置与去向', '可多选，按病情选择需要的处置。') : ''}
                 ${ready && !plan.missing.length ? '<p class="doctor-note">医嘱并行执行，以最长耗时为准。执行期间占床，其他患者可照常接诊。</p>' : ''}
             `}
         </div>

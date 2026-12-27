@@ -51,6 +51,7 @@ mod browser {
 
     fn apply(current: &mut Game, a: &V) -> Result<V, String> {
         let kind = a["kind"].as_str().unwrap_or_default();
+        let previous_hints = current.settings["hintsEnabled"].as_bool();
         if kind != "view" {
             // Match the desktop transaction: a rejected action or save cannot
             // advance the session beyond the last successfully written state.
@@ -63,10 +64,17 @@ mod browser {
             *current = next;
         }
         if kind == "settings" {
-            return Ok(json!({ "settings": current.settings }));
+            let mut patch = json!({ "settings": current.settings });
+            if previous_hints != current.settings["hintsEnabled"].as_bool() {
+                patch["options"] = V::Array(current.patients.iter().map(|p| current.options(p)).collect());
+                patch["used_hints"] = current.used_hints.into();
+                patch["score"] = current.score.into();
+                patch["stars"] = current.stars.into();
+            }
+            return Ok(patch);
         }
         let state = current.render_state(kind == "view");
-        current.last_feedback_events.clear();
+        if kind != "view" { current.last_feedback_events.clear(); }
         Ok(state)
     }
 

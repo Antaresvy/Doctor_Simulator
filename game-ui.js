@@ -103,6 +103,7 @@ document.addEventListener('keydown', event => {
     if (!items.length) return;
     const current=items.indexOf(document.activeElement);
     if (key==='Enter' && !event.repeat && (event.target===document.body || (current>=0 && ['select_difficulty','select_dept','briefing'].includes(screen)))) {
+        if (screen==='select_dept' && current>=0) items[current].click();
         const next={menu:'.title-choice.lead',select_difficulty:'#btnDiffNext',select_dept:'#btnDeptNext',briefing:'#btnStartShift'};
         if (next[screen]) { event.preventDefault(); document.querySelector(next[screen])?.click(); }
     }
@@ -114,7 +115,7 @@ document.addEventListener('keydown', event => {
     const index=current>=0?current:active;
     const item=items[index<0?0:(index+step+items.length)%items.length];
     item.focus();
-    if (screen==='select_difficulty' || screen==='briefing') item.click();
+    if (['select_difficulty','select_dept','briefing'].includes(screen)) item.click();
 });
 
 function coinIcon() {

@@ -32,7 +32,10 @@ const I18N_MESSAGES = {
         'settings.fontScale': '全局缩放',
         'settings.reduceMotion': '减少动效',
         'settings.language': '语言',
-        'settings.languageNote': '当前病历正文、药品/检查数据库及系统通知仍为简体中文。',
+        'wizard.next': '下一步',
+        'wizard.back': '返回',
+        'wizard.start': '开始值班',
+        'settings.languageNote': '英文仅覆盖部分菜单和控件。病例、数据库、通知及部分界面仍为简体中文。',
         'settings.hintsEnabled': '临床提示（本班总分 ×0.80）',
         'settings.plainLabGuide': '检查通俗解读',
         'settings.labGuideNote': '自动模式仅在简单、普通难度开启。高亮与解读不扣分。',
@@ -65,6 +68,12 @@ const I18N_MESSAGES = {
         'hud.device': '仪器',
         'hud.consult': '会诊',
         'hud.surgery': '预约手术',
+        'surgery.preparing': '术前准备',
+        'surgery.operating': '手术中',
+        'surgery.preparingTime': '剩余 {minutes} 分钟 · 预计 {time} 开始手术',
+        'surgery.operatingTime': '剩余 {minutes} 分钟 · 预计 {time} 回床',
+        'surgery.preparingNote': '准备期间危重倒计时继续，暂不能办理转床或重复预约。',
+        'surgery.operatingNote': '手术期间暂停危重倒计时并锁定常规操作。',
         'hud.fullChart': '查看完整病历',
         'hud.finishDiag': '结束诊断',
         'hud.discharge': '办理出院'
@@ -101,7 +110,10 @@ const I18N_MESSAGES = {
         'settings.fontScale': 'Global Scale',
         'settings.reduceMotion': 'Reduce Motion',
         'settings.language': 'Language',
-        'settings.languageNote': 'UI menus and controls switch to English; medical cases and drug database remain in Simplified Chinese.',
+        'wizard.next': 'Next',
+        'wizard.back': 'Back',
+        'wizard.start': 'Start shift',
+        'settings.languageNote': 'English translation is partial. Some controls, cases, databases and notifications remain in Simplified Chinese.',
         'settings.hintsEnabled': 'Clinical Hints (shift score ×0.80)',
         'settings.plainLabGuide': 'Plain-language reports',
         'settings.labGuideNote': 'Auto enables highlights and explanations on Easy and Normal. No score penalty.',
@@ -134,6 +146,12 @@ const I18N_MESSAGES = {
         'hud.device': 'Devices',
         'hud.consult': 'Consult',
         'hud.surgery': 'Surgery',
+        'surgery.preparing': 'Preparing for surgery',
+        'surgery.operating': 'In surgery',
+        'surgery.preparingTime': '{minutes} min left · surgery starts at {time}',
+        'surgery.operatingTime': '{minutes} min left · return to bed at {time}',
+        'surgery.preparingNote': 'The critical countdown continues during preparation. Transfer and rebooking are unavailable.',
+        'surgery.operatingNote': 'The critical countdown and routine actions are paused during surgery.',
         'hud.fullChart': 'Full Chart',
         'hud.finishDiag': 'Finish Visit',
         'hud.discharge': 'Discharge'
@@ -154,4 +172,13 @@ function applyLanguagePreference() {
     if (typeof document !== 'undefined') {
         document.documentElement.lang = currentLanguage();
     }
+}
+
+function surgeryStageName(phase) {
+    return t(phase === 'preparing' ? 'surgery.preparing' : 'surgery.operating');
+}
+
+function surgeryStageTiming(state) {
+    return t(state.phase === 'preparing' ? 'surgery.preparingTime' : 'surgery.operatingTime')
+        .replace('{minutes}', String(state.remainingMinutes)).replace('{time}', formatTime(state.completeAt));
 }

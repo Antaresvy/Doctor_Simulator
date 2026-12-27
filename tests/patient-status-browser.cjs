@@ -37,6 +37,29 @@ async function run(browser,width,height){
         await click('#btnReassessment');await click('#reassessForm input[value="'+choice+'"]');await click('#reassessConfirm');await settle();
         assert.equal(await page.evaluate(()=>snapshot.patients[0].reassessment_result.points),10);
         await check('已完成首轮处置');await resume();await check('已完成首轮处置');
+        // Persist each actual phase in a real game save, then reload. The preparation
+        // deadline and expected return are different and must not be interchanged.
+        for (const preparing of [true,false]) {
+            const expected=await page.evaluate(({key,preparing})=>{
+                const g=JSON.parse(localStorage.getItem(key)),p=g.patients[0],s=snapshot.surgeries[0];
+                g.critical_enabled=true;
+                Object.assign(p,{surgery_id:s.id,surgery_until:g.now+43,surgery_preparing:preparing,
+                    surgery_prep_until:preparing ? g.now+8 : 0,critical:true,unstable:true,stabilized:false,countdown:26});
+                localStorage.setItem(key,JSON.stringify(g));
+                return formatTime(preparing ? g.now+8 : g.now+43);
+            },{key,preparing});
+            await resume();
+            const phase=preparing?'术前准备':'手术中';
+            assert.equal(await page.locator('.narrative-meta .pill-info').innerText(),phase);
+            assert.equal(await page.locator('[data-slot="wd-01"] .slot-surgery-badge').innerText(),phase);
+            const banner=await page.locator('.surgery-status-banner').innerText();
+            assert(banner.includes(expected));assert(banner.includes(preparing?'8 分钟':'43 分钟'));
+            assert(banner.includes(preparing?'继续':'暂停'));
+            assert.equal(await page.locator('[data-slot="wd-01"] .bed-alert').count(),preparing?1:0);
+            for (const sel of ['#btnSurgery','#btnTransfer','#btnDrug','#btnDischarge'])
+                assert(await page.locator(sel).isDisabled(),sel);
+            assert(await page.locator('#btnFullChart').isEnabled());
+        }
         console.log(width+'x'+height+': drawer and bed label track reassessment before, after, and on reload.');
     }finally{await context.close();}
 }
