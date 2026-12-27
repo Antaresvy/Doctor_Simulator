@@ -1420,13 +1420,10 @@ impl Game {
             if p.critical {
                 // Only a previously stabilized patient with a stopped clock starts
                 // a new period. A wrong surgery must never lengthen a live countdown.
-                let cd = if p.stabilized && p.countdown == 0 {
-                    p.critical_rescue_extension_used = false;
-                    p.critical_rescue_extension_minutes = 0;
-                    windows.for_case(p.data())
-                } else {
-                    p.countdown
-                };
+                if p.stabilized && p.countdown == 0 {
+                    p.begin_critical_episode(windows.for_case(p.data()));
+                }
+                let cd = p.countdown;
                 p.countdown = cd.min(cd.saturating_sub(15).max(15));
             }
             p.stabilized = false;

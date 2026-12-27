@@ -68,50 +68,10 @@ fn normal_critical_scale(candidates: &[usize], night: bool) -> f64 {
     (base_critical * other / (base_other * critical)).clamp(f64::MIN_POSITIVE, 1.)
 }
 
-// Computed once per advance; inspect the template only when a critical period starts.
-pub(super) struct CriticalWindows {
-    base: i32,
-    reviewed_joint: i32,
-}
-impl CriticalWindows {
-    pub(super) fn for_case(&self, case: &V) -> i32 {
-        if self.reviewed_joint > self.base
-            && regimens::requires_review(case)
-            && !case["wardPlan"].is_object()
-            && !ids(case, "correctDeviceIds").is_empty()
-            && regimens::has_medication_route(case)
-        {
-            self.reviewed_joint
-        } else {
-            self.base
-        }
-    }
-}
-
 impl Game {
     fn night(&self) -> bool {
         self.level % 2 == 0
     }
-    pub(super) fn critical_windows(&self) -> CriticalWindows {
-        let base = match self.difficulty.as_str() {
-            "easy" => 90,
-            "hard" => 55,
-            "hell" => 40,
-            _ => 70,
-        };
-        // Settlement is immediate on the second order. Cover the prerequisites and
-        // the longer first order, plus five actual minutes rather than a scaled action.
-        let reviewed_joint = self.minutes(5)
-            + self.minutes(10)
-            + self.minutes(5)
-            + self.minutes(5).max(self.minutes(10))
-            + 5;
-        CriticalWindows {
-            base,
-            reviewed_joint,
-        }
-    }
-
     pub(crate) fn start_shift(&mut self) {
         self.open_shift(Vec::new());
     }
@@ -362,7 +322,7 @@ impl Game {
         if self.patients.iter().any(|p| p.name == name) {
             name.push_str(&format!("（{}）", self.patients.len() + 1));
         }
-        let p = Patient {
+        let mut p = Patient {
             case: index,
             variant: self.patients.iter().filter(|p| p.case == index).count() as i32,
             name,
@@ -376,14 +336,8 @@ impl Game {
             spawn: self.now,
             complexity,
             severity: tier(complexity),
-            critical,
             needs_admission,
             face: c["initialFace"].as_str().unwrap_or("F0").into(),
-            countdown: if critical {
-                self.critical_windows().for_case(c)
-            } else {
-                0
-            },
             deterioration: interval,
             progression: if c["canBecomeCritical"] == true {
                 (interval * 0.8).max(20.)
@@ -392,6 +346,7 @@ impl Game {
             },
             ..Patient::default()
         };
+        if critical { p.begin_critical_episode(self.critical_windows().for_case(c)); }
         let classic = self.department != "psychiatry";
         let ward = classic && (self.night() || critical || needs_admission);
         self.place(p, ward, classic && self.night());
@@ -807,7 +762,7 @@ impl Game {
                 prior_exams.push(id.to_owned());
             }
         }
-        let visit = Patient {
+        let mut visit = Patient {
             prior_exams,
             diag_rewarded: p.diag_rewarded,
             first_wrong_tx_forgiven: p.first_wrong_tx_forgiven,
@@ -821,16 +776,11 @@ impl Game {
             complexity: p.complexity,
             severity: p.severity.max(2),
             needs_admission: ward,
-            critical,
             deterioration: 50.,
             progression: (p.data()["deteriorationInterval"].as_f64().unwrap_or(50.) * 0.8).max(20.),
-            countdown: if critical {
-                windows.for_case(p.data())
-            } else {
-                0
-            },
             ..Patient::default()
         };
+        if critical { visit.begin_critical_episode(windows.for_case(visit.data())); }
         self.place(visit, false, false);
     }
 
@@ -899,13 +849,11 @@ impl Game {
         p.stabilized = false;
         // This is a new return episode: it must qualify under the current shift's gate.
         p.critical_handoff = None;
-        p.critical = allow_critical && (current_critical || p.severity >= 5);
-        p.countdown = 0;
-        if p.critical {
-            p.critical_rescue_extension_used = false;
-            p.critical_rescue_extension_minutes = 0;
-            p.countdown = windows.for_case(p.data());
+        if allow_critical && (current_critical || p.severity >= 5) {
+            p.begin_critical_episode(windows.for_case(p.data()));
         } else {
+            p.critical = false;
+            p.countdown = 0;
             p.unstable = true;
         }
         let faces = &p.data()["faceProgression"];
@@ -1410,87 +1358,6 @@ impl Game {
     }
 }
 
-impl Patient {
-    fn progress_minute(
-        &mut self,
-        rate: f64,
-        windows: &CriticalWindows,
-        allow_critical: bool,
-        messages: &mut Vec<String>,
-    ) -> bool {
-        let was_unwell = self.critical || self.unstable;
-        let was_counting = self.critical && !self.stabilized;
-        let c = self.data();
-        if allow_critical
-            && !self.critical
-            && c["canBecomeCritical"] == true
-            && !self.stabilized
-            && !self.prevented
-        {
-            let penalty = if self.outcome == "worsened" { 1.6 } else { 1. };
-            self.progression -= rate
-                * penalty
-                * if self.correct == Some(false) {
-                    1.25
-                } else {
-                    1.
-                };
-            if self.progression <= 0. {
-                self.critical = true;
-                self.severity = 5;
-                self.complexity = (self.complexity - 12).clamp(-100, -91);
-                self.face = "F6".into();
-                self.critical_rescue_extension_used = false;
-                self.critical_rescue_extension_minutes = 0;
-                self.countdown = windows.for_case(c);
-                messages.push("已转为危重，需立即处理".to_owned());
-            }
-        }
-        if was_unwell && !self.ward_plan_complete() {
-            self.deterioration -= rate;
-            if self.deterioration <= 0. {
-                // Preserve easy's legacy grace period, without applying the higher
-                // difficulty rates twice (the minute is already scaled above).
-                self.deterioration = if self.critical { 35. } else { 50. } / rate.min(1.);
-                if self.severity < 5 {
-                    self.severity += 1;
-                    self.complexity = (self.complexity
-                        + c["deteriorationStep"].as_i64().unwrap_or(-12) as i32)
-                        .max(-100);
-                    for i in [1, 0] {
-                        if c["complexityProgression"][i]
-                            .as_i64()
-                            .is_some_and(|t| self.complexity as i64 <= t)
-                        {
-                            if let Some(face) = c["faceProgression"][i + 1].as_str() {
-                                self.face = face.into();
-                            }
-                            break;
-                        }
-                    }
-                    messages.push("病情加重".to_owned());
-                }
-            }
-        }
-        was_counting && self.tick_countdown(messages)
-    }
-
-    // Return the deadline event; the game owns the actual terminal transition,
-    // so countdown and current-clock expiry cannot write two death ledgers.
-    fn tick_countdown(&mut self, messages: &mut Vec<String>) -> bool {
-        let old = self.countdown;
-        self.countdown = self.countdown.saturating_sub(1).max(0);
-        if self.countdown <= 0 {
-            messages.push("不幸去世".to_owned());
-            true
-        } else {
-            if old > 20 && self.countdown <= 20 {
-                messages.push(format!("危重 · 剩余约 {} 分钟", self.countdown));
-            }
-            false
-        }
-    }
-}
 
 #[cfg(test)]
 mod tests {

@@ -457,3 +457,9 @@ Codex 在五小时剩余 11%、周剩余 55% 时主动结束，保留了 19 项�
 **结构。** 新增 shift/patient_transition.rs，Game::record_patient_death 为活患→死亡状态、清除床位/检查/转介/返床/留观/手术待办及两类死亡账本的唯一写者；Patient::tick_countdown 和 progress_minute 返回到期结果，不再自行写死亡状态。重复终止返回 false。shift.rs 仍负责何时发通知、刷新评价、补床、医生耗费、失败阈值和同刻事件优先级，不改数值。
 
 **验证。** 先对 5fbbeeb 实包与原生做 characterization（6dc9667）：19 个隔离实体情景、133 个完整回复/持久化存档哈希与随机调用字节序列，旧包独立重跑一致；8类服务状态/两个死亡入口、两个模式同刻死亡阈值、读回不重复记账等原生测试先绿。提取后同一实包差分133/133逐字相同，原生两测试绿；直接重复调用新终止入口另断言不再计数。T1纯重构，无源码行为修复、无远端动作，制品后续统一重建。
+
+### T1b · 新危重 episode 与分钟病情演化
+
+**结构与职责。** shift/patient_transition.rs 收拢 CriticalWindows、Game::critical_windows、Patient::begin_critical_episode 和 patient-level progress_minute/tick_countdown。排班入口继续决定到诊、定时复诊、监测返院、疾病演化及是否有危重名额；临床手术保留原惩罚和复发判断，只有已稳定且原计时为0的错误手术才调用新窗。首次发作的 critical/countdown/补时标记重置现在单一责任；非危重返院、门槛关闭、活跃危重、正常跨班继承与读回均不隐式开启新窗。父级 shift.rs 保留队列、时钟、每分钟事件顺序和加班逻辑，未提前进入 T2；clinical.rs 仅调整错误手术局部调用，不改治疗结算或 B4 标签。
+
+**验证至本次提交。** 原 17 条 deadline_tests 全绿（出生、真正新发作、计划/紧急返院、无名额不重置、错误手术活跃倒计时不延长、危重跨班）；2 条终止 characterization 全绿。原基线与最终实包19隔离情景133个完整回复/存档/RNG序列逐字相等；seed 1/2 跨班术前术中刷新与不刷新/额度控制、中途倒计时专项的旧新日志一致。WABT 1.0.39 release reference-types-off 校验及正负控制通过。全量压力、原生与真实包回归详见 T1最终验证记录；未改数值、存档字段、公共ABI、病例目录、用户主分支或远端。
