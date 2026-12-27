@@ -483,8 +483,13 @@ impl Game {
         // Reserve legitimate carryovers before considering ordinary charts, regardless
         // of save ordering. A closed gate still admits zero new crises.
         let mut fresh = g.critical_capacity().unwrap_or(usize::MAX).saturating_sub(inherited);
+        let live_shift = g.phase == "game";
         for patient in &mut g.patients {
-            if patient.status == "examining" && patient.pending_exams.is_empty() {
+            // Only a live chart can resume a stranded service. Early handoff
+            // cancels the pending orders but keeps the patient's historical
+            // examination status; reading that settled snapshot must not mark
+            // the cancelled examination as completed or queue a new return.
+            if live_shift && patient.status == "examining" && patient.pending_exams.is_empty() {
                 patient.status = "waiting".into();
                 patient.slot.clear();
                 patient.exam_returning = true;

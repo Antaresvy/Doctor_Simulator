@@ -37,5 +37,23 @@ const key='com.antares.clinic-in-session.web.demo-v1';
         assert.match(receiptText,/847\s*→\s*782\s*（-65）/,'rendered receipt must match final score');
         assert.deepEqual(errors,[]);
         console.log('PASS actual browser receipt modal reports final 59→48, 847→782');
+        await start('normal');await act({kind:'exam',i:0,choices:['tsh']});await act({kind:'finish'});
+        const before=await page.evaluate(key=>({
+            exact:localStorage.getItem(key),
+            state:[snapshot.now,snapshot.phase,snapshot.patients[0].status,snapshot.patients[0].exam_returning,snapshot.patients[0].pending_exams,snapshot.patients[0].exams]
+        }),key);
+        assert.deepEqual(before.state,[480,'handoff','examining',false,[],[]]);
+        await page.reload();await page.waitForSelector('#btnCampaign');await page.evaluate(()=>sequence);
+        const after=await page.evaluate(key=>({
+            exact:localStorage.getItem(key),
+            state:[snapshot.now,snapshot.phase,snapshot.patients[0].status,snapshot.patients[0].exam_returning,snapshot.patients[0].pending_exams,snapshot.patients[0].exams]
+        }),key);
+        assert.deepEqual(after.state,before.state,'page reload cannot convert historical cancelled exams into a completed return');
+        assert.equal(after.exact,before.exact,'page reload must not write the saved chart');
+        await act({kind:'retry'});
+        assert(await page.evaluate(()=>snapshot.phase==='game'&&snapshot.patients.every(p=>!p.carried&&!p.exam_returning&&!p.pending_exams.length)));
+        assert.deepEqual(errors,[]);
+        console.log('PASS browser reload preserves early-handoff exam history and clean retry');
+
     }finally{await ctx.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

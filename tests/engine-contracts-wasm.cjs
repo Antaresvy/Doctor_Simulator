@@ -61,3 +61,25 @@ function auditReplay() {
     assert.deepEqual(e.restore().patients[0].report.receipt,receipt);
     console.log('PASS same-time bed assignment receipt agrees with final rating/score: 48 / 782');
 }
+
+{
+    const e=boot();
+    e.start('normal');
+    const exam=e.act('exam',0,['tsh']);
+    assert.deepEqual(exam.patients[0].pending_exams,[{due_at:496,id:'tsh'}]);
+    const final=e.act('finish'), saved=e.save;
+    const readback=e.restore();
+    const state=v=>[v.now,v.phase,v.patients[0].status,v.patients[0].slot,v.patients[0].pending_exams,v.patients[0].exam_returning,v.patients[0].exams];
+    assert.equal(final.phase,'handoff');
+    assert.equal(final.now,480);
+    assert.equal(final.patients[0].status,'examining');
+    assert.deepEqual(final.patients[0].pending_exams,[]);
+    assert.equal(final.patients[0].exam_returning,false);
+    assert.deepEqual(state(readback),state(final),'historical early handoff must not pretend canceled exams returned');
+    assert.deepEqual(readback.stats,final.stats);
+    assert.deepEqual(e.save,saved,'readback must not overwrite the original save');
+    const retried=e.act('retry');
+    assert.equal(retried.phase,'game');
+    assert(retried.patients.every(p=>!p.carried&&!p.exam_returning&&!p.pending_exams.length));
+    console.log('PASS early handoff cancelled exam snapshot unchanged after restore, clean retry');
+}

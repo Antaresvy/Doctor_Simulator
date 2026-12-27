@@ -2501,6 +2501,84 @@ mod tests {
     }
 
     #[test]
+    fn historical_handoff_preserves_cancelled_exams_across_restore_and_retry() {
+        for level in [1,2] {
+            let mut g = day();
+            g.mode = "endless".into();
+            g.level = level;
+            g.critical_enabled = false;
+            g.now = if level == 1 { 480 } else { 1020 };
+            g.end = if level == 1 { 1020 } else { 1920 };
+            g.next_arrival = 0;
+            g.spawn(0);
+            g.apply(&json!({"kind":"exam","i":0,"choices":["tsh"]})).unwrap();
+            assert_eq!(g.patients[0].status, "examining");
+            assert!(!g.patients[0].pending_exams.is_empty());
+            let clock = g.now;
+            g.apply(&json!({"kind":"finish"})).unwrap();
+            assert_eq!((g.phase.as_str(),g.now,g.early),("handoff",clock,true));
+            let p = &g.patients[0];
+            assert_eq!(p.status,"examining");
+            assert!(p.slot.is_empty() && p.pending_exams.is_empty() && !p.exam_returning && p.exams.is_empty());
+            let saved = serde_json::to_value(p).unwrap();
+            let mut restored = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+            assert_eq!(serde_json::to_value(&restored.patients[0]).unwrap(),saved);
+            assert_eq!((restored.score,restored.rating,restored.now),(g.score,g.rating,g.now));
+            assert!(restored.apply(&json!({"kind":"next"})).is_err(),"early finish is not a valid advance");
+            restored.apply(&json!({"kind":"retry"})).unwrap();
+            assert_eq!((restored.phase.as_str(),restored.level),("game",level));
+            assert!(restored.patients.iter().all(|p| !p.carried && !p.exam_returning && p.pending_exams.is_empty()));
+        }
+    }
+
+    #[test]
+    fn empty_exam_queue_is_repaired_only_for_the_live_simulation() {
+        let mut live = day();
+        live.critical_enabled = false;
+        live.spawn(0);
+        let patient = &mut live.patients[0];
+        patient.status = "examining".into();
+        patient.slot.clear();
+        patient.pending_exams.clear();
+        for phase in ["game","handoff","fail"] {
+            let mut g = live.clone();
+            g.phase = phase.into();
+            let restored = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+            let p = &restored.patients[0];
+            assert_eq!((p.status.as_str(),p.exam_returning),if phase == "game" {("waiting",true)} else {("examining",false)},"phase={phase}");
+            assert!(p.pending_exams.is_empty() && p.exams.is_empty());
+        }
+    }
+
+    #[test]
+    fn ordinary_exam_followthrough_finishes_and_next_shift_does_not_carry_it() {
+        let mut g = day();
+        g.mode = "endless".into();
+        g.critical_enabled = false;
+        g.difficulty = "easy".into();
+        g.now = g.end - 1;
+        g.next_arrival = 0;
+        g.spawn(0);
+        g.apply(&json!({"kind":"exam","i":0,"choices":["tsh"]})).unwrap();
+        assert_eq!(g.patients[0].status,"examining");
+        let due = g.patients[0].pending_exams[0].due_at;
+        g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+        assert_eq!((g.phase.as_str(), g.now), ("game", g.end));
+        assert!(g.exam_overtime);
+        g.apply(&json!({"kind":"standby_until_event"})).unwrap();
+        assert_eq!((g.phase.as_str(),g.patients[0].status.as_str(),g.now),("game","active",due));
+        assert!(g.patients[0].exams.iter().any(|e| e["id"]=="tsh"));
+        g.apply(&json!({"kind":"discharge","i":0})).unwrap();
+        assert_eq!(g.phase,"handoff");
+        assert!(!g.early);
+        let mut reload = Game::load(&serde_json::to_string(&g).unwrap()).unwrap();
+        assert_eq!(serde_json::to_value(&reload.patients[0]).unwrap(),serde_json::to_value(&g.patients[0]).unwrap());
+        reload.apply(&json!({"kind":"next","department":"psychiatry"})).unwrap();
+        assert_eq!(reload.level,2);
+        assert!(reload.patients.iter().all(|p| !p.carried && !p.exam_returning && p.pending_exams.is_empty()));
+    }
+
+    #[test]
     fn early_handoff_does_not_record_progress() {
         let mut g = day();
         g.finish(true);
