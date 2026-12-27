@@ -25,7 +25,7 @@
 引擎源码和数据库在 `engine/` 和 `database/` 中。仅修改引擎或数据库后需要重建：
 安装 Rust 和 `wasm32-unknown-unknown` 目标，再运行 `python3 engine/build.py`。新版 `web/generated/engine.js` 内嵌压缩后的 WebAssembly，无需额外引擎文件；网页启动需要支持 DecompressionStream 的现代浏览器。
 
-数据库目录与数据责任详见 [database/README.md](database/README.md)。
+数据库目录与数据责任详见 [database/README.md](database/README.md)，整体模块边界和统一开发入口见 [架构说明](docs/architecture.md) 与 [本机测试](tests/README.md)。
 
 各临床专科在 `database/departments/<科室目录>/`（耳鼻喉科为 `otorhinolaryngology`，内部 ID 仍为 `ent`） 中分别维护药品、检查及病例三份目录。新病例按公开专业指南创作，非真实病历，检验数值为游戏模拟；不适用或不宜实施的项目明确回报其状态，不虚构阴性结果。
 
