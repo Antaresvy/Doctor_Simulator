@@ -221,9 +221,13 @@ function updateShiftRatingDisplay() {
     }
 }
 
+// Only occupied, active charts have a patient panel to jump to.
+function getSelectablePatient(patientId) {
+    return gameState.patients.find(p => p.uid === patientId && p.status === 'active') || null;
+}
+
 function selectPatient(patientId, slotKey) {
-    const p = gameState.patients.find(pp => pp.uid === patientId);
-    if (!p || (p.status !== 'active' && p.status !== 'waiting')) return;
+    if (!getSelectablePatient(patientId)) return;
     gameState.selectedPatientId = patientId;
     if (typeof openMobileDrawerState === 'function') {
         openMobileDrawerState();
@@ -235,8 +239,7 @@ function selectPatient(patientId, slotKey) {
 }
 
 function getSelectedPatient() {
-    return gameState.patients.find(p => p.uid === gameState.selectedPatientId && p.status === 'active') ||
-        null;
+    return getSelectablePatient(gameState.selectedPatientId);
 }
 
 function getPatientBySlot(slotKey) {

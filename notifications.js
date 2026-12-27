@@ -512,7 +512,8 @@ function renderNotifications() {
         } else if (n.type === 'return_urgent') {
             const slotText = n.slotKey === 'waiting' ? '候诊队列' : getSlotLabel(n.slotKey);
             nameLine = `${escapeHtml(n.name)} · ${escapeHtml(slotText)}`;
-            bodyText = `${escapeHtml(n.text)} · 点击立即查看`;
+            bodyText = escapeHtml(n.text);
+            if (getSelectablePatient(n.patientId)) bodyText += ' · 点击立即查看';
         }
 
         const tagClass = n.type === 'return_urgent' ? 'notif-tag notif-tag-urgent' : 'notif-tag';
@@ -556,10 +557,10 @@ function handleNotifClick(notifId) {
     // patient. Opening details, explicit dismissal and the message box still
     // mark messages read; automatic card expiry remains unchanged.
     const dismissClicked = jump => {
-        const patient = gameState.patients.find(p => p.uid === notif.patientId);
-        const canJump = jump && patient && ['active','waiting'].includes(patient.status);
+        const canJump = Boolean(jump && getSelectablePatient(notif.patientId));
         if (!canJump || !gameState.settings.keepUnreadInStack) markNoticeRead(notif.noticeId);
-        dismissNotification(notifId, jump);
+        dismissNotification(notifId, canJump);
+        return canJump;
     };
     if (notif.meta?.receipt) {
         dismissClicked(false);
@@ -581,8 +582,8 @@ function handleNotifClick(notifId) {
     }
     if (notif.type === 'lab' || (notif.type === 'admit' && typeof notif.text === 'string' && notif.text.includes('检查结果已回'))) {
         const patientId = notif.patientId;
-        dismissClicked(true);
-        const examEl = document.getElementById('patientExamResults');
+        const jumped = dismissClicked(true);
+        const examEl = jumped && document.getElementById('patientExamResults');
         if (examEl) {
             examEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } else if (patientId) {
@@ -599,8 +600,7 @@ function handleNotifClick(notifId) {
         return;
     }
     if (notif.type === 'referral') {
-        const patient = gameState.patients.find(p => p.uid === notif.patientId);
-        dismissClicked(patient?.status === 'active');
+        dismissClicked(true);
         return;
     }
     if (notif.type === 'admit' || notif.type === 'followup' || notif.type === 'return_urgent' || notif.type === 'surgery_ok' || notif.type === 'surgery_warn') {
@@ -666,7 +666,7 @@ function openMessageBoxModal() {
         const p = uid ? gameState.patients.find(row => row.uid === uid) : null;
         const who = p ? p.name : '值班室';
         const slotText = entry.slot ? (entry.slot === 'waiting' ? '候诊队列' : getSlotLabel(entry.slot)) : '';
-        const clickable = p && ['active', 'waiting'].includes(p.status);
+        const clickable = Boolean(getSelectablePatient(uid));
         return `<li class="msgbox-item kind-${escapeHtml(entry.kind || 'system')}${clickable ? ' is-clickable' : ''}"${clickable ? ` data-msg-patient="${escapeHtml(uid)}" data-msg-slot="${escapeHtml(p.slotKey || entry.slot)}"` : ''}>
             <div class="msgbox-meta">
                 <span class="msgbox-tag">${escapeHtml(kindLabel(entry))}</span>
