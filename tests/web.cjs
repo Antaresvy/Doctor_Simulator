@@ -1,5 +1,5 @@
 // With Playwright installed: CHROMIUM=/path/to/chrome node tests/web.cjs
-const {chromium} = require('playwright');
+const {launchClinicBrowser,createClinicContext,settleAction} = require('./support/browser.cjs');
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const path = require('node:path');
@@ -71,7 +71,7 @@ async function checkPatientSheet(page) {
 
 async function run(browser, width, height, errors) {
     const touch = width < 1024;
-    const context = await browser.newContext({
+    const context = await createClinicContext(browser,{
         viewport: {width, height}, isMobile: touch, hasTouch: touch, offline: true,
         reducedMotion: width === 390 ? 'no-preference' : 'reduce'
     });
@@ -99,7 +99,7 @@ async function run(browser, width, height, errors) {
     const press = async locator => locator.first()[touch ? 'tap' : 'click']();
     const click = selector => press(page.locator(selector));
     const wait = fn => page.waitForFunction(fn);
-    const settle = () => page.evaluate(async () => { await sequence; });
+    const settle = () => settleAction(page);
     const more = async () => { if (touch) await click('#btnMobileMore'); };
     const closeDrawer = async () => { if (touch) await click('#btnCloseDrawer'); };
     const pick = async i => {
@@ -300,7 +300,7 @@ async function run(browser, width, height, errors) {
 
 // Exercise the shipped browser/WASM entry point, not just the source JSON.
 async function checkCardiology(browser, errors) {
-    const context = await browser.newContext({viewport:{width:1366,height:768},offline:true,reducedMotion:'reduce'});
+    const context = await createClinicContext(browser,{viewport:{width:1366,height:768},offline:true,reducedMotion:'reduce'});
     const page = await context.newPage();
     page.setDefaultTimeout(6500);
     page.on('pageerror', e => errors.push(e.message));
@@ -310,7 +310,7 @@ async function checkCardiology(browser, errors) {
     const optionalResult = require('../database/cardiology/exams.json').resultsByCase[caseId].nt_probnp;
     const coreResult = cardiologyCases.find(c => c.id === caseId).exams.find(e => e.id === 'echo').result;
     const click = selector => page.locator(selector).first().click();
-    const settle = () => page.evaluate(async () => { await sequence; });
+    const settle = () => settleAction(page);
     try {
         await page.goto(url);
         await click('#btnCampaign');
@@ -397,7 +397,7 @@ async function checkCardiology(browser, errors) {
 }
 
 (async()=>{
-    const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
+    const browser = await launchClinicBrowser();
     const errors = [];
     try {
         const results = await Promise.allSettled([[390,844],[320,568],[844,390],[1366,768]].map(([w,h])=>run(browser,w,h,errors)));

@@ -1,17 +1,17 @@
 // Real offline browser regression: isolated contexts and synthetic save fixtures only.
 'use strict';
-const {chromium}=require('playwright');
+const {launchClinicBrowser,createClinicContext,settleAction} = require('./support/browser.cjs');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const key='com.antares.clinic-in-session.web.demo-v1';
 const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 async function run(browser,width,height){
-    const touch=width<1024,ctx=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,reducedMotion:'reduce',offline:true});
+    const touch=width<1024,ctx=await createClinicContext(browser,{viewport:{width,height},isMobile:touch,hasTouch:touch,reducedMotion:'reduce',offline:true});
     const page=await ctx.newPage();page.setDefaultTimeout(12000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     const click=s=>page.locator(s).first()[touch?'tap':'click']();
-    const settle=()=>page.evaluate(async()=>{await sequence});
+    const settle=()=>settleAction(page);
     const correction=page.locator('.clinical-correction');
     const state=()=>page.evaluate(()=>snapshot.patients[0]);
     const readCorrection=async re=>{assert(await correction.isVisible(),'latest correction must be visible: '+re);assert.match(await correction.innerText(),re)};
@@ -98,4 +98,4 @@ async function run(browser,width,height){
         console.log(`Clinical feedback ${width}x${height}: persistence, hints, supersession, risk and referral OK`);
     }finally{await ctx.close()}
 }
-(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM});try{for(const [w,h] of [[1366,768],[390,844],[320,568],[844,390]])await run(b,w,h)}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{const b=await launchClinicBrowser();try{for(const [w,h] of [[1366,768],[390,844],[320,568],[844,390]])await run(b,w,h)}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

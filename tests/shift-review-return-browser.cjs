@@ -4,13 +4,13 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
-const {chromium} = require('playwright');
+const {launchClinicBrowser,createClinicContext,settleAction} = require('./support/browser.cjs');
 const url = pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const key = 'com.antares.clinic-in-session.web.demo-v1';
 
 async function run(browser,width,height) {
     const touch = width < 1024;
-    const context = await browser.newContext({viewport:{width,height}, isMobile:touch,
+    const context = await createClinicContext(browser,{viewport:{width,height}, isMobile:touch,
         hasTouch:touch, offline:true, reducedMotion:'reduce'});
     try {
         const page=await context.newPage();
@@ -18,7 +18,7 @@ async function run(browser,width,height) {
         const errors=[];
         page.on('pageerror', e=>errors.push(e.message));
         const click=s=>page.locator(s).first()[touch?'tap':'click']();
-        const settle=()=>page.evaluate(async()=>{await sequence;});
+        const settle=()=>settleAction(page);
         const state=()=>page.evaluate(()=>snapshot.patients[0]);
         const ledger=()=>page.evaluate(()=>({score:snapshot.score,coins:snapshot.coins,rating:snapshot.rating,
             stats:snapshot.stats,report:snapshot.patients[0].report}));
@@ -149,7 +149,7 @@ async function run(browser,width,height) {
     } finally {await context.close();}
 }
 (async()=>{
-    const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+    const browser=await launchClinicBrowser();
     try{for(const [w,h] of [[390,844],[1366,768]]) await run(browser,w,h);}
     finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

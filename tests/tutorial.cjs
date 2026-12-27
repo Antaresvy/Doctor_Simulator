@@ -1,5 +1,5 @@
 // Run in an isolated, offline browser with the same environment as tests/web.cjs.
-const {chromium} = require('playwright');
+const {launchClinicBrowser,settleAction} = require('./support/browser.cjs');
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const path = require('node:path');
@@ -13,7 +13,7 @@ async function tutorial(browser, width, height, dept, fixture) {
     page.setDefaultTimeout(4500);
     const click = async selector => {
         await page.locator(selector).first().click();
-        await page.evaluate(async () => { await sequence; });
+        await settleAction(page);
     };
     const clickVisibleTarget = async selector => {
         // Dynamic treatment actions can move after renderGameHUD updates the
@@ -58,7 +58,7 @@ async function tutorial(browser, width, height, dept, fixture) {
             return {x, y};
         });
         await page.mouse.click(point.x, point.y);
-        await page.evaluate(async () => { await sequence; });
+        await settleAction(page);
     };
     const next = () => click('#btnTutorialNext');
     const step = async id => {
@@ -193,7 +193,7 @@ async function tutorial(browser, width, height, dept, fixture) {
                 else {
                     // Admission dispatch is asynchronous under the cross-tab save lock.
                     // Wait for the patient to move and the tutorial target to be recomputed.
-                    await page.evaluate(async () => { await sequence; });
+                    await settleAction(page);
                     assert.match(await page.evaluate(() => getSelectedPatient()?.slotKey), /^wd-/);
                 }
                 await page.waitForFunction(() => !document.getElementById('modalBackdrop'));
@@ -297,7 +297,7 @@ async function feedback(browser) {
 
 
 (async () => {
-    const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
+    const browser = await launchClinicBrowser();
     try {
         await feedback(browser);
         const results = await Promise.allSettled([[1366,768,'general_surgery','ext_general_surgery_perianal_fistula'],[390,844,'psychiatry'],

@@ -1,4 +1,4 @@
-const {chromium} = require('playwright');
+const {launchClinicBrowser,createClinicContext} = require('./support/browser.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -6,9 +6,9 @@ const url = 'https://clinic.test/index.html';
 const key = 'com.antares.clinic-in-session.web.demo-v1';
 
 (async () => {
-    const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
+    const browser = await launchClinicBrowser();
     try {
-        const context = await browser.newContext({offline:true, reducedMotion:'reduce'});
+        const context = await createClinicContext(browser,{offline:true, reducedMotion:'reduce'});
         // Give both tabs a real secure origin without leaving the machine,
         // starting a server or relying on browser-specific file: storage rules.
         await context.route('https://clinic.test/**', async route => {

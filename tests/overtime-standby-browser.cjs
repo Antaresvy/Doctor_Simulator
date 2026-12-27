@@ -1,18 +1,18 @@
 // User-facing single smart wait button and actual shipped WASM, isolated saves.
 'use strict';
 const assert=require('node:assert/strict');
-const {chromium}=require('playwright');
+const {launchClinicBrowser,createClinicContext,settleAction} = require('./support/browser.cjs');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const key='com.antares.clinic-in-session.web.demo-v1';
 async function run(browser,width,height){
  const touch=width<1024;
- const ctx=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,offline:true,reducedMotion:'reduce'});
+ const ctx=await createClinicContext(browser,{viewport:{width,height},isMobile:touch,hasTouch:touch,offline:true,reducedMotion:'reduce'});
  try{
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const click=s=>page.locator(s).first()[touch?'tap':'click']();
-  const settle=()=>page.evaluate(async()=>{await sequence;});
+  const settle=()=>settleAction(page);
   const wait=async()=>{if(touch)await click('#btnMobileMore'); const b=page.locator('#btnWait');await b.waitFor({state:'visible'});assert(await b.isEnabled());assert.equal((await b.textContent()).trim(),'等待');assert.equal(await page.locator('#btnStandby15,#btnStandby30,#btnStandby60').count(),0);await click('#btnWait');await settle();};
   await page.goto(url);for(const s of ['#btnCampaign','[data-diff=normal]','#btnDiffNext','[data-dept=psychiatry]','#btnDeptNext','#btnTutorialDecline','#btnStartShift'])await click(s);
   await page.waitForSelector('#btnDoctor');await settle();
@@ -35,4 +35,4 @@ async function run(browser,width,height){
   assert.deepEqual(errors,[]);console.log(`PASS ${width}x${height}: single wait, final exam >15m, arrival, exam overtime and rescue cap`);
  }finally{await ctx.close()}
 }
-(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM});try{for(const [w,h] of [[1366,768],[390,844]])await run(browser,w,h);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{const browser=await launchClinicBrowser();try{for(const [w,h] of [[1366,768],[390,844]])await run(browser,w,h);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

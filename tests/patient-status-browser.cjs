@@ -1,18 +1,18 @@
 // Regression for the reported case. Offline context uses a synthetic game save only.
 'use strict';
 const assert=require('node:assert/strict');
-const {chromium}=require('playwright');
+const {launchClinicBrowser,createClinicContext,settleAction} = require('./support/browser.cjs');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const key='com.antares.clinic-in-session.web.demo-v1';
 async function run(browser,width,height){
     const mobile=width<1024;
-    const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,offline:true,reducedMotion:'reduce'});
+    const context=await createClinicContext(browser,{viewport:{width,height},isMobile:mobile,hasTouch:mobile,offline:true,reducedMotion:'reduce'});
     try {
         const page=await context.newPage();
         const click=s=>page.locator(s).first()[mobile?'tap':'click']();
-        const settle=()=>page.evaluate(async()=>{await sequence;});
+        const settle=()=>settleAction(page);
         const check=async expected=>{
             assert.equal(await page.locator('.narrative-meta .pill-info').innerText(),expected);
             assert.equal(await page.locator('[data-slot="wd-01"] .slot-label').textContent(),expected);
@@ -64,6 +64,6 @@ async function run(browser,width,height){
     }finally{await context.close();}
 }
 (async()=>{
-    const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+    const browser=await launchClinicBrowser();
     try{for(const [w,h] of [[390,844],[1366,768]])await run(browser,w,h);}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
