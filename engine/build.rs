@@ -41,6 +41,44 @@ fn source_file(root: &Path, dir: &Path, name: &str, department: &str) -> PathBuf
     canonical
 }
 
+// Match the editable-schema validator's source discovery rule. A full
+// departmental three-file directory must be explicitly registered; unrelated
+// files and partially populated non-catalog folders are not departments.
+fn check_registered_catalog_directories(
+    root: &Path,
+    directory: &Path,
+    registered: &HashSet<PathBuf>,
+) {
+    if directory != root
+        && ["cases.json", "drugs.json", "exams.json"]
+            .iter()
+            .all(|name| directory.join(name).is_file())
+    {
+        assert!(
+            registered.contains(directory),
+            "unregistered specialty directory {}; register it or keep drafts outside database/",
+            directory.strip_prefix(root).unwrap_or(directory).display()
+        );
+    }
+    for entry in fs::read_dir(directory).unwrap_or_else(|error| {
+        panic!(
+            "cannot inspect database structure {}: {error}",
+            directory.display()
+        )
+    }) {
+        let entry = entry.expect("cannot inspect database directory entry");
+        // file_type does not follow symlinks; manifest source paths are
+        // independently canonicalized and confined to the database root.
+        if entry
+            .file_type()
+            .expect("cannot read database entry type")
+            .is_dir()
+        {
+            check_registered_catalog_directories(root, &entry.path(), registered);
+        }
+    }
+}
+
 fn main() {
     let db_path = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("../database");
     let db = db_path.canonicalize().unwrap_or_else(|error| {
@@ -86,16 +124,20 @@ fn main() {
             "duplicate specialty {department}"
         );
         department_order.push(department);
-        assert!(
-            directories.insert(directory),
-            "duplicate specialty directory {}",
-            directory.display()
-        );
-
         let dir = db.join(directory);
         let cases = source_file(&db, &dir, "cases.json", department);
         let drugs = source_file(&db, &dir, "drugs.json", department);
         let exams = source_file(&db, &dir, "exams.json", department);
+        let canonical_dir = dir.canonicalize().expect("invalid specialty directory");
+        assert!(
+            canonical_dir != db && canonical_dir.starts_with(&db),
+            "{department}: directory must stay inside database/"
+        );
+        assert!(
+            directories.insert(canonical_dir),
+            "duplicate specialty directory {}",
+            directory.display()
+        );
         let case_data = read_json(&cases);
         let cases_rows = rows(&case_data, &format!("{department}/cases.json"));
         assert!(!cases_rows.is_empty(), "{department}: no cases");
@@ -150,6 +192,7 @@ fn main() {
         }
     }
     assert!(primary, "missing primary psychiatry manifest entry");
+    check_registered_catalog_directories(&db, &db, &directories);
     let published_order: Vec<_> = rows(
         &baseline["departmentOrder"],
         "release-baseline.departmentOrder",
@@ -175,6 +218,20 @@ fn main() {
     let index = read_json(&db.join("case-index.json"));
     let slots: Vec<(String, Option<usize>)> = serde_json::from_value(index)
         .expect("case-index.json: expected [case ID, legacy slot] rows");
+    // Both Python schema validation and direct Cargo builds compare against
+    // this same frozen prefix; appended cases retain their own new indices.
+    let published_slots: Vec<(String, Option<usize>)> =
+        serde_json::from_value(baseline["caseIndexPrefix"].clone())
+            .expect("invalid release-baseline.caseIndexPrefix");
+    assert_eq!(
+        published_slots.len() as u64,
+        baseline["caseCount"].as_u64().expect("invalid caseCount"),
+        "release baseline caseIndexPrefix length mismatch"
+    );
+    assert!(
+        slots.starts_with(&published_slots),
+        "case-index.json published prefix changed; append new IDs with null old slot"
+    );
     let mut legacy = HashSet::new();
     for (id, old) in slots {
         assert!(

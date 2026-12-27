@@ -45,6 +45,27 @@ class SpecialtyManifestTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(expected, result.stderr, result.stderr)
 
+    def build_result(self):
+        path = self.root / "engine"
+        path.mkdir(exist_ok=True)
+        output = self.root / "out"
+        output.mkdir(exist_ok=True)
+        env = dict(os.environ, CARGO_MANIFEST_DIR=str(path), OUT_DIR=str(output))
+        return subprocess.run([os.environ["SPECIALTY_BUILD_SCRIPT"]], env=env,
+                              text=True, capture_output=True)
+
+    def verify_build(self, expected_error=None):
+        # The local validation runner supplies the actual compiled build script.
+        # Ordinary schema tests remain runnable with Python alone.
+        if not os.environ.get("SPECIALTY_BUILD_SCRIPT"):
+            return
+        result = self.build_result()
+        if expected_error is None:
+            self.assertEqual(result.returncode, 0, result.stderr)
+        else:
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn(expected_error, result.stderr)
+
     def test_existing_release_and_primary_exceptions(self):
         result = self.result("--release-baseline")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -69,6 +90,22 @@ class SpecialtyManifestTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("1083 case IDs", result.stdout)
         self.reject("release baseline counts differ", "--release-baseline")
+        self.verify_build()
+
+    def test_complete_unregistered_specialty_directory_rejected(self):
+        # A document or one non-specialty JSON file isn't itself a catalog.
+        (self.db / "reference").mkdir()
+        self.write("reference/cases.json", {"description": "standalone fixture"})
+        result = self.result("--release-baseline")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.verify_build()
+
+        # An actual complete three-file source, accidentally left unregistered.
+        forgotten = self.db / "proposal" / "unregistered"
+        shutil.copytree(self.db / "cardiology", forgotten)
+        self.reject("unregistered specialty directory")
+        self.reject("unregistered specialty directory", "--release-baseline")
+        self.verify_build("unregistered specialty directory")
 
     def test_missing_department_directory_has_explicit_source(self):
         shutil.rmtree(self.db / "nephrology")
@@ -160,6 +197,16 @@ class SpecialtyManifestTests(unittest.TestCase):
         slots[0], slots[1] = slots[1], slots[0]
         self.write("case-index.json", slots)
         self.reject("published prefix changed")
+        self.verify_build("published prefix changed")
+
+    def test_frozen_prefix_list_matches_existing_release_fingerprint(self):
+        baseline = self.read("release-baseline.json")
+        prefix = baseline["caseIndexPrefix"]
+        self.assertEqual(prefix, self.read("case-index.json")[:baseline["caseCount"]])
+        prefix[0], prefix[1] = prefix[1], prefix[0]
+        self.write("release-baseline.json", baseline)
+        self.reject("release baseline caseIndexPrefix digest changed")
+        self.verify_build("published prefix changed")
 
     @unittest.skipUnless(os.environ.get("SPECIALTY_BUILD_SCRIPT"), "set SPECIALTY_BUILD_SCRIPT to the compiled Cargo build.rs executable")
     def test_actual_build_generator_reports_missing_file(self):

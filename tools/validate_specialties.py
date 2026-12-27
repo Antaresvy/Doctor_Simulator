@@ -7,6 +7,7 @@ baseline. The ordinary validator accepts new cases appended to case-index.json.
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -71,6 +72,25 @@ def refs(ids, known, label):
     check(not missing, f"{label}: unknown ID(s) {sorted(missing)}")
 
 
+def check_registered_catalog_directories(root, registered):
+    # A complete three-file departmental catalog is data, not an ignored
+    # scratch folder. Other files/directories may contain ordinary metadata.
+    root = root.resolve()
+
+    def walk_error(error):
+        raise ValueError(f"cannot inspect database structure: {error}")
+
+    for current, _, files in os.walk(root, followlinks=False, onerror=walk_error):
+        directory = Path(current)
+        if directory == root:
+            continue
+        if {"cases.json", "drugs.json", "exams.json"} <= set(files) and all(
+            (directory / name).is_file() for name in ("cases.json", "drugs.json", "exams.json")
+        ):
+            check(directory.resolve() in registered,
+                  f"unregistered specialty directory {directory.relative_to(root)}; register it or keep drafts outside database/")
+
+
 def load_manifest(root=ROOT):
     manifest = read("specialties.json", root)
     check(manifest.get("schemaVersion") == 1, "specialties.json: unsupported schemaVersion")
@@ -96,6 +116,7 @@ def load_manifest(root=ROOT):
             path = root / directory / name
             check(path.is_file() and root.resolve() in path.resolve().parents,
                   f"{cid}: missing/invalid database source {path}")
+    check_registered_catalog_directories(root, directories)
     catalogs = read("catalogs.json", root)
     check(set(index(catalogs["departments"], "catalogs departments")) == set(by_dept),
           "specialties.json and catalogs.json departments disagree")
@@ -300,8 +321,15 @@ def validate_database(root=ROOT, filters=(), release=False):
             legacy.add(previous)
     check(seen == set(by_case), f"case-index.json append missing IDs {sorted(set(by_case)-seen)}")
     check(len(legacy) == baseline["legacySlotCount"], "case-index.json incomplete legacy slots")
-    prefix = json.dumps(slots[:baseline["caseCount"]], ensure_ascii=False, separators=(",", ":")).encode()
-    check(len(slots) >= baseline["caseCount"] and hashlib.sha256(prefix).hexdigest() == baseline["caseIndexPrefixSha256"],
+    # The immutable list is shared with the Rust build generator. Its
+    # historical digest also proves that the new explicit list is unchanged.
+    published = baseline.get("caseIndexPrefix")
+    check(isinstance(published, list) and len(published) == baseline["caseCount"],
+          "release baseline caseIndexPrefix length mismatch")
+    prefix = json.dumps(published, ensure_ascii=False, separators=(",", ":")).encode()
+    check(hashlib.sha256(prefix).hexdigest() == baseline["caseIndexPrefixSha256"],
+          "release baseline caseIndexPrefix digest changed")
+    check(slots[:len(published)] == published,
           "case-index.json published prefix changed; append new IDs with null old slot")
     # The exact frozen release is a separate audit, not a growth restriction.
     if release:
