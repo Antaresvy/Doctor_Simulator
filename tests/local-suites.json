@@ -17,7 +17,8 @@
     ["treatment-routes.cjs", "--expect-fixed"],
     ["engine-contracts-wasm.cjs"],
     ["treatment-ledger.cjs"],
-    ["engine-critical-transitions.cjs"]
+    ["engine-critical-transitions.cjs"],
+    ["engine-action-eligibility.cjs"]
   ],
   "auxiliary": [
     ["local-runner.test.py"],

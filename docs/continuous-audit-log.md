@@ -554,3 +554,11 @@ D2 独立 W2 快照与真实 .assetsignore 构成相等的25项发布集合/引�
 ### P2 消息减量条件性评估（未实施）
 
 最新已合并引擎 670daa91 的独立实际 WASM/离线 Chromium 基准复用随机字节21、easy精神科endless第2班：首次view 5,696,513B；开局65,027B；第15次等待332,947B，其中 options重编码288,820B、非active224,081B（4 active、13 waiting、1 left），和旧报告趋势一致。仅精简非active的exam至完成/待回报必须的原政策行、完整保留其他字段，体积离线估算130,511B（-60.8%），是值得后续试验的候选而非已完成优化。Node真实31局第15步p95 11.45ms；Chromium host真实20局第15步p95 25.4ms，完整UI dispatch真实12局17ms；分别采样、受本机并行负载影响，不用这些数据互相比快或宣称已优化。完整消费者/历史语义分析、显式默认full兼容投影建议及后续验收见 [P2测量与门禁](refactor/p2-payload-plan.md)。保留现有完整协议，待 C1/C2/T2/U/W2 接口稳定后再做同环境 actual full/候选红绿比较，payload下降≥25%且复杂班次p95不劣>10%、开局不退化和所有真实临床/历史/存档等价方可保留。
+
+### U · 独立纯结构分支最终证据
+
+本机单 Chromium 串行逐context完成1366×768、390×844、320×568、844×390，各20态，共80/80 canonical DOM、控制项、焦点、患者选择、床位/队列、阶段/时间和当前实际存档一致。基线 d127530 与 U 候选 d32d988 的完整 before.json/final.json **逐字节相同**，SHA-256 649e06ebe1890665c08113f7e7f1139875c5e7947e164b76eeb3db30db7459cc，exit0，startup/page/console errors=0，无重试。原证据详见 docs/refactor/web-ui-boundaries.md，独立终验 f70108a 已合 b18c609。此纯结构证据不代替 U 和 W2/P1/P2/C1 等组合后的实际整体验收；先前高负荷失败另计。
+
+### C1 · 临床动作分派、纯资格查询与稳定阻断码
+
+独立 refactor/phase4-engine-eligibility 自精确 ab319e0 与对应正式包5d2d890实施。将 Game action 分派从 lib.rs 提取为 engine/src/action.rs，将临床资格查询与 requirement/block code 从临床处置拆至 clinical/eligibility.rs；options.rs 与提交前检查共享同一型别化 OrderProjection/OrderKind，仅阶段所需资格，保留原 offered ID、局部药品 metadata、原 missing 原文和排除规则，新增有序 missingCodes（treatment/reassessment/wardPlan，段不存在不凭空添加）。提交仍需真实患者资格及可选ID检查，不能将UI码当作授权，未改病例、评分、提示/拒绝、药械、紧急状态、分值或设计。C1初验 native 对新字段 Null 与真实实包 undefined 先RED，修复后原生299/299，真实实包55个控制、48明确拒绝、223完整旧回复/保存/RNG记录除这三处新增码外完全一致，B4五条账本合同仍PASS，WABT通过。最终补验四难度×1082病例4,328路线、136时序、17,038反馈和2,164结构化反馈均绿；三份矩阵JSON除精确产物fingerprint外全等。详细官方本机独立证据见 docs/refactor/engine-action-eligibility.md；源005532a 与终验文档5b5431c 已合而未取独立生成包。新增 engine-action-eligibility.cjs 列入 WASM 组。后续Web消费稳定code、C2共享从此精确源开始；最终组合统一重建/错峰实际回归仍需完成，无远端CI/发布。
