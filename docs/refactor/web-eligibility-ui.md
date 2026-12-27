@@ -39,3 +39,7 @@
 4. 单次测试后关闭 context/浏览器、释放本机资源；均 exit 0 且页面错误数组为空。原始日志与新旧检查脚本位于本机独立证据目录 `/tmp/clinic-c1-web-7Xu2sN`。不触发 CI、不 push、不修改用户主工作树或保存。
 
 5. 完整本机 auxiliary 9/9 commands（含原数据82,707检查报告、31状态签名、历史结算、同步存档和新增6条 stable reason 测试）通过；D2 静态入口闭包39/39且8/8独立合同通过。两项均本机 exit 0，未执行任何网络部署。
+
+## 同一实包前后投影确定性配对
+
+不同 Web 实现使用同一实际引擎视图，读取基线146b9ea原 `presentation.js`、`dialogs.js`、`web/ui/workflow.js` 和候选临床投影；所有状态由同一真实本机 release WASM 固定随机种子驱动。16 科×4 难度，每一组合开班、实际开具检查、等待、确认诊断：256 个真实场景、192 次成功的引擎动作、666 条患者视图（602 active、64 examining），对比每个患者完整 medicationNavigation、getPatientWorkflowGuidance 和手术可用性 JSON，逐项完全相等（0 差异，exit 0）。raw WASM `6e36b56c8a6c0e7beac6cfd0838de50897c33a3084d865d964aefe57199169d5`。原始可重跑外部脚本、结果 `parity.cjs`/`parity.json`/`parity.log` 与读取的基线脚本位于同一证据目录。第一次探针误把 compact start 当目录完整回复，准备阶段失败；改用真实首次 view 的静态目录与后续 compact state 合并后重跑成功。这是探针使用修正而不是游戏状态变化。该有限真实轨迹证明原合法路径投影一致，不能代替所有游戏状态的穷尽验证。
