@@ -25,18 +25,29 @@ From the project root:
 
 The all group checks syntax, data generation, native Rust, isolated generated-bundle verification, real shipped WASM, auxiliary contract tests, real Chromium and legacy. Active excludes legacy. Choose any group separately; tests can still be executed independently, for example:
 
-    node tests/treatment-routes.cjs --expect-fixed
-    node tests/ordinary-feedback-matrix.cjs /tmp/clinic-ordinary.json
-    node tests/characterization-baseline.cjs --json /tmp/clinic-fixed-trace.json
-    node tests/encyclopedia-perf.cjs --json /tmp/clinic-encyclopedia-perf.json
+    node tests/wasm/treatment-routes.cjs --expect-fixed
+    node tests/wasm/ordinary-feedback-matrix.cjs /tmp/clinic-ordinary.json
+    node tests/observations/characterization-baseline.cjs --json /tmp/clinic-fixed-trace.json
+    node tests/observations/encyclopedia-perf.cjs --json /tmp/clinic-encyclopedia-perf.json
 
 Observation benchmarks report measured data, not universal performance assertions. The local build gate copies source and database into isolated directories, checks two independent release builds against the committed wrapper/raw Wasm and verifies debug build support. A bundle built by a different toolchain can differ even if gameplay agrees; the gate reports that difference instead of overwriting it.
 
-## File ownership / add a test
+## Directory ownership / add a test
+
+- data/: structural/catalog, generator, project layout and published-asset checks.
+- wasm/: direct real embedded Rust/WASM ABI, game rules, timing and coverage.
+- auxiliary/: narrow Node VM/bridge/UI-model contracts and local runner regression.
+- browser/: actual Chromium end-to-end and browser contract tests.
+- observations/: optional characterization and performance measurements.
+- legacy/: isolated historical application and its own test package; not included in active.
+- support/: shared test adapters (not independent executable suites).
+
 
 - support/wasm.cjs: load/compile shipped bundle, optional explicit seed or custom random-byte source, WASM ABI/response, process-local save and restore, write count and actual reply-byte evidence. Default storage and live Game are independent. Raw rejected actions use submit; act asserts successful response.
 - support/browser-bridge.cjs: VM adapter using actual web/runtime/bootstrap.js and bundled WASM. Explicit Map only when testing shared storage. It is not a real-browser concurrency proof.
 - support/browser.cjs: genuine Chromium launch, default independent offline browser context, explicit shared context only for relevant conflict scenarios, actual bridge sequence completion rather than arbitrary sleeps. Existing UI tests retain their own domain assertions and special initialisation.
-- local-suites.json: explicit active WASM, auxiliary, browser, data and observation test files with arguments. Add each new root CJS/Python test to exactly one group when changing it. The runner refuses unclassified tests, missing files and duplicate classifications. Support modules are syntax-checked, not treated as standalone tests. Legacy stays separate.
+- local-suites.json: explicit active WASM, auxiliary, browser, data and observation test files with arguments. Place each new CJS/Python test in its corresponding directory and register its relative path exactly once, for example `["wasm/new-regression.cjs", "--exact"]`. The runner recursively discovers tests, refuses missing or unclassified files, duplicate entries, and entries outside their declared group. Support modules are syntax-checked but not standalone tests; legacy and dependency/results directories are excluded from active discovery.
 
 Do not derive a scoring oracle solely from production rule evaluation, reuse a process-global pseudo-random stream, copy real player files into fixtures, or silently share state between unrelated scenarios. Keep all existing API/DOM assertions when changing fixture construction.
+
+The five current suite directories replace the former flat tests/ layout; old path names in dated audit reports and implementation plans describe their historical snapshots, not current execution commands.

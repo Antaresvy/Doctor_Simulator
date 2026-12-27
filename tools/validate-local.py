@@ -11,12 +11,27 @@ import shlex
 import subprocess
 import sys
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT=Path(__file__).resolve().parents[1]
 GROUPS=('syntax','data','rust','build','wasm','auxiliary','browser','legacy','observations','release-data')
 ACTIVE=GROUPS[:7]
 ALL=GROUPS[:8]
+# Only independent legacy tests and shared support are excluded at the top
+# level. New executable tests in any other directory must be classified.
+TEST_CACHE_DIRS={'node_modules','test-results','playwright-report','blob-report','__pycache__','.pytest_cache'}
+TEST_TOP_LEVEL_EXCLUSIONS={'legacy','support'}
+
+def discovered_tests():
+    tests_root=ROOT/'tests'
+    actual=set()
+    for directory,subdirs,files in os.walk(tests_root):
+        current=Path(directory)
+        excluded=TEST_CACHE_DIRS | (TEST_TOP_LEVEL_EXCLUSIONS if current==tests_root else set())
+        subdirs[:]=[name for name in subdirs if name not in excluded]
+        actual.update((current/file).relative_to(tests_root).as_posix()
+                      for file in files if Path(file).suffix in ('.py','.cjs'))
+    return actual
 
 def registered_tests():
     manifest=json.loads((ROOT/'tests/local-suites.json').read_text())
@@ -28,11 +43,15 @@ def registered_tests():
             if not isinstance(row,list) or not row or not all(isinstance(x,str) for x in row):
                 raise ValueError(f'Invalid test entry in {group}: {row}')
             name=row[0]
-            if Path(name).name!=name or Path(name).suffix not in ('.py','.cjs'):
-                raise ValueError(f'Expected a root test basename: {name}')
+            path=PurePosixPath(name)
+            parts=name.split('/')
+            if (len(parts)<2 or parts[0]!=group or any(part in ('','.','..') for part in parts)
+                    or '\\' in name or set(parts)&TEST_CACHE_DIRS
+                    or path.suffix not in ('.py','.cjs')):
+                raise ValueError(f'Invalid test path in {group}: {name}')
             if name in seen:raise ValueError(f'Duplicate test classification: {name}')
             seen.add(name)
-    actual={p.name for p in (ROOT/'tests').iterdir() if p.is_file() and p.suffix in ('.cjs','.py')}
+    actual=discovered_tests()
     if actual!=seen:
         raise ValueError(f'Local test manifest out of sync. Unclassified: {sorted(actual-seen)}; missing: {sorted(seen-actual)}')
     return manifest
@@ -69,10 +88,10 @@ def create_plan(groups,manifest):
                 add(group,label,command,'tests/legacy')
         for file,*args in manifest.get(group,[]):
             command=sys.executable if file.endswith('.py') else 'node'
-            if file=='specialties-manifest.py':
+            if file=='data/specialties-manifest.py':
                 # The generator contract must actually use Cargo's current
                 # executable; do not silently skip its bad-input cases.
-                if args:raise ValueError('specialties-manifest.py takes no manifest arguments')
+                if args:raise ValueError('data/specialties-manifest.py takes no manifest arguments')
                 add(group,file,[sys.executable,'tools/verify-generated-local.py','specialties'])
             else:
                 add(group,file,[command,'tests/'+file,*args])

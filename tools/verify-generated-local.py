@@ -60,7 +60,7 @@ def verify_specialties():
     result.check_returncode()
     if len(found)!=1 or not Path(found[0]).is_file():
         raise SystemExit("Cargo did not provide exactly one current specialty build script executable")
-    run([sys.executable,'tests/specialties-manifest.py'],ROOT,{**env,'SPECIALTY_BUILD_SCRIPT':found[0]})
+    run([sys.executable,'tests/data/specialties-manifest.py'],ROOT,{**env,'SPECIALTY_BUILD_SCRIPT':found[0]})
 
 def payload(js):
     match=re.search(rb'const data\s*=\s*"([A-Za-z0-9+/=]+)"',js)

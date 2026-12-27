@@ -43,7 +43,7 @@ jobs:
         id: build_wasm
         run: python3 engine/build.py
       - name: Validate rebuilt WebAssembly without reference-types
-        run: npm exec --yes --package=wabt@1.0.39 -- python3 tests/wasm-compat.py
+        run: npm exec --yes --package=wabt@1.0.39 -- python3 tests/wasm/wasm-compat.py
       - name: Verify committed WebAssembly bundle is up to date
         run: git diff --exit-code -- web/generated/engine.js
       - name: Check active JavaScript syntax
@@ -51,24 +51,24 @@ jobs:
           find web -type f -name '*.js' ! -path '*/node_modules/*' -print0 | xargs -0 -n 1 node --check
           find tests -type f -name '*.cjs' ! -path '*/node_modules/*' ! -path '*/legacy/*' ! -path '*/test-results/*' -print0 | xargs -0 -n 1 node --check
       - name: Check active lab guide regressions
-        run: node tests/lab-guide.cjs
+        run: node tests/auxiliary/lab-guide.cjs
       - name: Check browser save conflict regression
-        run: node tests/browser-save-conflict.cjs
+        run: node tests/auxiliary/browser-save-conflict.cjs
       - name: Check shipped WebAssembly bridge
         run: |
-          node tests/cardiology-smoke.cjs
-          node tests/medication-wasm.cjs
-          node tests/rescue-extension-wasm.cjs
-          node tests/timing-wasm.cjs
-          node tests/playtest-wasm.cjs
-          node tests/catalog-treatment-feedback.cjs
-          node tests/patient-status.cjs
-          node tests/shift-review-return.cjs
-          node tests/ordinary-consult.cjs
-          node tests/feedback-coverage-wasm.cjs
-          node tests/ordinary-feedback-matrix.cjs
-          node tests/alternate-feedback-matrix.cjs
-          node tests/treatment-routes.cjs --expect-fixed
+          node tests/wasm/cardiology-smoke.cjs
+          node tests/wasm/medication-wasm.cjs
+          node tests/wasm/rescue-extension-wasm.cjs
+          node tests/wasm/timing-wasm.cjs
+          node tests/wasm/playtest-wasm.cjs
+          node tests/auxiliary/catalog-treatment-feedback.cjs
+          node tests/auxiliary/patient-status.cjs
+          node tests/auxiliary/shift-review-return.cjs
+          node tests/auxiliary/ordinary-consult.cjs
+          node tests/wasm/feedback-coverage-wasm.cjs
+          node tests/wasm/ordinary-feedback-matrix.cjs
+          node tests/wasm/alternate-feedback-matrix.cjs
+          node tests/wasm/treatment-routes.cjs --expect-fixed
       - name: Install test dependencies
         working-directory: tests/legacy
         run: npm install --no-package-lock --no-audit --no-fund
@@ -83,15 +83,15 @@ jobs:
         run: npm run check
       - name: Run active browser end-to-end tests
         run: |
-          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/web.cjs
-          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/repair-browser.cjs
-          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/medication.cjs
-          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/clinical-feedback.cjs
-          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/rescue-extension-browser.cjs
-          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/patient-status-browser.cjs
-          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/shift-review-return-browser.cjs
-          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/tutorial.cjs
-          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/overtime-standby-browser.cjs
+          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/browser/web.cjs
+          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/browser/repair-browser.cjs
+          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/browser/medication.cjs
+          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/browser/clinical-feedback.cjs
+          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/browser/rescue-extension-browser.cjs
+          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/browser/patient-status-browser.cjs
+          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/browser/shift-review-return-browser.cjs
+          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/browser/tutorial.cjs
+          NODE_PATH="$PWD/tests/legacy/node_modules" node tests/browser/overtime-standby-browser.cjs
       - name: Run legacy browser end-to-end tests
         working-directory: tests/legacy
         run: npm run test:e2e
