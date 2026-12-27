@@ -8,10 +8,11 @@
 |---|---|---|---|
 | 空手术/空仪器/转介资格和风险/危重历史显示 | 1efe34c0d3a99ed38ed11b101381119e4a292080 | bf344ff | 已合入；专项红绿已记录 |
 | 普内病例错科及完成检查无值反馈 | 93cef5053b5cf148bbc0834a9f7afa47958e614a | 4c93560c954d750fca5b5165eb49c44d5895f377 | 已合入；专项红绿已记录 |
-| 历史/复诊和手术状态显示 | 等待最终独立源 | 待合入 | 尚未验收 |
+| 历史/复诊、复盘手术状态与紧急通知 | 55005bd007aad16e9a18e4fe44745edc34d35c2b | 36fd6a8 | 已合入；独立旧新26步和171轨迹证据见专项日志 |
 | 20 个明确需手术病例的计划 | 等待最终独立源 | 待合入 | 用户已批准；按病例/术式ID审查 |
 | 病例级器械等价 | 等待最终独立源 | 待合入 | 用户已批准；共享必需集合与转介监护 |
-| 481 转介干扰项 | 等待最终独立源 | 待合入 | 用户已批准；按病例和选项ID审查 |
+| 481 转介干扰项：B 组 | 5531b80304941af7921376d0af8f14bce91bf1cf + 7daca543f5d704fdaee00f2b6b3f27afc7d540d4 | f93e612 + 820ade7 | 已精确核对235病例470个label |
+| 481 转介干扰项：A 组及最终独审 | 等待最终独立源 | 待合入 | 用户已批准；按病例和选项ID审查 |
 
 初始整合两个冲突：tests/local-suites.json 仅在 wasm 分类末尾新增测试，保留二者及其余分类；docs/continuous-audit-log.md 双方仅追加，完整保留两段。services.rs 的 open_referral 复用 Patient::referral_missing_requirements，而 settle_exams 真实结算文字转换不侵入转介函数；已核对双方修改。database 活跃普内案例与共享历史数据仅 gim_fever_01 / gim_hyponatremia_01 两病例原批准字段，两个相关文件SHA更新准确；其它原 manifest 键、计数、稳定case-index以及旧生成包均逐字不变。
 
@@ -36,3 +37,7 @@
 ## 初始两项合并的静态复核（并非新版WASM验收）
 
 4c93560 源码对应：syntax 84/84 命令，生产 JS VM 共12/12（新 UI 与现役 clinical-workflow-ui），lab-guide 已实际扫描16科1082病例82,707回报，生成检验表3,801 fills + 138 refinements（SHA c459f3bff37c4aad2dcc3c23f10af672ac1ed70778bd9e4181d406263472571f）逐字一致。release-baseline 通过，66,486专科组合及16,280精神科组合；case-index 和旧签入生成包逐字不变。没有使用仍旧的包运行所谓新引擎专项成功断言；最终统一清单中的真实组合测试待全部获批源码合并。
+
+## 第二批源整合静态验收
+
+820ade7 源码：历史/通知修改与已有转介资格共存。options.rs 只新增独立的 option_seed_name_bytes() 种子使用，careRequirements 投影保留；history/通知两处现役 VM 2+7/7均通过，UI 合同VM12/12；全部语法87/87，常规16科1082病例校验通过。tests分类三项新增及审计append完整合并，旧bundle和case-index逐字不变。B组TSV SHA256 7544aefea895f77ec9adeeb30f3bb72a570c78ccca4b95075579e594a2413b89；按case ID和option ID对照历史合并版本的JSON结构，精确235例470个原错误选项label变更，正确项、ID、选项顺序、其余字段逐项相等；原gim_fever_01/gim_hyponatremia_01报告修正仍精确保留。B组独立freeze提交未pick；在所有批准数据合入后最终一次统一更新实际当前内容的哈希，不将目前尚待更新的release-baseline当作全绿。
