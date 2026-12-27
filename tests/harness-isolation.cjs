@@ -69,3 +69,10 @@ test('custom random byte source is local to the harness', () => {
     assert.deepEqual(a.act(start),b.act(start));
     assert.equal(a.saved,b.saved);
 });
+
+test('Node-only bridge adapter isolates its default storage too', async () => {
+    const {createBrowserBridgeHarness} = require('./support/browser-bridge.cjs');
+    const a = createBrowserBridgeHarness(), b = createBrowserBridgeHarness();
+    assert.equal((await a({kind:'start', ...start})).phase,'game');
+    assert.equal((await b({kind:'view'})).phase,'menu');
+});

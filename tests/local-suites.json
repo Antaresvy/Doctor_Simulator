@@ -1,0 +1,41 @@
+{
+  "data": [],
+  "wasm": [
+    ["harness-isolation.cjs"],
+    ["wasm-compat.py"],
+    ["cardiology-smoke.cjs"],
+    ["medication-wasm.cjs"],
+    ["rescue-extension-wasm.cjs"],
+    ["timing-wasm.cjs"],
+    ["playtest-wasm.cjs"],
+    ["feedback-coverage-wasm.cjs"],
+    ["ordinary-feedback-matrix.cjs"],
+    ["alternate-feedback-matrix.cjs"],
+    ["treatment-routes.cjs", "--expect-fixed"]
+  ],
+  "auxiliary": [
+    ["local-runner.test.py"],
+    ["lab-guide.cjs"],
+    ["browser-save-conflict.cjs"],
+    ["catalog-treatment-feedback.cjs"],
+    ["patient-status.cjs"],
+    ["shift-review-return.cjs"],
+    ["ordinary-consult.cjs"]
+  ],
+  "browser": [
+    ["browser-harness-isolation.cjs"],
+    ["web.cjs"],
+    ["repair-browser.cjs"],
+    ["medication.cjs"],
+    ["clinical-feedback.cjs"],
+    ["rescue-extension-browser.cjs"],
+    ["patient-status-browser.cjs"],
+    ["shift-review-return-browser.cjs"],
+    ["tutorial.cjs"],
+    ["overtime-standby-browser.cjs"]
+  ],
+  "observations": [
+    ["characterization-baseline.cjs"],
+    ["encyclopedia-perf.cjs"]
+  ]
+}
