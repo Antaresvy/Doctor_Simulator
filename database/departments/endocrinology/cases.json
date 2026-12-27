@@ -1455,12 +1455,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以单位筛查所见应激性血糖波动结案，今后只记录空腹筛查结果。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按已确诊的2型糖尿病长期处置路径转介，直接采用糖尿病分层。",
         "correct": false
       }
     ]
@@ -1921,12 +1921,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把三代家族成员的轻微升高归为体检波动，待出现明显症状时才复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据青年起病转成人自身免疫性糖尿病路径，按进展性病程安排复评。",
         "correct": false
       }
     ]
@@ -2085,12 +2085,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将数年餐后上升按固定不进展的家族性空腹高血糖路径随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以常见肥胖相关2型糖尿病为转介方向，主要评估体重而非家族病程。",
         "correct": false
       }
     ]
@@ -2251,12 +2251,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仅就慢性胰腺炎腹部症状安排复评，血糖问题留待营养恢复后处理。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯2型糖尿病路径讨论血糖管理，将油脂便与消瘦另列无关问题。",
         "correct": false
       }
     ]
@@ -2412,12 +2412,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "只用清晨接近正常的血糖作为后续复评指标，维持原观察安排。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按持续性基础血糖升高路径整理全天问题，不记录激素时间与血糖变化关系。",
         "correct": false
       }
     ]
@@ -3495,12 +3495,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按饥饿相关发作安排常规饮食回访，发作期数据不纳入专科报告。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "先以未确证的胰岛素瘤作为定位目标，常规影像转介后再讨论低血糖机制。",
         "correct": false
       }
     ]
@@ -3810,12 +3810,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "继续原来甲功正常时的结节影像随访，心悸留待下次结节复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按弥漫性Graves病转介，主要围绕自身免疫性甲亢而非结节性病程。",
         "correct": false
       }
     ]
@@ -4118,12 +4118,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将产后乏力怕冷列为恢复期问题，等再次发生心悸时才评估甲功。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按长期固定的原发性甲减路径复评，不追溯前一段心悸出汗的病程。",
         "correct": false
       }
     ]
@@ -4425,12 +4425,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以FT4正常视为本次甲功筛查无异常，不再追踪两次TSH升高。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按已经出现明确甲状腺激素不足的路径预约长期管理，无需再分层。",
         "correct": false
       }
     ]
@@ -4592,12 +4592,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按普通原发性甲减失访病人安排常规门诊，将意识与呼吸变化留待复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以近期感染单独解释嗜睡和低体温，按一般感染转介而非危重联合评估。",
         "correct": false
       }
     ]
@@ -4759,12 +4759,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "等待常规甲功复查结果后再决定是否把高热和房颤列为危重问题。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "只按发热感染转介，将停药后甲亢症状加重视为原有慢性背景。",
         "correct": false
       }
     ]
@@ -4917,12 +4917,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把重病期间一次甲功异常作为长期随访结论，康复后不再核对。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以中枢性甲减为转介诊断，先走垂体功能不足的专科路径。",
         "correct": false
       }
     ]
@@ -5081,12 +5081,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按普通减重期间心悸安排下次体重评估，产品使用史不进入病情交接。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按Graves病持续合成过多的路径评估，不考虑外源暴露及停用后的变化。",
         "correct": false
       }
     ]
@@ -6133,12 +6133,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "只在无发作间歇期复查门诊血压，发作期异常不列为转介重点。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按肾血管性高血压定位方向复评，主要解释持续性血压升高。",
         "correct": false
       }
     ]
@@ -6291,12 +6291,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把家族病史当作普通高血压背景，采用常规年龄相关高血压回访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将当前病程按原发性醛固酮增多路径分型，围绕持续性血压波动评估。",
         "correct": false
       }
     ]
@@ -6455,12 +6455,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把中心性体重增加和近端无力按生活方式问题先随访一段时间。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按原发性高血压合并肥胖转介，将宽紫纹和激素结果另列为偶然发现。",
         "correct": false
       }
     ]
@@ -6619,12 +6619,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "沿用偶发无功能肾上腺结节的影像复查计划，不纳入激素异常。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "直接以影像发现的结节大小建立处理路径，不先区分分泌功能和伴发症。",
         "correct": false
       }
     ]
@@ -6927,12 +6927,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按一般性功能下降安排观察，暂不复核反复升高的泌乳素及用药时间。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以泌乳素瘤为首要垂体病变方向转介，药物暴露只作为无关背景。",
         "correct": false
       }
     ]
@@ -7085,12 +7085,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把手麻、打鼾及鞋码变化分别安排局部症状复诊，不作统一内分泌评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按无功能垂体腺瘤路径转介，主要围绕占位而非激素过多表现。",
         "correct": false
       }
     ]
@@ -7553,12 +7553,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "作为慢性头痛安排常规复诊，两侧视物缺损等待下一次眼部随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按泌乳素瘤路径安排内分泌评价，不将视交叉压迫纳入本次转介重点。",
         "correct": false
       }
     ]
@@ -7869,12 +7869,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以长期饮水习惯解释夜尿多，先安排普通饮水记录回访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按中枢性尿崩症定位转介，不把锂盐使用及肾性反应列为关键线索。",
         "correct": false
       }
     ]
@@ -8033,12 +8033,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "只复核结石局部症状，按既往排石后的常规泌尿随访结束本次评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以恶性肿瘤相关高钙作为转介主线，未将PTH升高和复发结石共同分型。",
         "correct": false
       }
     ]
@@ -8197,12 +8197,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以血钙正常结束骨量下降方面的内分泌随访，PTH升高暂视为波动。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按已经证实的高钙型甲状旁腺亢进路径转介，直接套用该型的分层。",
         "correct": false
       }
     ]
@@ -8657,12 +8657,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按日常肌肉劳损安排髋部疼痛复诊，暂不纳入矿化相关检查结果。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯骨质疏松的骨量下降路径管理，将营养和矿化问题另置一旁。",
         "correct": false
       }
     ]
@@ -8821,12 +8821,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仅就椎体局部疼痛和活动恢复做复诊安排，骨折风险待再次受伤后复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按外伤性椎体损伤转介，将低能量诱因和骨密度结果归为偶然背景。",
         "correct": false
       }
     ]
@@ -8979,12 +8979,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因TSH处于参考范围，安排垂体术后普通随访而不复核低FT4。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按原发性甲减的TSH单轴评价路径拟定专科复评，不联系垂体手术史。",
         "correct": false
       }
     ]

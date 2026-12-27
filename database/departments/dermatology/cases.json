@@ -1534,12 +1534,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按小腿循环不畅的淤积性皮炎路径安排复评，不核对供暖和长时间热水洗浴。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以体癣的真菌性皮损路径转介，不结合双侧碎瓷样微裂且无浮肿的皮肤表现。",
         "correct": false
       }
     ]
@@ -1686,12 +1686,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "继续以手部裂口愈合情况作为普通随访，不记录湿作业和离岗缓解。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按镍过敏的特定接触原路径评价，不结合频繁湿作业与双手刺激部位。",
         "correct": false
       }
     ]
@@ -2386,12 +2386,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仍按照普通头屑护理安排门诊回访，暂不记录超过发际的皮损及膝部斑片。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以单纯脂溢性皮炎为转介方向，不整合锐利边界和银白层状鳞屑。",
         "correct": false
       }
     ]
@@ -2538,12 +2538,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将旧咽痛缓解后的躯干皮疹按普通感染后观察，不考虑广泛皮损的专科分层。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依药疹路径安排暴露评估，将上呼吸道病程及无新用药线索置于次要。",
         "correct": false
       }
     ]
@@ -2841,12 +2841,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "沿用既往局限性银屑病的门诊复诊，等待红斑和发热恢复后再分层。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯毛囊性细菌感染转介脓疱，不结合广泛非毛囊分布和停疗后的恶化。",
         "correct": false
       }
     ]
@@ -3279,12 +3279,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "继续日常洁面随访方式，反复深结节和留瘢痕不列入当前评价。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按照单发细菌性疖病的局部症状路径转介，不结合面背粉刺与半年病程。",
         "correct": false
       }
     ]
@@ -3568,12 +3568,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以面部红疹短暂缓解作原护理有效的依据，沿用既有间断复诊方案。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依寻常痤疮路径管理口周丘疹，未考虑无粉刺和停激素后反跳。",
         "correct": false
       }
     ]
@@ -3857,12 +3857,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仅随访最早的腰部大斑，不记录后来沿皮纹分布的小疹与病程变化。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按多发体癣的局部皮损路径复评，不注意领圈样鳞屑及先驱斑时序。",
         "correct": false
       }
     ]
@@ -4700,12 +4700,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按穿鞋不适安排趾甲外观随访，不复核持续向外侧延伸的甲下碎屑。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按甲银屑病方向转介，不参考其他趾甲表现及病原学结果。",
         "correct": false
       }
     ]
@@ -4858,12 +4858,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将头顶脱发斑归为一般头皮护理随访，局部疼痛渗出等下一次复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按孤立细菌性头皮脓肿的路径转介，不结合幼猫接触、断发及脱屑病程。",
         "correct": false
       }
     ]
@@ -5296,12 +5296,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "继续原股癣方向随访，暂不因抗真菌无改善重新评价腹股沟斑片。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按反向银屑病路径转介，不参考实际薄鳞屑及检查提示的病因。",
         "correct": false
       }
     ]
@@ -5597,12 +5597,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "由于瘙痒不重安排普通鳞屑病门诊回访，不调查其他照护者皮疹。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以掌跖银屑病的个体皮肤管理路径转介，不结合结痂蔓延和机构密接。",
         "correct": false
       }
     ]
@@ -6035,12 +6035,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按轻微剃毛后毛囊刺激常规观察，柔软波动中心不列为本次复评重点。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按弥漫性蜂窝织炎的单独处理路径转介，将局限波动性红结节视为一般红肿。",
         "correct": false
       }
     ]
@@ -6193,12 +6193,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "每次结节破溃后按单发皮损痊愈结案，不记录同部位复发和条索瘢痕。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯毛囊炎方向转介双腋结节，不评估相通窦道及长期复发。",
         "correct": false
       }
     ]
@@ -7062,12 +7062,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仅按手背皮疹面积安排常规复评，不再问口腔症状、疱疹时序或用药史。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按已经出现大片皮肤脱离的重型药疹路径转介，不结合典型靶形疹及当前黏膜表现。",
         "correct": false
       }
     ]
@@ -7363,12 +7363,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "沿用局部皮肤糜烂护理随访，将饮食受限的口腔破损暂列次要。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按大疱性类天疱疮的典型紧张疱路径评估，不整合先行口腔糜烂和表浅易剥脱。",
         "correct": false
       }
     ]
@@ -7521,12 +7521,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按单纯肤色外观变化安排普通观察，不追踪边缘扩展和面积活动度。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按花斑糠疹方向转介白斑，不结合无脱屑和皮损分布的差别。",
         "correct": false
       }
     ]
@@ -7673,12 +7673,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按产后自然恢复期美容随访观察，忽略日晒后颜色持续加深。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以外源性褐黄病作为评估主线，不核对无自行漂白剂使用史及浅棕网状分布。",
         "correct": false
       }
     ]
@@ -7831,12 +7831,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "只按理发后局部外观变化安排回访，不记录两处斑片的活动范围。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以头癣的感染性脱发路径转介，不结合毛囊口保留及叹号样斑缘毛发。",
         "correct": false
       }
     ]
@@ -7983,12 +7983,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "照原户外工作皮肤日常护理周期回访，未来硬结或破溃不另加复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按普通脂溢性角化的美容性斑块路径转介，不考虑长期日晒及粗糙鳞屑反复。",
         "correct": false
       }
     ]
@@ -8141,12 +8141,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按偶发鼻翼结痂的普通皮肤护理回访，待明显增大才复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据常见皮脂腺增生的良性路径转介，不整合卷边、扩张血管和反复出血。",
         "correct": false
       }
     ]
@@ -8299,12 +8299,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "照原足底色素斑的普通观察周期随访，不记录持续扩张和颜色不均。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按鞋压相关角层出血路径转介，不参考无外伤及无表浅血痂的检查表现。",
         "correct": false
       }
     ]

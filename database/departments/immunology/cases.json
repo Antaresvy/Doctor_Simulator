@@ -1476,12 +1476,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按旧手关节结构损害及活动不便安排常规康复复诊，不复评增长的结节。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以非炎性皮下纤维结节方向转介，将对称关节变形仅作远期病史。",
         "correct": false
       }
     ]
@@ -1640,12 +1640,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "继续既有晨僵改善后的关节随访周期，气促等下次风湿门诊再评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按特发性肺纤维化独立路径转介，暂不考虑关节病史及既有药物暴露。",
         "correct": false
       }
     ]
@@ -2102,12 +2102,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把住院后膝痛按骨关节炎慢性症状回访，积液等待日后复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以普通痛风的转介路径分层本次单关节炎，不结合患者检查所示晶体性质与感染筛查。",
         "correct": false
       }
     ]
@@ -2588,12 +2588,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仅追踪小关节不适的变化，胸痛作为短期波动留待常规复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按独立病毒性心包炎方向转介，不结合既有免疫病活动与器官受累。",
         "correct": false
       }
     ]
@@ -2758,12 +2758,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "沿用皮疹复燃后的门诊复评安排，把牙龈渗血视为局部症状。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按原发孤立性血小板减少的血液科路径转介，不联合近期用药和系统性疾病线索。",
         "correct": false
       }
     ]
@@ -2928,12 +2928,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将关节疼痛与少量胸液分别观察，按原处方不变的常规随访结束本次评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以特发性系统性红斑狼疮分型为转介主线，不考虑新增药物与病程的时间关联。",
         "correct": false
       }
     ]
@@ -3092,12 +3092,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以长期饮水习惯安排生活方式回访，眼部砂砾感和龋齿分开观察。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按药物性干燥的专科评价路径处理，不结合无相关用药和对称腺体变化。",
         "correct": false
       }
     ]
@@ -3256,12 +3256,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仍以单纯口眼干的眼口腔保养随访为主，暂不评价紫癜与末端感知。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将下肢紫癜按孤立IgA皮肤血管炎转介，不与干燥、腮腺及神经表现共同分型。",
         "correct": false
       }
     ]
@@ -3875,12 +3875,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按一般末梢循环不适记录症状，未来即使出现不对称或皮损也沿用常规周期。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以动脉栓塞的单侧持续灌注障碍为转介主线，不结合双侧遇冷和回温恢复。",
         "correct": false
       }
     ]
@@ -4039,12 +4039,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "只延续雷诺现象和肌痛的风湿随访安排，活动头晕留到下次回访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按慢性肺栓塞路径直接确定肺血管病因，不结合混合结缔组织病与进一步分型。",
         "correct": false
       }
     ]
@@ -4203,12 +4203,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按光敏皮肤症状安排皮肤门诊，暂不评估渐进的肩髋功能下降。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按重症肌无力的神经肌接头路径复评，不整合皮疹特点及对称近端无力。",
         "correct": false
       }
     ]
@@ -4367,12 +4367,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仍依日常行走困难安排择期康复复评，近一周呛咳等待下一次检查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以颈髓病变解释四肢无力及饮水呛咳为主线，暂不作本次肌炎分型和吞咽评估。",
         "correct": false
       }
     ]
@@ -4537,12 +4537,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以手部皲裂和晨僵为主要转介问题，近期气促沿用一般呼吸症状随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按过敏性肺炎的环境暴露路径复评，不将技工手及关节表现作为整体线索。",
         "correct": false
       }
     ]
@@ -4701,12 +4701,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仅记录开瓶力下降，膝打软和饮食吞咽问题留待常规复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按多发性肌炎的一般对称近端肌病评价路径转介，不关注选择性指屈与股四头肌无力。",
         "correct": false
       }
     ]
@@ -5175,12 +5175,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把单侧提物后手麻按一般劳损安排康复，暂不复核两臂血压和脉搏差。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按局部胸廓出口压迫路径转介，不评价多部位大血管异常与活动性。",
         "correct": false
       }
     ]
@@ -5353,12 +5353,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "沿用既往鼻窦炎的常规门诊安排，咯血和茶色尿分别预约复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯感染后肾炎的肾科路径转介，不把低氧咯血纳入共同危重评估。",
         "correct": false
       }
     ]
@@ -5523,12 +5523,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以目前浮肿不重安排普通血压随诊，肌酐逐月升高等待例行检查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按狼疮肾炎的特定免疫病分层路径复评，不采用本次血管炎相关证据。",
         "correct": false
       }
     ]
@@ -5695,12 +5695,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把近期胸痛和气促按既有哮喘随访安排，末梢麻木另行观察。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以孤立过敏性休克方向评估一次血压波动，不整合哮喘、鼻息肉和神经心脏受累病程。",
         "correct": false
       }
     ]
@@ -5859,12 +5859,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "只记录皮肤紫点消退情况，腹痛改善后不再安排尿检和血压随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按血小板减少性紫癜的孤立出血问题转介，未纳入可触及紫癜与关节腹部症状。",
         "correct": false
       }
     ]
@@ -6029,12 +6029,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "继续过去皮肤紫癜的短期复诊计划，等待皮疹消退后再安排尿检。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按孤立原发IgA肾病路径随访，暂不将先行紫癜及踝肿纳入系统性病程。",
         "correct": false
       }
     ]
@@ -6199,12 +6199,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按常见饭后腹痛安排消化门诊，足下垂和网状青斑以后再做专项评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按孤立周围神经受压路径转介足下垂，不整合腹部胃肠缺血和皮肤血管线索。",
         "correct": false
       }
     ]
@@ -6371,12 +6371,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "延续季节性皮肤紫癜的原门诊周期，少尿水肿留待下次筛查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按孤立IgA血管炎路径复评，不考虑长期紫癜、肢端麻痛及肝病相关专科线索。",
         "correct": false
       }
     ]
@@ -6672,12 +6672,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "记录口腔溃疡的复发次数，眼前飞蚊等口腔症状复评时再处理。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按孤立感染性葡萄膜炎路径转介，将口腔和生殖器反复溃疡列为无关病史。",
         "correct": false
       }
     ]
@@ -6993,12 +6993,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "只安排既往抗凝依从性门诊回访，低氧、少尿和手端缺血另行观察。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单一ANCA相关血管炎的炎症路径转介，不综合多器官血栓、既往抗凝及感染诱因。",
         "correct": false
       }
     ]
@@ -7604,12 +7604,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "延用普通发热待查的慢性复诊周期，不收集每日热峰与皮疹关联。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以单一感染性心内膜炎路径复评，不整合退热后皮疹变淡和关节表现进行分层。",
         "correct": false
       }
     ]
@@ -7776,12 +7776,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按照既往间歇发热的随访方案等待下一次退热，无需升级持续高热评价。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "只针对一次感染性发热转介，不联合评估反应迟钝、瘀斑及血液和炎症变化。",
         "correct": false
       }
     ]
@@ -7940,12 +7940,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把对称腺体增大作为无痛美容性问题观察，等到口眼干明显后再评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据血IgG4升高直接定分型结束检查，组织性质及淋巴肿瘤鉴别留待以后。",
         "correct": false
       }
     ]
@@ -8110,12 +8110,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按普通腰腹痛安排择期复诊，当前肾积水等待疼痛变化后才复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按肾盂输尿管结石的单纯局部梗阻方向转介，不结合腹膜后软组织改变。",
         "correct": false
       }
     ]
@@ -8576,12 +8576,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以本次面肿尚无喉鸣为依据沿用普通门诊回访，不建立发作时风险交接。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按组胺性血管性水肿的常规过敏路径管理，不考虑无风团及既往无反应病程。",
         "correct": false
       }
     ]
@@ -8740,12 +8740,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按晨起跛行的局部膝部功能复诊安排，不把其他器官筛查列入随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以短暂感染后反应性关节炎路径转介，不综合七周持续积液和无高热病程。",
         "correct": false
       }
     ]

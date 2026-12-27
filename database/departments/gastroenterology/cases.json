@@ -1441,12 +1441,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "继续按胃食管反流病的酸暴露路径复评，就抑酸反应不足安排进一步处理。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "优先转食管动力障碍门诊，将烧心直接当作吞咽运动异常的表现。",
         "correct": false
       }
     ]
@@ -1881,12 +1881,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "胸片未见纵隔气体后安排普通吞咽困难预约，等待下一次门诊内镜。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按慢性贲门失弛缓症路径转动力检查，把突然不能吞咽唾液归为原有病程。",
         "correct": false
       }
     ]
@@ -2033,12 +2033,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按反流症状做常规复诊，主要追踪夜间反流和抑酸反应。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以固定狭窄或占位为主线安排转介，不结合液体固体均难吞咽的特点。",
         "correct": false
       }
     ]
@@ -2191,12 +2191,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以运动不诱发胸痛为依据安排症状随访，暂不整合动力检测。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按典型食管固定狭窄门诊路径，围绕持续性吞咽受阻而非短暂发作评估。",
         "correct": false
       }
     ]
@@ -2778,12 +2778,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按既往长期止痛药相关胃部不适转普通复诊，失血问题等待复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以慢性非出血性缺铁性贫血为转介重点，不把急性便色改变和晕厥合并评估。",
         "correct": false
       }
     ],
@@ -3088,12 +3088,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按无腹痛的慢性消化道失血安排门诊定位，不将跌坐列入当前风险。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以消化性溃疡慢性症状路径接诊，将本次突然失血按旧胃病并发症随访。",
         "correct": false
       }
     ],
@@ -3396,12 +3396,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "作为普通餐后呕吐安排消化门诊复诊，低钾少尿留待复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按功能性消化不良管理隔夜食物呕吐，将出口机械性问题列为次要。",
         "correct": false
       }
     ]
@@ -3548,12 +3548,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以餐后上腹不适反复安排结构性病灶筛查，不进入功能性症状分型。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按活动性胃溃疡管理路径安排复诊，直接把早饱和腹胀归入溃疡病程。",
         "correct": false
       }
     ]
@@ -3849,12 +3849,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按夜间反流患者的常规复查路径管理餐后食物返流。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "作为原发呕吐性胃肠疾病转介，把无恶心的轻松返入口中列为同类症状。",
         "correct": false
       }
     ]
@@ -4007,12 +4007,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将油腻便和减重先按普通饮食不耐受随访，贫血另作一般复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按腹泻型肠易激综合征路径管理，不将吸收不良和确诊取样纳入转介。",
         "correct": false
       }
     ]
@@ -4588,12 +4588,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "沿用前次急性胃肠炎的感染后复查安排，把长期排便改变作为复发。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按克罗恩病器质性炎症的路径推进影像复评，不结合低炎症结果和无警示症状。",
         "correct": false
       }
     ]
@@ -4883,12 +4883,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以慢传输便秘安排常规排便频率随访，暂不评估排空协调困难。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按便秘型肠易激综合征管理，主要关注腹痛和粪便性状而非排便动作。",
         "correct": false
       }
     ]
@@ -5335,12 +5335,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "沿用既往维持期常规门诊复诊，先等待血便频率自行回落。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按低活动度慢性结肠炎的择期评价路径转介，而不是本次全身风险升级。",
         "correct": false
       }
     ]
@@ -5493,12 +5493,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将反复饭后右下腹疼痛安排普通症状性复诊，暂不追踪镜下溃疡。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以单次急性阑尾炎为转介主线，不整合半年体重下降及跳跃性病变。",
         "correct": false
       }
     ]
@@ -5653,12 +5653,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "照既往克罗恩病维持期随诊安排本次复评，局部寒战等待下次检查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以单纯炎症活动性升高作为转介目标，不把脓腔和窦道列入当前感染风险。",
         "correct": false
       }
     ]
@@ -5805,12 +5805,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按既往无症状憩室患者的例行复查结案，左下腹疼痛暂记为便秘相关。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以慢性炎症性肠病分型为重点转介，不联系CT所示局限憩室周围异常。",
         "correct": false
       }
     ]
@@ -5965,12 +5965,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "作为偶发便血安排一般肠道筛查，将头晕和血红蛋白下降留待复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以非出血性缺铁性贫血作转介方向，按慢性造血不足而非急性失血分层。",
         "correct": false
       }
     ]
@@ -6117,12 +6117,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "继续普通便血门诊随访，暂不评估低血压后的灌注变化。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按原发炎症性肠病路径评估节段性腹痛，忽视症状与短暂低血压的先后关系。",
         "correct": false
       }
     ]
@@ -6559,12 +6559,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "延续胰腺炎退热后的康复期随访，把再次寒战等待下一次影像复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯无感染胰腺炎病程转介，不将新增气泡与低血压纳入源控制评估。",
         "correct": false
       }
     ]
@@ -7003,12 +7003,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "筛查阳性病灶处理之后沿用一般人群筛查间隔，不查看本次病理。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将右侧息肉按消化道活动性出血路径转介，忽略当前无急性失血表现。",
         "correct": false
       }
     ]
@@ -7161,12 +7161,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "只依据最新一次切除的息肉安排普通监测，不累计既往近端病灶。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以散发少量腺瘤的低负荷监测路径复评，不区分锯齿状息肉累积特征。",
         "correct": false
       }
     ]
@@ -7319,12 +7319,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按少数散发性结肠息肉的局部复诊间隔，家族青年期手术史另置。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把偶发便血视为主要转介诊断，按一般出血定位而非遗传多息肉风险评估。",
         "correct": false
       }
     ]
@@ -7477,12 +7477,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以放疗后常规恢复随访观察便血，不记录持续失血情况。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把接触性出血直接按新发直肠肿瘤路径处理，不先结合局部镜下和放疗病程。",
         "correct": false
       }
     ]
@@ -7635,12 +7635,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以偶发稀便安排一般腹泻随访，不记录乳品种类与重复诱发关系。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按持续感染性胃肠炎转介，忽略无乳糖制品不诱发症状的对照观察。",
         "correct": false
       }
     ]
@@ -8079,12 +8079,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将餐后疼痛按普通功能性腹痛安排复诊，浮肿和嗜酸性细胞另作观察。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依外周血嗜酸性细胞升高直接完成专科分型，不核查组织及继发因素。",
         "correct": false
       }
     ]
@@ -8231,12 +8231,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因胃镜结肠镜未见病灶就沿用功能性腹痛随访，不评估小肠所见。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把胶囊镜数处糜烂直接视为充分证据结束诊断评价，无需后续验证。",
         "correct": false
       }
     ]
@@ -8389,12 +8389,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按新发水样腹泻安排常规排便日记，慢性便秘和不断腹胀暂作既往史。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以原发慢传输便秘长期复评为主，不处理当前直肠粪团和渗便的联系。",
         "correct": false
       }
     ]
@@ -8547,12 +8547,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "继续以孤立腹胀作常规随访，既往解剖风险及呼气检查不进入复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以原发肠易激综合征作为唯一转介方向，将早期呼气氢变化和稀便另列。",
         "correct": false
       }
     ]
