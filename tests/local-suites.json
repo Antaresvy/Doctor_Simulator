@@ -2,7 +2,8 @@
   "data": [
     ["data/project-layout.py"],
     ["data/specialties-manifest.py"],
-    ["data/published-assets.py"]
+    ["data/published-assets.py"],
+    ["data/referral-distractors.py"]
   ],
   "wasm": [
     ["wasm/harness-isolation.cjs"],
