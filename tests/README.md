@@ -12,11 +12,12 @@ Legacy has its own dependencies in legacy/package.json. The runner never install
 
     npm --prefix legacy install --offline --ignore-scripts --no-package-lock --no-audit --no-fund
 
-Ensure the locally available Chromium cache (or CHROMIUM executable path) and wasm-validate (WebAssembly Binary Toolkit) are present. Set WABT_BIN to the directory of an existing wasm-validate binary if it is not on PATH. Missing prerequisites fail rather than silently skip.
+Ensure the locally available Chromium cache (or CHROMIUM executable path) and wasm-validate (WebAssembly Binary Toolkit) are present. Set WABT_BIN to the directory of an existing wasm-validate binary if it is not on PATH. Missing prerequisites fail rather than silently skip. The data group uses the current Cargo build.rs executable (via its exact compiler-artifact message) to run missing-file/duplicate-ID generator failures; it also checks the D2 asset closure. The separate release-data group checks the exact frozen publication baseline without turning it into a general growth restriction.
 
 From the project root:
 
     python3 tools/validate-local.py all --list
+    python3 tools/validate-local.py release-data   # exact frozen publication only
     python3 tools/validate-local.py wasm --log-dir /tmp/clinic-wasm-results
     python3 tools/validate-local.py browser
     python3 tools/validate-local.py all --keep-going --log-dir /tmp/clinic-all-results

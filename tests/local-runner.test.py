@@ -30,6 +30,16 @@ class LocalRunnerTests(unittest.TestCase):
             self.assertNotIn(step['argv'][0],['gh','git','curl','wget'])
             self.assertNotIn('npx',step['argv'])
 
+    def test_data_uses_real_generator_and_release_is_separate(self):
+        def plan(group):
+            return json.loads(subprocess.check_output(
+                [sys.executable,str(RUNNER),group,'--dry-run','--json'],cwd=ROOT,text=True))['steps']
+        data=plan('data')
+        release=plan('release-data')
+        self.assertTrue(any(s['argv'][-2:]==['tools/verify-generated-local.py','specialties'] for s in data))
+        self.assertFalse(any('--release-baseline' in s['argv'] for s in data))
+        self.assertTrue(any('--release-baseline' in s['argv'] for s in release))
+
     def test_focused_browser_uses_only_browser_steps(self):
         p=subprocess.run([sys.executable,str(RUNNER),'browser','--dry-run','--json'],
                          cwd=ROOT,capture_output=True,text=True,check=True)

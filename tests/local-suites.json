@@ -1,5 +1,8 @@
 {
-  "data": [],
+  "data": [
+    ["specialties-manifest.py"],
+    ["published-assets.py"]
+  ],
   "wasm": [
     ["harness-isolation.cjs"],
     ["wasm-compat.py"],

@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-GROUPS=('syntax','data','rust','build','wasm','auxiliary','browser','legacy','observations')
+GROUPS=('syntax','data','rust','build','wasm','auxiliary','browser','legacy','observations','release-data')
 ACTIVE=GROUPS[:7]
 ALL=GROUPS[:8]
 
@@ -59,6 +59,9 @@ def create_plan(groups,manifest):
         elif group=='data':
             add(group,'active specialty data',[sys.executable,'tools/validate_specialties.py'])
             add(group,'generated lab reproducibility',[sys.executable,'tools/verify-generated-local.py','labs'])
+            add(group,'published static asset closure',[sys.executable,'tools/published_assets.py'])
+        elif group=='release-data':
+            add(group,'frozen published data baseline',[sys.executable,'tools/validate_specialties.py','--release-baseline'])
         elif group=='rust':
             add(group,'native engine regressions',['cargo','test','--offline','--locked','--manifest-path','engine/Cargo.toml','--lib'])
         elif group=='build':
@@ -68,7 +71,13 @@ def create_plan(groups,manifest):
                 add(group,label,command,'legacy')
         for file,*args in manifest.get(group,[]):
             command=sys.executable if file.endswith('.py') else 'node'
-            add(group,file,[command,'tests/'+file,*args])
+            if file=='specialties-manifest.py':
+                # The generator contract must actually use Cargo's current
+                # executable; do not silently skip its bad-input cases.
+                if args:raise ValueError('specialties-manifest.py takes no manifest arguments')
+                add(group,file,[sys.executable,'tools/verify-generated-local.py','specialties'])
+            else:
+                add(group,file,[command,'tests/'+file,*args])
     return steps
 
 def execute(steps,log_dir,keep_going):

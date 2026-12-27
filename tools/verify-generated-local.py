@@ -4,6 +4,7 @@ import argparse
 import base64
 import gzip
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -26,12 +27,40 @@ def verify_labs():
         shutil.copytree(ROOT/'database',root/'database')
         (root/'tools').mkdir()
         script=shutil.copy2(ROOT/'tools/build_simulated_labs.py',root/'tools')
+        # The generator shares the D1 manifest loader. Copy that exact dependency.
+        shutil.copy2(ROOT/'tools/validate_specialties.py',root/'tools')
         run([sys.executable,script],root)
         expected=(ROOT/'database/simulated-labs.json').read_bytes()
         actual=(root/'database/simulated-labs.json').read_bytes()
         if actual!=expected:
             raise SystemExit(f"Generated laboratory data differs: tracked {sha(expected)}, regenerated {sha(actual)}")
         print(f"Laboratory generation matches (SHA-256 {sha(actual)}).")
+
+def verify_specialties():
+    # Compile the actual current generator and obtain its executable from Cargo's
+    # compiler-artifact message, not a glob that may select a stale build script.
+    argv=['cargo','build','--lib','--locked','--offline','--manifest-path',
+          'engine/Cargo.toml','--message-format=json']
+    print("+"," ".join(argv),flush=True)
+    env={**os.environ,'CARGO_NET_OFFLINE':'true'}
+    result=subprocess.run(argv,cwd=ROOT,env=env,text=True,stdout=subprocess.PIPE)
+    found=[]
+    for line in result.stdout.splitlines():
+        item=json.loads(line)
+        if item.get('reason')=='compiler-message':
+            print(item['message'].get('rendered') or item['message']['message'])
+        elif item.get('reason')=='compiler-artifact':
+            target=item.get('target',{})
+            if ('custom-build' in target.get('kind',[]) and
+                Path(target.get('src_path','')).resolve()==(ROOT/'engine/build.rs').resolve()):
+                # Cargo reports custom-build binaries in filenames (and may
+                # leave the executable field null even for a runnable script).
+                candidates = [item['executable']] if item.get('executable') else item.get('filenames',[])
+                found.extend(name for name in candidates if Path(name).is_file() and os.access(name,os.X_OK))
+    result.check_returncode()
+    if len(found)!=1 or not Path(found[0]).is_file():
+        raise SystemExit("Cargo did not provide exactly one current specialty build script executable")
+    run([sys.executable,'tests/specialties-manifest.py'],ROOT,{**env,'SPECIALTY_BUILD_SCRIPT':found[0]})
 
 def payload(js):
     match=re.search(rb'const data\s*=\s*"([A-Za-z0-9+/=]+)"',js)
@@ -74,5 +103,5 @@ def verify_engine():
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('artifact',choices=['labs','wasm'])
-    (verify_labs if parser.parse_args().artifact=='labs' else verify_engine)()
+    parser.add_argument('artifact',choices=['labs','wasm','specialties'])
+    {'labs':verify_labs,'wasm':verify_engine,'specialties':verify_specialties}[parser.parse_args().artifact]()
