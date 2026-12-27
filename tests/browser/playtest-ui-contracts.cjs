@@ -58,6 +58,22 @@ async function run(browser,width,height){
                 await seed('gs_strangulated_obstruction_01');assert(await btn.isEnabled());
                 await click('#btnSurgery');assert.equal(await page.locator('[data-surgery-id]').count(),3);
                 await click('#surgeryCancel');
+
+                // The real playtest's perforation case previously had no
+                // procedure. Its newly approved supplemental plan must open
+                // through the actual button and create a normal scheduled order.
+                const c=await seed('ext_general_surgery_diverticulitis_perforation');
+                assert.equal(c.surgeryPlan.supplemental,true);
+                assert(await btn.isEnabled(),'approved procedure must not be disabled by the no-options fix');
+                await click('#btnSurgery');
+                const choices=await page.locator('[data-surgery-id]').evaluateAll(rows=>rows.map(row=>row.dataset.surgeryId).sort());
+                assert.deepEqual(choices,[c.surgeryPlan.correctId,...c.surgeryPlan.decoyIds].sort());
+                await click('[data-surgery-id="'+c.surgeryPlan.correctId+'"]');
+                assert(await page.locator('#surgeryConfirm').isEnabled());
+                await click('#surgeryConfirm');await settle();
+                const scheduled=await state();
+                assert.equal(scheduled.surgery_id,c.surgeryPlan.correctId);
+                assert(scheduled.surgery_until>await page.evaluate(()=>snapshot.now),'booking must schedule a real future completion');
             }],
             ['device empty selection and legal device route',async()=>{
                 const c=await seed('ext_general_surgery_gastric_perforation');

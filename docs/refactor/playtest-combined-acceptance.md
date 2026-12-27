@@ -9,8 +9,8 @@
 | 空手术/空仪器/转介资格和风险/危重历史显示 | 1efe34c0d3a99ed38ed11b101381119e4a292080 | bf344ff | 已合入；专项红绿已记录 |
 | 普内病例错科及完成检查无值反馈 | 93cef5053b5cf148bbc0834a9f7afa47958e614a | 4c93560c954d750fca5b5165eb49c44d5895f377 | 已合入；专项红绿已记录 |
 | 历史/复诊、复盘手术状态与紧急通知 | 55005bd007aad16e9a18e4fe44745edc34d35c2b | 36fd6a8 | 已合入；独立旧新26步和171轨迹证据见专项日志 |
-| 20 个明确需手术病例的计划 | 等待最终独立源 | 待合入 | 用户已批准；按病例/术式ID审查 |
-| 病例级器械等价 | 等待最终独立源 | 待合入 | 用户已批准；共享必需集合与转介监护 |
+| 20 个明确需手术病例的计划 | 52e4fb5628a7e64dfef2503bdc770c4f6ceb12e5 | 8aa5968 | 已合入，20 supplemental、原48保留、7新增虚构术式 |
+| 病例级器械等价 | b6162c31bf8fa8ead41da9a199f524bb88807d28 | 7485e4f | 已合入实际46，19排除，非初议47 |
 | 481 转介干扰项：B 组 | 5531b80304941af7921376d0af8f14bce91bf1cf + 7daca543f5d704fdaee00f2b6b3f27afc7d540d4 | f93e612 + 820ade7 | 已精确核对235病例470个label |
 | 481 转介干扰项：A 组及最终独审 | cee301fdd9af3c21db939c15ef540ffbce980140 + aed4a6bd1cbf14f8b571e42ba4dd7707d5cedced + 70eb5630c0d794fdd31dda292af92b7f12d4dd83 | 7c31c7d + ec78184 + fede781 | 已合入246病例492个label，功能性消化不良消歧最终版 |
 
@@ -49,3 +49,29 @@ fede781 源码，合入A组246例492个错误选项及最终消歧，无其它�
 ## 第四批 A/B 独审后最终措辞
 
 e1e1ca1 来源：A 独审小修 99eb71978b31dc0450d323ad1657477460fb76bc → dc534e2（60个既有错误label），B 独审 e557c69323ea23ed747a046a72547c6672789444 → 887eb88（血管瘤2个、局灶性结节性增生1个），B审计9dfd7e58c2587ef57f7da2d316e6a2f8cc73c6f7 → e1e1ca1（6行append），独立冻结61c14dd未合入。独立审核最终文件哈希清单与每个最新TSV重新验证；A delta 60个准确对应 old/new，B delta 3个准确对应授权case/option ID，新旧除这63个label之外所有病例结构逐项相等。最新B TSV SHA256 58493344951c820fc64008eaaed4e4545aa1bd58465d57e6a667a9453ff4e522；实际肝胆cases文件SHA 5b0ec328b5f60c19b532130e0b4e55b6a36903e72346dce00b84dac026ce650c。全481病例962唯一错误选项永久合约再次实际GREEN；逆替全新962个label后16科源文件仍逐字等于先前批准的4c93560，没有覆盖任何报告、数据、选项正确标记、顺序或诊疗规则。常规16科1082/66486+16280组合再次通过。最终release-baseline刷新和实际组合生成包仍待设备/手术获批源。
+
+## 全部批准源码已齐：最终数据联合审计及冻结指纹
+
+8aa5968 源码合入最后两批。验收者从旧真实 d39b8af 源数据独立构造预期：93cef505 两病例报告文本、全部最终A/B 481×2 正确ID对应错误label、b6162c31 审批46个 singleton BP 的 deviceAlternatives、52e4fb56 新增20个 surgeryPlan supplemental:true 和七个抽象游戏术式；按全部16科1082病例逐JSON对象对比最终源结构，**完全相同**，无隐性字段/原正解/分数/时序/设备实际ID等篡改。既有48计划一律不动（新增后68），原19需保留严格辨别病例仍无等价字段（含最终撤回复查的体位性病例）。补时 forced_joint_route 保持旧资格，设备matcher及补充手术标记同存；缓存病例索引 SHA ae72c2c6a36098e165b5b863a80b02e72d57442759309527911d678909ec3b4b 逐字不变、1082稳定槽。原 sourceRevision d1df47b9eb2f9f78a28f43cb15d1e35710d5a0dd 是历史审计锚，不伪装成此次提交 ID；53个文件仅17个实际授权变更文件的SHA更新，另外36逐字不变。最终正式 release-baseline、常规病例引用校验、永久481/962回归通过。下面记录从原d39审计hash到现行实际hash，留历史指纹可追溯：
+
+| 文件 | 原 SHA-256 | 最终 SHA-256 |
+|---|---|---|
+| departments/cardiology/cases.json | b3be009d00b96566f7150dbde5fcf1d71fa36eb24ec5d9e7cdc316fd187aa5c0 | 4371285eea3062035ebe66dbbda00cb2e3b7dcafefb912729479cc2e8ca8911d |
+| departments/dermatology/cases.json | 33e11e05d8ebd574621e11813b40eeeb38d73ecad60fdf3b79d8be72d3a0ed0d | 00d2185b9d890c3da049fb7fb5edada4292e47073f67613efd476c7b06e8657c |
+| departments/endocrinology/cases.json | 447a571100039cdf2adef18beab84b3aa11b386f7b6f0735cb8c081ecf00ecc8 | 064e17b7a95121ef9c2deeae3ec4aacb3d92718838d64db7a1b94fd7d3efdedc |
+| departments/otorhinolaryngology/cases.json | 12cc241c038c21aff83fc2c2c58c8831a7c6e216bd25a753e0b0b9e1caf04d0e | 1ceb2f8ca4e6d2df98528634f79b62eac56650036010a5a954d8773a96b7cc66 |
+| departments/gastroenterology/cases.json | 58194dc7feb896cb6fd2ce61d183145c0b6949c51f5d3e9da56564d734c79cbe | 8b30234edbb1f1cba3a912c56c0c63f4da45784d9be2aff6b179b3411abcbb88 |
+| shared/general.json | cb2f0c0de14a54fe4fb440827a0a9d02377e5c1f99dde048ade380dda3c8361e | 8fb132ae183ad9899879cc2d1d241de337bb030fb8fe01e4d0e565e5291dc4ba |
+| departments/general_internal/cases.json | 5e98bff56c2788cf9d56449710bd36321f7f86f94a26189402a60ce59d19e49a | 6975276942aa2077a2780f95854377ba841147fb6cfa00ad9c8db2b4ce4647e6 |
+| departments/general_surgery/cases.json | e1a4be1263a3f51eeb6404e46d51d60be4ad265d55a4c83829c18ca7d7fc3884 | bfdd4bc61c5199e24d55f85fc91f6468d7f1d5ed71ae1b51886d6351edd58b1e |
+| departments/hematology/cases.json | 75b98bf38745b2ade3c1e37dc4923f481e095ca9bcd1e354078f614501f1f8c6 | 1544574cce43edfbb0538e8649a880f3f28783dec7bafe6a98f49261ac2b9a75 |
+| departments/hepatobiliary/cases.json | 478cb95ed904d10332446d457db145b3f021c0455e066c274760e3c2ac433993 | b2a3ec09554d3d3b6efffc763375439ff1517548e6e9a029fe2c6a7512870cd1 |
+| departments/immunology/cases.json | 9d2720faec6741f637cc394a2e4e2d537cea8db671ffe816041a400f15595f30 | 1e34a8053199e856d8cfa50872c93aedf50b6df10393946aefbc605e1666fd83 |
+| departments/nephrology/cases.json | e68ea372905ec2e05a508181226a77c41798f53f27291a31b7cfc041d75fd3d2 | 2942267d3ea3316c1b4da86f41823b5c1508c5ad0b94319e9044a07bf56d170a |
+| departments/neurology/cases.json | 49d0f0bed1dd0eaf9107eda1282d86aa5903e2c22075d11802da32ff57eed9b7 | 319834e40624d273bc1578a80a2f799a36667ef420caf8cfc06d1cdec40ca569 |
+| departments/neurosurgery/cases.json | 2d1aa1d9c64c01537365406f9de77693bdda21ffb63cc0f2e899453f8760deb1 | 2a2b961d7f7ebbc144332939f17e92d9652241b946f68712b695dfccbf8b2a7a |
+| departments/oncology/cases.json | 470ea91b87827c40131179b117768dff63dd9844af1d02fb26ae11744e81dd30 | 331166088196c8a49795de61312f69bc68462e3196645a356753563506e97c1b |
+| departments/psychiatry/cases.json | 60ce4665c1292596dcc602c148bdfb815181856007457a8808d1989a2c21655d | 04eb0113b497448dc025e02a9a916e896b2b21cf1d2931e1b113d80126aeff7d |
+| departments/pulmonology/cases.json | 8871c74fa3e2fb6cc801671f21df9576d87e179c8e39b99347c82013a66c45d3 | 370fd77f90ede48a1328f00eee597f977b2847a561d68c521012f7b12648f962 |
+
+真正全组合包需官方 fresh release + ABI/provenance/WABT + 本机 all、release-data、observations；不能以任何独立包或旧签入包代替。真实新郭璐病例的补充计划从实际预约按钮选择和确认，保留肛周瘘无计划按钮的负例。
