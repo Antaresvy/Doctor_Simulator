@@ -611,3 +611,9 @@ C1/U 补验：同一精确 release WASM6e36b56c...、确定性种子、原146b9e
 clinical.rs 改为薄 dispatcher，内部 ClinicalEffect::Immediate 或 Advance(baseMinutes) 明确何时只执行一次普通工作推进；保留诊断专用 Activity 与手术单次术前耗时，检查/转介/留观开具、未齐纠正/合法罚单、直接出院等仍是原零时或明确立即完成，不错误变成拒绝。diagnosis.rs（访谈、查体、诊断、普通会诊）、services.rs（检查、转介开具与到期结算）、ward.rs（复评、监护/会诊、留观开具与完成）、surgery.rs（术前及到期结果）、orders.rs（普通药械提交与现有评价）、disposition.rs（入院、加急腾床和转科命令），保持原 T2 timeline 方法接口与 C1 eligibility/action/options、不改变药械给分规则。
 
 原生94/94临床测试通过；新实包再次523完整 C1 状态/回复/保存/RNG哈希逐字相同，原合法纠正、拒绝、时间、分数、先前信用与收据包括稳定 missingCodes 全保留。仅本机，未改统一工作树和远端。
+
+### C2e · 普通药械的纯匹配判定与实际结算分离
+
+orders.rs 只读 `assess_orders(&Patient)` 先返回 Waiting、MonitoringOnly、Complete、Partial 或 Incorrect，统一匹配优先（原惩罚项优先、同分取更长组合）、必要仪器、风险/协同药品/多余选择以及所匹配的 B4 暂不开药处置类型；未提交齐全部必要模块仍等待，不执行结算。`apply_order_assessment` 集中原临床状态、危重标志、既有费用及反馈写入，保留重复床旁监护只罚新增项、重复救治不重复奖分、错误诊断和多余项同样的扣减。assessment.rs 共用提高状态的整数计分，以免结算和病例投影产生两份相同算式，仍保留先前信用、留观阶段评分、未完成订单预分及所有标签。rewards.rs 内部 `TreatmentReward` 明确匹配的方案类型与多余医嘱量，Doctor 原数值和奖惩文案均不改。
+
+新增四项只读原生断言（待提交和部分/错误组合、等分选择及首信用、混合 no_drug 与误诊、监护待转介及追加收费），确认纯判定不改患者序列化；4/4 新增通过、98/98 临床原生通过，真实实包523步所有回复/存档/RNG完整哈希与精确 C1 一致。未改病例数据、C1 eligibility/actions/options 规则、B4 计分、实际药械耗时、队列或远端。

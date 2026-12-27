@@ -14,11 +14,12 @@ mod orders;
 mod disposition;
 use diagnosis::diagnosis;
 use orders::harmful;
+use rewards::{MatchedPlanKind, TreatmentReward};
 use rescue::qualifies_rescue_extension;
 
 use assessment::{assessment, treatment_score, unstable_face};
 #[cfg(test)]
-use assessment::{completeness, workup_count, workup_penalty};
+use assessment::{completeness, workup_penalty};
 use feedback::{
     completed_treatment_feedback, credited_episode_status, device_only_feedback,
     device_stage_feedback, incomplete_order_clue, no_drug_feedback, order_warnings,

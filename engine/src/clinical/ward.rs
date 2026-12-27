@@ -217,7 +217,7 @@ impl Game {
         }
         p.settled_score = treatment_score(p).0;
         if complete && !legacy_already_counted {
-            self.reward_treatment(i, 0, false);
+            self.reward_treatment(i, TreatmentReward::service());
         }
         let status = if complete {
             "留观治疗完成，病情已稳定"

@@ -87,7 +87,7 @@ impl Game {
                 p.countdown = 0;
                 p.severity = (p.severity - 1).max(0);
                 p.settled_score = treatment_score(p).0;
-                self.reward_treatment(i, 0, false);
+                self.reward_treatment(i, TreatmentReward::service());
                 self.emit("change", Some(i), "评估转介完成".into());
             } else {
                 self.stats.wrong_treatments += 1;

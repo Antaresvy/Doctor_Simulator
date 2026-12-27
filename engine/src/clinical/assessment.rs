@@ -12,6 +12,31 @@ impl Patient {
     }
 }
 
+/// Existing improved-treatment point components. Ordinary order assessment
+/// and later chart/receipt projections use the same integer calculation.
+pub(super) struct ImprovedPoints {
+    tier_penalty: i32,
+    helpful_bonus: i32,
+    deduction: i32,
+    pub(super) score: i32,
+}
+
+pub(super) fn improved_points(
+    tier: &str,
+    wrong_dx: bool,
+    helpful_extras: i32,
+    harmful: i32,
+    extras: i32,
+) -> ImprovedPoints {
+    let tier_penalty = if tier == "secondary" { 10 } else { 0 };
+    let dx_penalty = if wrong_dx { 15 } else { 0 };
+    let helpful_bonus = (helpful_extras * 2).min(5);
+    let deduction = (harmful * 10).min(20) + (extras * 3).min(9);
+    let floor = if wrong_dx || tier_penalty > 0 { 10 } else { 20 };
+    let base = (45 - tier_penalty - dx_penalty + helpful_bonus).min(45);
+    ImprovedPoints { tier_penalty, helpful_bonus, deduction, score: (base - deduction).max(floor) }
+}
+
 pub(super) fn treatment_score(p: &Patient) -> (i32, &'static str) {
     if let Some(credit) = &p.first_treatment_credit {
         return (credit.score, credited_episode_status(p));
@@ -33,19 +58,8 @@ pub(super) fn treatment_score(p: &Patient) -> (i32, &'static str) {
         });
     }
     if p.outcome == "improved" {
-        let tier_penalty = if p.treatment_tier == "secondary" {
-            10
-        } else {
-            0
-        };
-        let dx_penalty = if p.treated_wrong_dx { 15 } else { 0 };
-        let helpful_bonus = (p.helpful_extras * 2).min(5);
-        let deduction = (p.harmful * 10).min(20) + (p.extras * 3).min(9);
-        let floor = if p.treated_wrong_dx || tier_penalty > 0 {
-            10
-        } else {
-            20
-        };
+        let points = improved_points(&p.treatment_tier, p.treated_wrong_dx, p.helpful_extras, p.harmful, p.extras);
+        let ImprovedPoints { tier_penalty, helpful_bonus, deduction, score } = points;
         let label = if no_drug_feedback(p.data()) {
             if p.treated_wrong_dx {
                 "暂不开药方案 · 诊断未确认/有误（基础分折减 -15）；后续检查与评估仍按本关流程"
@@ -82,8 +96,6 @@ pub(super) fn treatment_score(p: &Patient) -> (i32, &'static str) {
                 (true, true, _) => "病因治疗 · 非一线/次选方案有效（-10，含多余用药/仪器）",
             }
         };
-        let base = (45 - tier_penalty - dx_penalty + helpful_bonus).min(45);
-        let score = (base - deduction).max(floor);
         return (score, label);
     }
     if p.drugs_confirmed || p.devices_confirmed {

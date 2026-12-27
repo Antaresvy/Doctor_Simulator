@@ -4,6 +4,24 @@ use super::*;
 
 const UNSUPPORTED_ORDER_POINTS: i32 = 25;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MatchedPlanKind {
+    NoDrugDisposition,
+    Other,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct TreatmentReward {
+    pub(super) extra: i32,
+    pub(super) matched_kind: MatchedPlanKind,
+}
+
+impl TreatmentReward {
+    pub(super) fn service() -> Self {
+        Self { extra: 0, matched_kind: MatchedPlanKind::Other }
+    }
+}
+
 impl Patient {
     pub(crate) fn reopen_credited_treatment(&mut self) {
         if self.outcome == "improved" {
@@ -52,7 +70,8 @@ impl Game {
         }
     }
 
-    pub(super) fn reward_treatment(&mut self, i: usize, extra: i32, matched_no_drug: bool) {
+    pub(super) fn reward_treatment(&mut self, i: usize, reward: TreatmentReward) {
+        let TreatmentReward { extra, matched_kind } = reward;
         let p = &self.patients[i];
         if p.first_treatment_credit.is_some() {
             // A repeat rescue can incur ordinary excess-order costs, but never
@@ -64,7 +83,7 @@ impl Game {
             self.stats.correct_treatments += 1;
         }
         let score = number(&assessment(p, false)["totalScore"]);
-        self.doctor.success(&mut self.coins, self.now, p, score, extra, matched_no_drug);
+        self.doctor.success(&mut self.coins, self.now, p, score, extra, matched_kind == MatchedPlanKind::NoDrugDisposition);
         if !p.treated_wrong_dx && !p.prior_success {
             self.streak_hit(i, false);
         }
