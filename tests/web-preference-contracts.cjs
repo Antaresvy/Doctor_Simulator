@@ -15,6 +15,7 @@ async function state(page) {
         const save = JSON.parse(localStorage.getItem(k));
         return {ui:{...gameState.settings}, engine:snapshot.settings, disk:save?.settings,
             used:snapshot.used_hints, diskUsed:save?.used_hints, now:snapshot.now,
+            score:snapshot.score, diskScore:save?.score,
             banner:!!document.querySelector('#clinicalHintBanner'), zoom:Number(getComputedStyle(document.documentElement).zoom),
             dialog:document.querySelector('.modal-panel h2')?.textContent};
     }, key);
@@ -64,16 +65,26 @@ async function preferenceTest(context) {
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),raw,'failed write changes no bytes');
     let s=await assertSetting(p,'hintsEnabled',false);
     assert.equal(s.used,false); assert.equal(s.diskUsed,false); assert.equal(s.banner,false);
+    assert.equal(s.score,before.score); assert.equal(s.score,s.diskScore);
     await close(p);
     await click(p,'[data-slot="op-01"]');
+    await click(p,'#btnDiag');
+    assert.equal(await p.locator('.diag-option.hint-highlight').count(),0);
+    await click(p,'#diagClose');
     await click(p,'#btnWait');
     await click(p,'[data-slot="op-01"]');
     s=await assertSetting(p,'hintsEnabled',false);
     assert.equal(s.banner,false); assert.equal(s.used,false);
+    const unassistedScore=s.score;
     await settings(p);
     await click(p,'[data-setting=hintsEnabled]');
     s=await assertSetting(p,'hintsEnabled',true);
     assert.equal(s.used,true); assert.equal(s.diskUsed,true); assert.equal(s.banner,true);
+    assert.equal(s.score,Math.floor(unassistedScore*0.8),'normal difficulty applies the hint discount only on commit');
+    assert.equal(s.score,s.diskScore);
+    await close(p); await click(p,'#btnDiag');
+    assert.equal(await p.locator('.diag-option.hint-highlight').count(),1);
+    await click(p,'#diagClose');
     await p.close();
 }
 async function queuedTest(context) {
@@ -92,6 +103,18 @@ async function queuedTest(context) {
     await settle(p);
     await assertSetting(p,'hintsEnabled',false);
     await assertSetting(p,'abbrevTipsEnabled',!initial.ui.abbrevTipsEnabled);
+    await close(p);await settings(p);
+    await failOnce(p);
+    await p.evaluate(()=>{window.preferenceLockHeld=false;navigator.locks.request('clinic-save',()=>new Promise(resolve=>{
+        window.releasePreferenceLock=resolve;window.preferenceLockHeld=true;
+    }));});
+    await p.waitForFunction(()=>window.preferenceLockHeld);
+    await p.click('[data-setting=hintsEnabled]');
+    await p.click('[data-setting=hintsEnabled]');
+    await p.evaluate(()=>window.releasePreferenceLock());
+    await settle(p);
+    const twice=await assertSetting(p,'hintsEnabled',false);
+    assert.equal(twice.used,false,'later explicit off selection survives earlier failure');
     await close(p);await settings(p);
     await click(p,'[data-setting=hintsEnabled]');
     let s=await assertSetting(p,'hintsEnabled',true);

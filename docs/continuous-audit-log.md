@@ -397,3 +397,13 @@ Codex 在五小时剩余 11%、周剩余 55% 时主动结束，保留了 19 项�
 **红绿与最小修复。** 删除上述全局目标配置，改为在正式 `engine/build.py` 的 release 构建中用 `cargo rustc … -- -C link-arg=--compress-relocations` 仅给最终 crate 链接器添加参数，不覆盖外部 Rust 编译选项，不给 debug 或 native 编译追加参数。比较按 release 命令传 Cargo config 与最终 crate 显式传参数两种实现，从独立目标目录实际构建均获得完全相同的 WASM；选择后者以避免环境变量优先级导致遗漏链接参数。实际项目 debug 构建从 exit 101 恢复到 exit 0，生成 35,799,030 字节并确认包含 DWARF 的 .debug_info、.debug_line；正式 release 通过。新增 CI debug Wasm 构建回归步骤，保留原本固定 Rust 1.100.1、项目 Node 22、WABT 1.0.39 reference-types-off 校验、制品上传和精确字节一致性检查。参考 [Cargo 配置查找规则](https://doc.rust-lang.org/cargo/reference/config.html)、[LLD WebAssembly 链接说明](https://lld.llvm.org/WebAssembly.html)。
 
 **精确制品与独立验证。** 使用本机 Rust 1.99.1、Node v26.15.1；两个独立 release 构建及最终正式脚本重建后的 JS 和已测制品逐字节一致，JS SHA-256 `37d6d776e77d7c4f09a7cc35350809c3d274c05447a8f0d67d98bb0f5b74b015`，解压 WASM `182c1822fe54694465495b18229f7f70657a1698bad8363af87880089c04737b`。WABT 1.0.39 实际命令的原合并包负对照退出 1，规范/非规范控制和最终制品通过。Rust 285/285、legacy 单测 51/51、现役 Node/WASM 脚本 15/15、实际 Chromium 现役浏览器脚本 9/9、legacy E2E 12/12（零重试）、全库 4,328 条处置路径与 136 组时序回归、17,038 项普通/替代反馈测试、病例数据验证与检验报告重现、JS 语法检查全部通过。静态 YAML 审核确认 Action 版本、校验顺序、工作流权限及制品契约；游戏源码、病例库和存档协议无修改。上述均为本机验证记录；GitHub 固定工具链首次重建仍需复核，并可能使用远端产生的精确兼容制品，尚未声称远端 CI 或部署通过。
+
+## 2026-12-27：渐进重构第一阶段 · Web 设置提交与两个小缺陷
+
+**范围。** 以上游已合并且本机已同步的 `d1df47b` 为基线，复核 Codex 原始重构评估的 P1「设置写入失败后界面显示未确认提示」与两项小缺陷（重复缩放、通知跳转后保留未读），不修改 Rust、WASM 制品、临床数据、判分公式、事件时钟、存档事务或 CAS/Web Locks。使用独立工作树，先执行真实 Chromium 回归红测试，再逐项修复。
+
+* **重复缩放（44eb6eb）。** 原 `applyGlobalScale` 在判断同一缩放值前清空 CSS zoom；连续两次选择 125%，首次为 1.25、第二次成为 1，而设置仍为 125。先检查缓存再进行实际缩放，重复 125% 保持 1.25；100%、125% 切换及重载后比例正确。失败保存的缩放另由设置提交合同覆盖。
+* **设置提交（afcd883）。** 确认状态仅经引擎成功提交回传后更新；设置表单拥有局部待提交 patch，锁内排队的不同字段不会捎带之前写失败的值。成功后同步提示、引擎 options/评分、音频、语言、动画和缩放效果；音量拖动时显示所选数值，音频正式应用在提交确认之后，失败不改变实际声音/提示。真实 Chromium 在主存档 setItem 仅一次抛出 QuotaExceededError 后，原存档逐字节不变，UI/快照/存档提示均为 false；再次选中病人及合法等待不出现提示或折扣。成功重试后诊断选项正确高亮、正常难度分数按原规则乘 0.8。持有真实 Web Lock 时先后提交两个字段，或快速连点同一字段，前一个失败不会覆盖后一个成功；跨标签 CAS 拒绝陈旧设置写入，刷新才读取新进度；音量与 HUD 音乐切换失败也保持确认状态。没有改写底层引擎事务。
+* **保留未读（6654e12）。** 原通知点击处理无条件标为已读。按现有文案「通知跳转后保留未读」，仅当真实点击能跳到仍可选中的患者且开关为真时保留消息盒未读；通知卡仍按原流程消失/选中患者，关闭、详情类点击、主动滑走及消息盒显式读取语义不变。两种设置从离线上下文重载后持久化正确，真实点击跳转分别保持/减少一条未读，打开消息盒清零。未额外更改原跨班/重载时通知队列与已读游标的生命周期。
+
+**验证。** 新增 `tests/web-preference-contracts.cjs`，设置失败、连续设置、陈旧标签、音频、缩放、通知六组真实浏览器合同全部通过；已确认红测试在原基线失败。重新执行现役 Chromium 160 九组浏览器脚本（web、repair-browser、medication、clinical-feedback、rescue-extension-browser、patient-status-browser、shift-review-return-browser、tutorial、overtime-standby-browser）、browser-save-conflict 及 lab-guide，全部通过；legacy E2E 12/12（零重试）。仅本机验证，未推送或触发远端 CI。源码/制品差异严格限制在当前 Web 前端和回归测试，后续结构抽取以这些行为合同为边界。
