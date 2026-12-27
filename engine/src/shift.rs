@@ -3143,3 +3143,6 @@ mod independent_merge_review {
         assert_eq!(g.patients[0].surgery_history.len(),2);
     }
 }
+
+#[cfg(test)]
+mod patient_transition_tests;
