@@ -11,7 +11,9 @@
     ["feedback-coverage-wasm.cjs"],
     ["ordinary-feedback-matrix.cjs"],
     ["alternate-feedback-matrix.cjs"],
-    ["treatment-routes.cjs", "--expect-fixed"]
+    ["treatment-routes.cjs", "--expect-fixed"],
+    ["engine-contracts-wasm.cjs"],
+    ["treatment-ledger.cjs"]
   ],
   "auxiliary": [
     ["local-runner.test.py"],
@@ -32,7 +34,9 @@
     ["patient-status-browser.cjs"],
     ["shift-review-return-browser.cjs"],
     ["tutorial.cjs"],
-    ["overtime-standby-browser.cjs"]
+    ["overtime-standby-browser.cjs"],
+    ["engine-contracts-browser.cjs"],
+    ["web-preference-contracts.cjs"]
   ],
   "observations": [
     ["characterization-baseline.cjs"],
