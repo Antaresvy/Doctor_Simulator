@@ -360,11 +360,28 @@ function dispatch(action, openTutorial = false) {
         if (preference) {
             if (action.kind === 'settings') {
                 if (snapshot && view?.settings) {
+                    const previous = gameState.settings;
                     Object.assign(snapshot, view);
-                    if (view.options && gameState.screen === 'game') {
-                        syncView(snapshot);
-                        renderHUD();
+                    loadPreferences();
+                    if (view.options && gameState.screen === 'game') syncView(snapshot);
+                    const changed = key => previous[key] !== gameState.settings[key];
+                    if (changed('music') || changed('musicVolume')) {
+                        if (typeof audioEngine !== 'undefined') {
+                            if (!gameState.settings.music) audioEngine.stopMusic();
+                            else if (!audioEngine.musicPlaying) audioEngine.startMusic();
+                            else audioEngine.applyBusAtmosphere(0.15);
+                        }
                     }
+                    if (Object.hasOwn(action.settings, 'sfxVolume') && gameState.settings.sfxVolume > 0 &&
+                        typeof audioEngine !== 'undefined') audioEngine.playSfxPreview();
+                    if (changed('windowMode') || changed('resolution')) applyWindowSettings();
+                    if (changed('language')) renderScreen();
+                    else if (gameState.screen === 'game' &&
+                        ['hintsEnabled','abbrevTipsEnabled','plainLabGuide'].some(changed)) renderHUD();
+                    if (gameState.screen === 'game') syncHudMusicButton();
+                    if ((changed('language') || changed('windowMode')) &&
+                        document.querySelector('.modal-panel--settings')) openSettingsModal();
+                    refreshSettingsControls();
                 }
             } else {
                 snapshot = view;
@@ -442,8 +459,22 @@ function dispatch(action, openTutorial = false) {
     return sequence;
 }
 
-function saveSettings() {
-    dispatch({kind:'settings', settings:{...gameState.settings, tutorialPromptSeen:gameState.tutorialPromptSeen}});
+// Draft values are for the settings form only. Gameplay always reads the last
+// engine-confirmed snapshot. Queue individual patches rather than another
+// request's uncommitted values, so a failed write cannot leak into a later save.
+const pendingSettings = [];
+function settingsFormValues() {
+    return Object.assign({}, gameState.settings, ...pendingSettings);
+}
+
+function saveSettings(patch) {
+    const settings = {...patch};
+    pendingSettings.push(settings);
+    refreshSettingsControls();
+    return dispatch({kind:'settings', settings}).finally(() => {
+        pendingSettings.splice(pendingSettings.indexOf(settings), 1);
+        refreshSettingsControls();
+    });
 }
 
 function setTutorial(enabled) {

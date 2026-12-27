@@ -1005,12 +1005,7 @@ function renderTutorialStep() {
     const hintsToggle = document.getElementById('btnTutorialHintsToggle');
     if (hintsToggle) {
         hintsToggle.addEventListener('click', () => {
-            gameState.settings.hintsEnabled = !gameState.settings.hintsEnabled;
-            const enabled = Boolean(gameState.settings.hintsEnabled);
-            hintsToggle.classList.toggle('on', enabled);
-            hintsToggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-            saveSettings();
-            if (gameState.screen === 'game') renderGameHUD();
+            saveSettings({hintsEnabled: !settingsFormValues().hintsEnabled});
         });
     }
 
@@ -1108,16 +1103,14 @@ function promptFirstTimeTutorial() {
         </div>
     `);
     const finishWithoutTutorial = () => {
-        gameState.tutorialPromptSeen = true;
-        saveSettings();
+        saveSettings({tutorialPromptSeen:true});
         closeModal();
         transitionToScreen('briefing', 'forward');
     };
     document.getElementById('modalClose')?.addEventListener('click', finishWithoutTutorial);
     document.getElementById('btnTutorialDecline')?.addEventListener('click', finishWithoutTutorial);
     document.getElementById('btnTutorialAccept')?.addEventListener('click', () => {
-        gameState.tutorialPromptSeen = true;
-        saveSettings();
+        saveSettings({tutorialPromptSeen:true});
         closeModal();
         transitionToScreen(null, 'enter_game', () => startShift({ openTutorial: true }));
     });
@@ -1130,8 +1123,7 @@ function launchTutorialFromSettings() {
         resumeActiveRun({openTutorial:true});
     } else {
         gameState.shiftNumber = 1;
-        gameState.tutorialPromptSeen = true;
-        saveSettings();
+        saveSettings({tutorialPromptSeen:true});
         startShift({openTutorial:true});
     }
 }
@@ -2190,13 +2182,12 @@ function renderGameHUD() {
     const btnHudMusic = document.getElementById('btnHudMusic');
     if (btnHudMusic) {
         btnHudMusic.addEventListener('click', () => {
-            if (typeof audioEngine !== 'undefined' && typeof audioEngine.toggleMusicMute === 'function') {
-                audioEngine.toggleMusicMute();
-            } else {
-                gameState.settings.music = !gameState.settings.music;
-            }
-            syncHudMusicButton();
-            saveSettings();
+            const prefs = settingsFormValues();
+            const current = normalizeVolumePercent(prefs.musicVolume, 70);
+            const restored = normalizeVolumePercent(prefs.lastMusicVolume, 70) || 70;
+            saveSettings(current > 0
+                ? {musicVolume:0, music:false, lastMusicVolume:current}
+                : {musicVolume:restored, music:true, lastMusicVolume:restored});
         });
     }
     const btnHudHelp = document.getElementById('btnHudHelp');
@@ -2345,9 +2336,8 @@ let activeSettingsTab = 'display';
 
 function openSettingsModal(initialTab = activeSettingsTab) {
     activeSettingsTab = ['audio', 'display', 'general'].includes(initialTab) ? initialTab : 'display';
-    if (typeof syncNormalizedAudioSettings === 'function') {
-        syncNormalizedAudioSettings(gameState.settings);
-    }
+    const form = settingsFormValues();
+    if (typeof syncNormalizedAudioSettings === 'function') syncNormalizedAudioSettings(form);
     const resolutions = ['1024x640', '1280x720', '1280x850', '1440x900', '1600x900', '1920x1080'];
     const tabs = [
         { id: 'display', label: t('settings.tab.display') },
@@ -2398,7 +2388,7 @@ function openSettingsModal(initialTab = activeSettingsTab) {
     };
 
     const renderItem = (item) => {
-        const val = gameState.settings[item.key];
+        const val = form[item.key];
         if (item.type === 'toggle') {
             return `<div class="settings-row">
     <label>${escapeHtml(item.label)}</label>
@@ -2467,13 +2457,7 @@ ${itemsByTab[activeSettingsTab].map(renderItem).join('')}`;
     document.querySelectorAll('[data-setting]').forEach(btn => {
         btn.addEventListener('click', () => {
             const key = btn.dataset.setting;
-            gameState.settings[key] = !gameState.settings[key];
-            btn.classList.toggle('on');
-            if (key === 'reduceMotion') applyMotionPreference();
-            if (key === 'hintsEnabled' || key === 'abbrevTipsEnabled') {
-                gameState.settingsNeedHudRefresh = true;
-            }
-            saveSettings();
+            saveSettings({[key]: !settingsFormValues()[key]});
         });
     });
     document.querySelectorAll('[data-slider-key]').forEach(slider => {
@@ -2486,70 +2470,26 @@ ${itemsByTab[activeSettingsTab].map(renderItem).join('')}`;
                 readout.textContent = `${pct}%`;
                 readout.classList.toggle('is-muted', pct === 0);
             }
-            if (key === 'masterVolume') {
-                if (typeof audioEngine !== 'undefined' && typeof audioEngine.setMasterVolume === 'function') {
-                    audioEngine.setMasterVolume(pct);
-                } else {
-                    gameState.settings.masterVolume = pct;
-                }
-            } else if (key === 'sfxVolume') {
-                if (typeof audioEngine !== 'undefined' && typeof audioEngine.setSfxVolume === 'function') {
-                    audioEngine.setSfxVolume(pct);
-                } else {
-                    gameState.settings.sfxVolume = pct;
-                    gameState.settings.sfx = pct > 0;
-                }
-                if (isCommit && pct > 0 && typeof audioEngine !== 'undefined' && typeof audioEngine.playSfxPreview === 'function') {
-                    audioEngine.playSfxPreview();
-                }
-            } else if (key === 'musicVolume') {
-                if (typeof audioEngine !== 'undefined' && typeof audioEngine.setMusicVolume === 'function') {
-                    audioEngine.setMusicVolume(pct);
-                } else {
-                    gameState.settings.musicVolume = pct;
-                    gameState.settings.music = pct > 0;
-                    if (pct > 0) gameState.settings.lastMusicVolume = pct;
-                }
-                syncHudMusicButton();
+            if (!isCommit) return;
+            const patch = {[key]: pct};
+            if (key === 'sfxVolume') patch.sfx = pct > 0;
+            if (key === 'musicVolume') {
+                patch.music = pct > 0;
+                if (pct > 0) patch.lastMusicVolume = pct;
             }
-            if (isCommit) saveSettings();
+            saveSettings(patch);
         };
         slider.addEventListener('input', () => applySliderValue(slider.value, false));
         slider.addEventListener('change', () => applySliderValue(slider.value, true));
     });
     document.querySelectorAll('[data-select-key]').forEach(sel => {
-        sel.addEventListener('change', () => {
-            gameState.settings[sel.dataset.selectKey] = sel.value;
-            saveSettings();
-            if (sel.dataset.selectKey === 'resolution' && typeof applyWindowSettings === 'function') {
-                applyWindowSettings();
-            }
-        });
+        sel.addEventListener('change', () => saveSettings({[sel.dataset.selectKey]:sel.value}));
     });
     document.querySelectorAll('.seg-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const key = btn.dataset.segKey;
             const val = btn.dataset.segNum === '1' ? parseInt(btn.dataset.segVal, 10) : btn.dataset.segVal;
-            gameState.settings[key] = val;
-            document.querySelectorAll(`.seg-btn[data-seg-key="${key}"]`).forEach(b => b.classList
-                .remove('selected'));
-            btn.classList.add('selected');
-            if (key === 'plainLabGuide') gameState.settingsNeedHudRefresh = true;
-            if (key === 'fontScale') {
-                if (typeof applyGlobalScale === 'function') applyGlobalScale(val);
-                saveSettings();
-            } else if (key === 'windowMode') {
-                saveSettings();
-                if (typeof applyWindowSettings === 'function') applyWindowSettings();
-                openSettingsModal('display');
-            } else if (key === 'language') {
-                if (typeof applyLanguagePreference === 'function') applyLanguagePreference();
-                saveSettings();
-                renderScreen();
-                openSettingsModal('general');
-            } else {
-                saveSettings();
-            }
+            saveSettings({[key]:val});
         });
     });
     document.getElementById('btnOpenTutorialFromSettings')?.addEventListener('click', () => {
@@ -2561,6 +2501,44 @@ ${itemsByTab[activeSettingsTab].map(renderItem).join('')}`;
             {label:'确认重置', cls:'btn-danger', action: () => dispatch({kind:'reset'})}
         ]);
     });
+}
+
+function refreshSettingsControls() {
+    const form = settingsFormValues();
+    const busyFor = key => pendingSettings.some(patch => Object.hasOwn(patch,key));
+    document.querySelectorAll('[data-setting]').forEach(btn => {
+        const key = btn.dataset.setting;
+        btn.classList.toggle('on', Boolean(form[key]));
+        btn.setAttribute('aria-busy', String(busyFor(key)));
+    });
+    document.querySelectorAll('[data-seg-key]').forEach(btn => {
+        const key = btn.dataset.segKey, value = btn.dataset.segVal;
+        btn.classList.toggle('selected', String(form[key]) === value);
+        btn.setAttribute('aria-busy', String(busyFor(key)));
+    });
+    document.querySelectorAll('[data-select-key]').forEach(select => {
+        const key = select.dataset.selectKey;
+        select.value = form[key];
+        select.setAttribute('aria-busy', String(busyFor(key)));
+    });
+    document.querySelectorAll('[data-slider-key]').forEach(slider => {
+        const key = slider.dataset.sliderKey;
+        slider.value = form[key];
+        slider.style.setProperty('--slider-pct', `${slider.value}%`);
+        const readout = document.querySelector(`[data-slider-val="${key}"]`);
+        if (readout) {
+            readout.textContent = `${slider.value}%`;
+            readout.classList.toggle('is-muted', Number(slider.value) === 0);
+        }
+        slider.setAttribute('aria-busy', String(busyFor(key)));
+    });
+    const hintsToggle = document.getElementById('btnTutorialHintsToggle');
+    if (hintsToggle) {
+        const enabled = Boolean(gameState.settings.hintsEnabled);
+        hintsToggle.classList.toggle('on', enabled);
+        hintsToggle.setAttribute('aria-pressed', String(enabled));
+        hintsToggle.setAttribute('aria-busy', String(busyFor('hintsEnabled')));
+    }
 }
 
 function syncHudMusicButton() {

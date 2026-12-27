@@ -50,6 +50,95 @@ async function boot(context) {
     await page.waitForSelector('#btnCampaign');
     return page;
 }
+async function preferenceTest(context) {
+    const p=await boot(context);
+    await start(p);
+    await click(p,'[data-slot="op-01"]');
+    await settings(p);
+    const before=await state(p);
+    assert.equal(before.ui.hintsEnabled,false);
+    const raw=await p.evaluate(k=>localStorage.getItem(k),key);
+    await failOnce(p);
+    await click(p,'[data-setting=hintsEnabled]');
+    assert.match((await state(p)).dialog,/操作未完成/);
+    assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),raw,'failed write changes no bytes');
+    let s=await assertSetting(p,'hintsEnabled',false);
+    assert.equal(s.used,false); assert.equal(s.diskUsed,false); assert.equal(s.banner,false);
+    await close(p);
+    await click(p,'[data-slot="op-01"]');
+    await click(p,'#btnWait');
+    await click(p,'[data-slot="op-01"]');
+    s=await assertSetting(p,'hintsEnabled',false);
+    assert.equal(s.banner,false); assert.equal(s.used,false);
+    await settings(p);
+    await click(p,'[data-setting=hintsEnabled]');
+    s=await assertSetting(p,'hintsEnabled',true);
+    assert.equal(s.used,true); assert.equal(s.diskUsed,true); assert.equal(s.banner,true);
+    await p.close();
+}
+async function queuedTest(context) {
+    const p=await boot(context);await start(p);await settings(p);
+    const initial=await state(p);
+    await failOnce(p);
+    await p.evaluate(()=>{navigator.locks.request('clinic-save',()=>new Promise(resolve=>{
+        window.releasePreferenceLock=resolve;window.preferenceLockHeld=true;
+    }));});
+    await p.waitForFunction(()=>window.preferenceLockHeld);
+    await p.click('[data-setting=hintsEnabled]');
+    await p.click('[data-setting=abbrevTipsEnabled]');
+    // Even while a committed setting is pending, the clinical UI uses confirmed values.
+    assert.equal((await state(p)).ui.hintsEnabled,false,'uncommitted hint cannot leak into game state');
+    await p.evaluate(()=>window.releasePreferenceLock());
+    await settle(p);
+    await assertSetting(p,'hintsEnabled',false);
+    await assertSetting(p,'abbrevTipsEnabled',!initial.ui.abbrevTipsEnabled);
+    await close(p);await settings(p);
+    await click(p,'[data-setting=hintsEnabled]');
+    let s=await assertSetting(p,'hintsEnabled',true);
+    assert.equal(s.used,true);assert.equal(s.diskUsed,true);
+    await p.reload();await p.waitForSelector('#btnContinue:enabled');await settle(p);
+    await assertSetting(p,'hintsEnabled',true);
+    await assertSetting(p,'abbrevTipsEnabled',!initial.ui.abbrevTipsEnabled);
+    await p.close();
+}
+async function staleTest(context) {
+    const owner=await boot(context);await start(owner);
+    const stale=await boot(context);await settings(stale);
+    const old=await state(stale);assert.equal(old.ui.hintsEnabled,false);
+    await settings(owner);await click(owner,'[data-setting=hintsEnabled]');
+    await assertSetting(owner,'hintsEnabled',true);
+    const raw=await owner.evaluate(k=>localStorage.getItem(k),key);
+    await click(stale,'[data-setting=hintsEnabled]');
+    const s=await state(stale);
+    assert.equal(s.dialog,'操作未完成');
+    assert.match(await stale.locator('.modal-panel').innerText(),/其他页面/);
+    assert.deepEqual([s.ui.hintsEnabled,s.engine.hintsEnabled,s.disk.hintsEnabled],[false,false,true]);
+    assert.equal(await owner.evaluate(k=>localStorage.getItem(k),key),raw);
+    await stale.reload();await stale.waitForSelector('#btnContinue:enabled');await settle(stale);
+    await assertSetting(stale,'hintsEnabled',true);
+    await owner.close();await stale.close();
+}
+
+async function audioTest(context) {
+    const p=await boot(context);await start(p);await settings(p,'audio');
+    const initial=await state(p);
+    const slider=p.locator('[data-slider-key=masterVolume]');
+    await failOnce(p);
+    await slider.fill('32');await settle(p);
+    await assertSetting(p,'masterVolume',initial.ui.masterVolume);
+    await close(p);await settings(p,'audio');
+    await p.locator('[data-slider-key=masterVolume]').fill('36');await settle(p);
+    await assertSetting(p,'masterVolume',36);
+    await close(p);
+    const before=(await state(p)).ui;
+    await failOnce(p);await click(p,'#btnHudMusic');
+    await assertSetting(p,'music',before.music);
+    assert.equal(await p.locator('#btnHudMusic').evaluate(e=>e.classList.contains('is-muted')),!before.music);
+    await close(p);await click(p,'#btnHudMusic');await assertSetting(p,'music',!before.music);
+    await p.reload();await p.waitForSelector('#btnContinue:enabled');await settle(p);
+    await assertSetting(p,'music',!before.music);await assertSetting(p,'masterVolume',36);
+    await p.close();
+}
 async function zoomTest(context) {
     const p=await boot(context);await settings(p,'display');
     for(const val of [125,125,100,125]){
@@ -61,12 +150,20 @@ async function zoomTest(context) {
     }
     await p.reload();await p.waitForSelector('#btnCampaign');await settle(p);
     assert.equal((await state(p)).zoom,1.25,'reload uses saved zoom');
+    await settings(p,'display');await failOnce(p);
+    await click(p,'[data-seg-key=fontScale][data-seg-val="100"]');
+    const s=await assertSetting(p,'fontScale',125);
+    assert.equal(s.zoom,1.25,'failed zoom must not change CSS');
     await p.close();
 }
 (async()=>{
     const browser=await chromium.launch();
     try {
-        const context=await browser.newContext({offline:true,reducedMotion:'reduce',viewport:{width:1366,height:850}});
-        try { await zoomTest(context); console.log('zoom PASS'); } finally { await context.close(); }
+        const mode=process.argv[2]||'all';
+        for(const [name,test] of [['settings',preferenceTest],['queued',queuedTest],['stale',staleTest],['audio',audioTest],['zoom',zoomTest]]){
+            if(mode!=='all'&&mode!==name)continue;
+            const context=await browser.newContext({offline:true,reducedMotion:'reduce',viewport:{width:1366,height:850}});
+            try{await test(context);console.log(name+' PASS');}finally{await context.close();}
+        }
     } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
