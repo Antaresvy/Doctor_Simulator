@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Guard the active project layout without inspecting/removing user-local files."""
 import json
+import shutil
+import tempfile
 import subprocess
 import sys
 import unittest
@@ -67,6 +69,51 @@ class ProjectLayoutTests(unittest.TestCase):
                      "web/assets/images/hospital-morning.png",
                      "web/assets/images/loading-corridor.png"):
             self.assertIn(name, assets["published"])
+
+
+    def test_untracked_residue_from_retired_root_paths_is_not_staged_or_published(self):
+        # Tracked files were moved/deleted, but the user's old local files must
+        # remain untouched. Reproduce that boundary in a private temporary
+        # checkout, not the actual user's workspace.
+        with tempfile.TemporaryDirectory(prefix="clinic-layout-residue-") as temp:
+            project = Path(temp)
+            for name in ("index.html", "wrangler.jsonc", ".assetsignore", ".gitignore"):
+                shutil.copy2(ROOT / name, project / name)
+            tracked_web = subprocess.check_output(
+                ["git", "-C", str(ROOT), "ls-files", "-z", "--", "web"], text=True)
+            for name in filter(None, tracked_web.split("\0")):
+                target = project / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / name, target)
+            auditor = [sys.executable, str(ROOT / "tools/published_assets.py"), "--json",
+                       "--project", str(project)]
+            clean = json.loads(subprocess.check_output(auditor, text=True))
+            self.assertEqual(clean["published"], clean["required"])
+            subprocess.run(["git", "-C", temp, "-c", "init.templateDir=",
+                            "init", "-q", "--template="], check=True)
+            leftovers = [
+                "frames/local-frame.jpg", "keyframes/local-preview.jpg",
+                "lc2/local-contact.jpg", "legacy/local-notes.txt",
+                "legacy/node_modules/dependency.js", "legacy/test-results/report.txt",
+                "audio.wav", "audio 2.wav", "video.mp4", "video 2.mp4",
+            ]
+            for name in leftovers:
+                file = project / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(b"synthetic leftover; never removed")
+            git_command = ["git", "-C", temp, "-c", "core.excludesFile=/dev/null"]
+            # Dry run -- do not actually stage either source or local residue.
+            stage = subprocess.check_output([*git_command, "add", "-n", "-A"], text=True)
+            self.assertFalse([name for name in leftovers if name in stage],
+                             "retired-path files would be staged")
+            ignored = subprocess.run([*git_command, "check-ignore", "--no-index", "-z",
+                                       "--stdin"], input=b"\0".join(n.encode() for n in leftovers)+b"\0",
+                                     capture_output=True, check=True).stdout.split(b"\0")
+            self.assertEqual(set(filter(None, ignored)), {name.encode() for name in leftovers})
+            after = json.loads(subprocess.check_output(auditor, text=True))
+            self.assertEqual(clean, after)
+            self.assertTrue(all((project / name).read_bytes() == b"synthetic leftover; never removed"
+                                for name in leftovers), "local leftover was removed or changed")
 
 
 if __name__ == "__main__":
