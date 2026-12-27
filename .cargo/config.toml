@@ -1,0 +1,5 @@
+[target.wasm32-unknown-unknown]
+# Canonicalize relocated indices: older WebAssembly engines reserve exactly
+# one zero byte for call_indirect's table index, even when type indices use LEB.
+# Keep native builds unchanged and avoid rewriting the finished Wasm binary.
+rustflags = ["-C", "link-arg=--compress-relocations"]
