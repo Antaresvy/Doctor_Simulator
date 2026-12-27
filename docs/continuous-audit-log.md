@@ -582,3 +582,7 @@ D2 独立 W2 快照与真实 .assetsignore 构成相等的25项发布集合/引�
 ### 根布局复审 · 旧路径残留的本机防护
 
 独立源码3be8fd8 → 0c7e3ee，仅新增旧路径的忽略/不发布规则，不恢复任何旧运行入口或重复生成包。合并后实际本机 tests/project-layout.py 4/4（包括旧路径未追踪残留不可stage/发布）、tests/published-assets.py 8/8，闭包仍38/38，runner manifest分类3/3，tracked删除清单仍恰158，C1与数据源逐字不变。先前目录内未跟踪 legacy/node_modules 保持原目录、未删除、未移动；真实 git check-ignore -v 明确命中新 /legacy/，git ls-files legacy=0，git status --porcelain 为空，根实际运行目录仍按新结构。详见 docs/refactor/root-layout-review.md。只本机静态合并与小测试，无新正式构建/重型Chrome/远端行为。
+
+### C1/U · Web 临床资格码消费
+
+从完整 C1 源146b9ea独立实现。原用药导航、留观流程和教程把中文 missing 文案用于分支；先增加6项 reason-code 测试，旧代码5项因替换显示语言与未知码而失败。新增 web/ui/clinical-workflow.js 纯 view projection，统一药物阻断、设备、普通/分阶段会诊和各 staged 弹窗资格；保留实际 missing 显示原文、普通错误诊断仍可处方、访谈及无查体、只转介/留观无普通药、已完成回看和前置未齐仍可提交纠正的合法引擎行为。普通会诊不误用 staged canOrderConsult；非active历史选项不得通过直接弹窗入口执行。未改病例、Rust、治疗判分、费用、时钟、提示或任何规则。真实生成的完整146b9ea包与C1正式实包SHA一致（JS a561310d...、raw wasm6e36b56c...）。VM新增6/6、已有普通会诊/治疗反馈/HUD回归全绿；真实单 Chromium 四视口 medication、四视口 clinical-feedback 和最终真实历史UID桌面完整复验均退出0，无页面错误；标签变换/点击导航/取消原始保存、时间/分数/金币/患者状态不变。最终历史UID断言仅独立桌面终验，统一版本需完整四视口复跑。详细接口、RED/GREEN与证据见 docs/refactor/web-eligibility-ui.md。源码独立提交；统一根目录迁移时将两旧根文件的 patch 应用于 web/ui/ 同名唯一路径，不恢复旧根。只本机，不推送/不触发远端CI。
