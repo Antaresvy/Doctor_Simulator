@@ -148,8 +148,8 @@ function applyGlobalScale(percent = gameState.settings.fontScale) {
     const pct = Number.isFinite(raw) ? Math.max(75, Math.min(150, raw)) : 100;
     const scale = pct / 100;
     if (window.__TAURI__?.core?.invoke) {
-        document.documentElement.style.zoom = '';
         if (Math.abs(scale - lastAppliedZoom) < 0.0001) return;
+        document.documentElement.style.zoom = '';
         lastAppliedZoom = scale;
         window.__TAURI__.core.invoke('apply_zoom', { scale }).catch(() => {
             document.documentElement.style.zoom = scale === 1 ? '' : String(scale);
