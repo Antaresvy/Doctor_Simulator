@@ -396,30 +396,26 @@ function currentReferralMonitoring(p) {
 }
 
 // Navigation describes existing controls; it never chooses an order or dispatches a clinical action.
-function medicationNavigation(p) {
-    const policy = p.options.treatment || {};
-    const ward = p.options.wardPlan;
-    const reason = policy.drugBlockReason;
-    const care = p.options.care?.length && !p.options.careFallback;
-    if (p.status !== 'active' || reason === 'inactive') return {text:'患者当前不在接诊中，暂不能开药。'};
-    if (p.inSurgery || reason === 'surgery') return {text:p.surgeryState?.phase === 'preparing' ? '术前准备中，暂不能开药。' : '手术进行中，暂不能开药。'};
-    if (ward?.until || reason === 'ward_in_progress') return {text:'留观处置执行中，暂不能更改医嘱。'};
-    // A legacy first-visit outcome is not proof that the independent ward plan is complete.
-    if (ward ? ward.complete : p.outcome === 'improved' || reason === 'completed') return {text:'治疗已完成，无需重复开药。'};
+function medicationNavigation(p, access = clinicalWorkflowView(p)) {
+    const {reason,care} = access;
+    if (access.inactive) return {text:'患者当前不在接诊中，暂不能开药。'};
+    if (access.inSurgery) return {text:p.surgeryState?.phase === 'preparing' ? '术前准备中，暂不能开药。' : '手术进行中，暂不能开药。'};
+    if (access.wardInProgress) return {text:'留观处置执行中，暂不能更改医嘱。'};
+    if (access.completed) return {text:'治疗已完成，无需重复开药。'};
 
-    if (ward || reason === 'ward_plan') {
+    if (access.wardMedication) {
         return {text:'本病例的药物请在「留观处置」中开立。', actionId:'btnWardPlan', label:'打开留观处置'};
     }
-    if (p.drugsConfirmed && policy.canOrderDevice && !p.devicesConfirmed) {
+    if (p.drugsConfirmed && access.canOrderDevice && !p.devicesConfirmed) {
         return {text:'药物医嘱已记录；确认仪器后结算。', actionId:'btnDevice', label:'打开仪器'};
     }
-    if (policy.canOrderDrug) {
+    if (access.canOrderDrug) {
         const text = p.devicesConfirmed && !p.drugsConfirmed ? '仪器医嘱已记录；开具药物后结算。' : '';
         return {text, actionId:'btnDrug', label:'打开用药'};
     }
     if (reason === 'no_options') return {text:'当前没有可开立的药物选项。'};
-    if (reason === 'no_route' || !policy.hasDrugRoute) {
-        if (policy.canOrderDevice && !(currentReferralMonitoring(p) && care)) {
+    if (access.noOrdinaryRoute) {
+        if (access.canOrderDevice && !(currentReferralMonitoring(p) && care)) {
             return {text:'本病例无普通用药方案，可在「仪器」中处置。', actionId:'btnDevice', label:'打开仪器'};
         }
         if (care) {
@@ -433,13 +429,13 @@ function medicationNavigation(p) {
         }
         return {text:'本病例未设置普通用药方案。'};
     }
-    const missing = policy.missing || [];
-    if (missing.length) {
-        const text = '开药前请完成：' + missing.join('、') + '。';
-        if (!p.carried && (missing.includes('开具诊断') || missing.includes('确认正确诊断'))) {
+    const missing = access.medicationRequirements;
+    if (missing.labels.length) {
+        const text = '开药前请完成：' + missing.labels.join('、') + '。';
+        if (!p.carried && (missing.has(REQUIREMENT_CODE.diagnosis) || missing.has(REQUIREMENT_CODE.correctDiagnosis))) {
             return {text, actionId:'btnDiag', label:'打开诊断'};
         }
-        if (missing.includes('知情人访谈') && !p.interviewed && p.caseData.interview) {
+        if (missing.has(REQUIREMENT_CODE.interview) && p.caseData.interview) {
             return {text, actionId:'btnInterview', label:'定位知情人访谈', focusOnly:true};
         }
         return {text};

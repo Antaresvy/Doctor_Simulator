@@ -247,50 +247,26 @@ function openDiagnosisModal(patientId) {
 function updateConsultButtonState(p) {
     const btnConsult = document.getElementById('btnConsult');
     if (!btnConsult) return;
-    if (!p || p.inSurgery) {
-        btnConsult.disabled = true;
-        btnConsult.title = p?.inSurgery ? surgeryStageName(p.surgeryState.phase) : '请先给出诊断';
-        return;
-    }
-    if (!p.diagnosisId) {
-        btnConsult.disabled = true;
-        btnConsult.title = '请先给出诊断';
-        return;
-    }
-    if (p.options.wardPlan) {
-        btnConsult.disabled = !p.options.treatment.canOrderConsult;
-        btnConsult.title = btnConsult.disabled ? '当前不可申请会诊' : '申请会诊';
-        return;
-    }
-    if (p.consultCompleted) {
-        btnConsult.disabled = true;
-        btnConsult.title = '本次接诊已完成会诊';
-        return;
-    }
-    const diag = p.caseData.diagnosisOptions.find(o => o.id === p.diagnosisId);
-    if (!diag || diag.primaryDept === gameState.department) {
-        btnConsult.disabled = true;
-        btnConsult.title = '该诊断属本科诊疗范围，无需会诊';
-    } else {
-        btnConsult.disabled = false;
-        btnConsult.title = '超出本科范围，可申请会诊';
-    }
+    const gate = clinicalConsultView(p, gameState.department);
+    const titles = {
+        inactive:'请先给出诊断', diagnosis:'请先给出诊断',
+        ward_allowed:'申请会诊', ward_unavailable:'当前不可申请会诊',
+        completed:'本次接诊已完成会诊', same_department:'该诊断属本科诊疗范围，无需会诊',
+        cross_department:'超出本科范围，可申请会诊'
+    };
+    btnConsult.disabled = !gate.allowed;
+    btnConsult.title = gate.reason === 'surgery' ? surgeryStageName(p.surgeryState.phase) : titles[gate.reason];
 }
 
 function getSurgeryEligibility(p) {
-    if (!p || p.status !== 'active') return { allowed: false, reason: 'inactive' };
-    if (p.inSurgery) return { allowed: false, reason: 'in_surgery' };
-    const inWard = Boolean(p.slotKey && p.slotKey.startsWith('wd-'));
-    if (inWard || p.critical) {
-        return { allowed: true, reason: 'ok' };
-    }
-    return { allowed: false, reason: 'needs_admission' };
+    return clinicalSurgeryView(p);
 }
 
 function openSurgeryModal(patientId) {
     const p = gameState.patients.find(pp => pp.uid === patientId);
-    if (!p || p.status !== 'active') return;
-    const eligibility = getSurgeryEligibility(p);
+    const access = clinicalWorkflowView(p);
+    if (access.inactive || access.wardInProgress) return;
+    const eligibility = clinicalSurgeryView(p, access);
     if (!eligibility.allowed) {
         if (eligibility.reason === 'needs_admission') {
             showModal(
@@ -382,10 +358,9 @@ function openSurgeryModal(patientId) {
 
 function openConsultModal(patientId) {
     const p = gameState.patients.find(pp => pp.uid === patientId);
-    if (!p || p.inSurgery) return;
-    if (!p.diagnosisId || (!p.options.wardPlan && p.consultCompleted)) return;
-    const diag = p.caseData.diagnosisOptions.find(o => o.id === p.diagnosisId);
-    if (!diag || (p.options.wardPlan ? !p.options.treatment.canOrderConsult : diag.primaryDept === gameState.department)) return;
+    const gate = clinicalConsultView(p, gameState.department);
+    if (!gate.allowed) return;
+    const diag = gate.diagnosis;
     const showHint = !p.options.wardPlan && isClinicalHintActive('consult');
     const correctDept = diag.primaryDept;
     let targetDepts = DEPARTMENTS.filter(d => d.id !== gameState.department);
@@ -457,15 +432,16 @@ function updateConfirmCountButton(btnId, baseLabel, count, animateBadge = false)
 
 function openDrugModal(patientId) {
     const p = gameState.patients.find(pp => pp.uid === patientId);
-    if (!p || p.status !== 'active' || p.inSurgery) return;
+    const access = clinicalWorkflowView(p);
+    if (access.inactive || access.inSurgery) return;
     const diagnosis = getSelectedPrescriptionDiagnosis(p);
     const choices = p.options.drug;
-    const policy = p.options.treatment;
-    if (p.options.wardPlan && !p.options.wardPlan.until && !p.options.wardPlan.complete) {
+    const policy = access.policy;
+    if (access.wardMedication) {
         openWardPlanModal(p);
         return;
     }
-    if (!diagnosis || !policy?.canOrderDrug || !choices?.length || p.options.wardPlan) {
+    if (!diagnosis || !access.canOrderDrug || !choices?.length) {
         showModal('用药 · ' + escapeHtml(p.name), escapeHtml(medicationStatusText(p) || '请先开具诊断。'), [
             {label:'关闭', cls:'btn-secondary', action:closeModal}
         ]);
@@ -576,7 +552,7 @@ function openDrugModal(patientId) {
 
 function openDeviceModal(patientId) {
     const p = gameState.patients.find(pp => pp.uid === patientId);
-    if (!p || p.inSurgery) return;
+    if (!clinicalWorkflowView(p).canOrderDevice) return;
         notifyTutorialAction('device_modal_open');
         const showHint = isClinicalHintActive('device');
         let choices = p.options.device;
@@ -774,11 +750,12 @@ function openDoctorModal() {
 }
 
 function openWardPlanModal(patient) {
-    const plan = patient.options.wardPlan;
-    if (!plan || plan.until || patient.inSurgery) return;
+    const access = clinicalWorkflowView(patient);
+    const plan = access.ward;
+    if (!plan || access.wardInProgress || access.inSurgery) return;
     notifyTutorialAction('ward_plan_modal_open');
     const completed = plan.complete;
-    const ready = !completed && Boolean(plan.choices?.length);
+    const ready = access.canSubmitWard;
     const selected = new Set(plan.choices?.filter(choice => (patient.ward_plan_result?.choices || []).includes(choice.id)
         || (patient.ward_plan_result?.labels || []).includes(choice.label)).map(choice => choice.id));
     const group = (key, title, hint) => {
@@ -805,7 +782,7 @@ function openWardPlanModal(patient) {
                 </div>
                 ${patient.ward_plan_result ? '<p class="drug-muted">上一轮处置未完成。可修改已选项后重新提交，分数以最后一次为准。</p>' : ''}
                 ${ready ? group('drug', '用药', '仅选一种。多选用药得 0 分，并计入额外医嘱处罚。') + group('care', '处置与去向', '可多选，按病情选择需要的处置。') : ''}
-                ${ready && !plan.missing.length ? '<p class="doctor-note">医嘱并行执行，以最长耗时为准。执行期间占床，其他患者可照常接诊。</p>' : ''}
+                ${ready && !access.wardRequirements.pending ? '<p class="doctor-note">医嘱并行执行，以最长耗时为准。执行期间占床，其他患者可照常接诊。</p>' : ''}
             `}
         </div>
         <div class="modal-actions"><button class="btn-secondary" id="wardPlanCancel">${ready ? '取消' : '关闭'}</button>
@@ -848,14 +825,14 @@ function renderWardPlanResult(patient) {
 }
 
 function observationPendingText(plan, hasChoices) {
-    return `<p>待完成：${escapeHtml(plan.missing.join('、'))}</p>${hasChoices
+    return `<p>待完成：${escapeHtml(clinicalRequirements(plan).labels.join('、'))}</p>${hasChoices
         ? '<p>可以选择并提交。条件未齐不计分，完成后可重试。</p>' : ''}`;
 }
 
 function openCareReferralModal(patientId) {
     const patient = gameState.patients.find(p => p.uid === patientId);
     const choices = patient?.options.care;
-    if (!choices?.length || patient.status !== 'active' || patient.inSurgery || (patient.outcome === 'improved' && !patient.options.careFallback)) return;
+    if (!clinicalWorkflowView(patient).canOpenCare) return;
     showModalHTML(`
         <div class="modal-header"><h2 id="careTitle">评估转介 · ${escapeHtml(patient.name)}</h2>
             <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
@@ -891,10 +868,11 @@ function openCareReferralModal(patientId) {
 
 function openReassessmentModal(patientId) {
     const patient = gameState.patients.find(p => p.uid === patientId);
-    const review = patient?.options.reassessment;
-    if (!review || patient.inSurgery) return;
+    const access = clinicalWorkflowView(patient);
+    const review = access.reassessment;
+    if (!review || access.inSurgery) return;
     const completed = Boolean(patient.reassessment_result);
-    const ready = !completed && Boolean(review.choices?.length);
+    const ready = access.canSubmitReassessment;
     const handoff = patient.carried
         ? '上班留观交接，本班内完成复评。'
         : '病情稳定并收治后，可在正常交班时留至下一班复评。';

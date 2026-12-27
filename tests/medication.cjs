@@ -67,6 +67,34 @@ async function run(browser, width, height) {
             assert.deepEqual(await unchanged(), before, 'cancelling must leave the original save untouched');
         }
     };
+    // Exercise the actual engine requirement code/label contract, then change
+    // only presentation labels to prove navigation does not parse the text.
+    // The authoritative snapshot and raw persisted game remain untouched.
+    const requireCode = async (section, code) => {
+        const current = await page.evaluate(name => snapshot.options[0][name], section);
+        assert(Array.isArray(current.missingCodes), section + ' must publish C1 codes');
+        assert.equal(current.missingCodes.length, current.missing.length);
+        assert(current.missingCodes.includes(code), JSON.stringify({section,code,current}));
+    };
+    const translatedLabels = async (section, exercise) => {
+        const before = await unchanged();
+        await page.evaluate(section => {
+            const p = getSelectedPatient();
+            const original = p.options[section];
+            p.options = {...p.options, [section]: {...original,
+                missing: original.missing.map((_,i)=>'TEST_LABEL_'+i)}};
+            renderHUD();
+        }, section);
+        try { await exercise(); }
+        finally {
+            await page.evaluate(() => {
+                const p = getSelectedPatient();
+                p.options = snapshot.options[Number(p.uid)];
+                renderHUD();
+            });
+        }
+        assert.deepEqual(await unchanged(), before, 'changing display labels must not persist or dispatch');
+    };
     const diagnose = async (id, correct = true) => {
         await click('#btnDiag');
         await click(`[data-diag-id="${id}"]`);
@@ -154,8 +182,10 @@ async function run(browser, width, height) {
         // Authored reassessment remains accessible while waiting for prerequisites.
         c = await seed('psy_delirium_01');
         assert.equal(await page.locator('#btnWardPlan').count(), 0);
+        await requireCode('reassessment','correct_diagnosis_required');
         await inspectObservation('#btnReassessment', '.reassessment-panel', '#reassessCancel', /待完成.*确认首诊诊断/, '#reassessConfirm', false);
         await diagnose(c.correctDiagnosisId);
+        await requireCode('reassessment','initial_treatment_stability_required');
         await inspectObservation('#btnReassessment', '.reassessment-panel', '#reassessCancel', /待完成.*完成首诊治疗/, '#reassessConfirm', true);
 
         // Fulfilled prerequisites allow an explicit submission, and the result can be reopened.
@@ -193,6 +223,14 @@ async function run(browser, width, height) {
         await click('#careConfirm');
         await settle();
         assert.equal((await state()).patient.status,'referring');
+        const awayBefore = await unchanged();
+        await page.evaluate(() => {
+            const history = gameState.patients.find(p=>p.uid==="0");
+            if (!history || history.status !== "referring") throw Error("referring history not found");
+            openDrugModal(history.uid); openDeviceModal(history.uid); openCareReferralModal(history.uid);
+        });
+        assert.equal(await page.locator('.modal-panel').count(), 0, 'historical options do not grant actions');
+        assert.deepEqual(await unchanged(), awayBefore);
         if(touch)await click('#btnMobileMore');
         await click('#btnWait');await settle();
         await click('[data-slot="'+(await state()).patient.slot+'"]');
@@ -217,6 +255,11 @@ async function run(browser, width, height) {
         assert(await page.locator('#btnDrug').isDisabled());
         await status(/开药前.*诊断.*知情人访谈/);
         assert.doesNotMatch(await page.locator('#medicationStatus').innerText(), /查体/);
+        await requireCode('treatment','correct_diagnosis_required');
+        await translatedLabels('treatment', async () => {
+            await status(/TEST_LABEL_0/);
+            await navigate({label:/诊断/, cancel:'#diagClose'});
+        });
         await navigate({label:/诊断/, cancel:'#diagClose'});
         const wrong = await page.evaluate(() => snapshot.options[0].diagnosis.find(d =>
             d.id !== snapshot.cases[snapshot.patients[0].case].correctDiagnosisId).id);
@@ -226,6 +269,11 @@ async function run(browser, width, height) {
         await diagnose(c.correctDiagnosisId);
         assert(await page.locator('#btnDrug').isDisabled());
         await status(/知情人访谈/);
+        await requireCode('treatment','informant_interview_required');
+        await translatedLabels('treatment', async () => {
+            await status(/TEST_LABEL_0/);
+            await navigate({label:/访谈/, focus:'#btnInterview'});
+        });
         await navigate({label:/访谈/, focus:'#btnInterview'});
         await click('#btnInterview');
         await settle();
@@ -297,6 +345,10 @@ async function run(browser, width, height) {
         await status(/留观处置.*开立/);
         await navigate({label:/留观处置/, cancel:'#wardPlanCancel'});
         const treatmentPill = page.locator('.workflow-pill').filter({hasText:'治疗'});
+        await requireCode('wardPlan','initial_monitoring_required');
+        await translatedLabels('wardPlan', async () => {
+            assert.equal(await treatmentPill.getAttribute('data-focus-action'), 'btnDevice');
+        });
         assert.equal(await treatmentPill.getAttribute('data-focus-action'), 'btnDevice',
             'ward workflow should point to initial monitoring before ward orders');
         const beforePill = await unchanged();

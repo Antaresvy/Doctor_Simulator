@@ -41,13 +41,14 @@ function buildHudPresentation(view, state, p, compact, mobile, tutorialActive) {
     const isFreshOpen = !tutorialActive && compact && drawerActive && !mobile.lastRenderedDrawerOpen;
     const isPatientSwitch = compact && drawerActive && mobile.lastRenderedDrawerOpen &&
         mobile.lastRenderedPatientId && mobile.lastRenderedPatientId !== p?.uid;
-    const medication = p && medicationNavigation(p);
-    const workflowGuidance = p && getPatientWorkflowGuidance(p, medication);
+    const access = p && clinicalWorkflowView(p);
+    const medication = p && medicationNavigation(p, access);
+    const workflowGuidance = p && getPatientWorkflowGuidance(p, medication, access);
     const start = state.shiftType==='day' ? 480 : 1020;
     return {
         view,state,mobile,p,compact,drawerActive,isFreshOpen,isPatientSwitch,medication,
         queue:buildHudQueueModel(view,state.patients),
-        narrativeHtml:renderPatientDetails(p,{medication,workflowGuidance,isFreshOpen,isPatientSwitch,now:view.now}),
+        narrativeHtml:renderPatientDetails(p,{medication,workflowGuidance,isFreshOpen,isPatientSwitch,now:view.now,access}),
         elapsed:Math.min(100,100*(view.now-start)/(view.end-start)),
         drawerStateClass:drawerActive ? (isFreshOpen ? 'drawer-entering' : 'drawer-open') : '',
         backdropStateClass:drawerActive && !isFreshOpen ? 'open' : '',

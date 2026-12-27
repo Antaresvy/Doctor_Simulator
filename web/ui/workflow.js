@@ -1,14 +1,15 @@
-// Policy projection for existing engine eligibility fields. This phase retains
-// the current navigation fallback/text contract; stable blocker codes land separately.
-function getPatientWorkflowGuidance(p, navigation = p && medicationNavigation(p)) {
-    if (!p || p.status !== 'active') {
+// Workflow progress is presentation, not an additional clinical gate. Read
+// blockers from the engine-coded view while retaining existing hint/lesson text.
+function getPatientWorkflowGuidance(p, navigation, access = clinicalWorkflowView(p)) {
+    if (access.inactive) {
         return { inSurgery: false, steps: [], primaryActionId: null, pendingActionIds: [], doneActionIds: [], readyToExit: false };
     }
+    navigation ??= medicationNavigation(p, access);
     const isOutpatientOrER = Boolean(p.slotKey && p.slotKey.startsWith('op-'));
     const hintsOn = Boolean(gameState.settings && gameState.settings.hintsEnabled);
     const caseData = p.caseData || {};
 
-    if (p.inSurgery && p.surgeryState) {
+    if (access.inSurgery && p.surgeryState) {
         return {
             inSurgery: true,
             surgeryText: `${surgeryStageName(p.surgeryState.phase)} · ${surgeryStageTiming(p.surgeryState)}`,
@@ -31,10 +32,10 @@ function getPatientWorkflowGuidance(p, navigation = p && medicationNavigation(p)
         : Boolean(p.diagnosisId);
 
     const surgeryPlan = p.options.surgery ? surgeryPresentation(p) : { hasSurgicalIndication: false };
-    const treatDone = p.options.wardPlan ? p.options.wardPlan.complete : p.outcome === 'improved';
+    const treatDone = access.completed;
     // The status shortcut explains where ward medication lives, while the
     // workflow should still lead to initial monitoring before ward orders.
-    const treatActionId = navigation.actionId === 'btnWardPlan' && p.options.wardPlan?.missing.includes('完成首诊监护') && p.options.treatment.canOrderDevice
+    const treatActionId = navigation.actionId === 'btnWardPlan' && access.wardRequirements.has(REQUIREMENT_CODE.initialMonitoring) && access.canOrderDevice
         ? 'btnDevice' : navigation.actionId || null;
     const steps = [
         { key: 'physical', label: '查体', actionId: 'btnPhysicalExam', done: Boolean(p.hasSeenPhysicalExam) },
@@ -74,7 +75,7 @@ function getPatientWorkflowGuidance(p, navigation = p && medicationNavigation(p)
         });
     }
     if (hintsOn && surgeryPlan.hasSurgicalIndication) {
-        const needsAdmitBeforeSurgery = isOutpatientOrER && !p.critical;
+        const needsAdmitBeforeSurgery = clinicalSurgeryView(p, access).reason === 'needs_admission';
         steps.push({
             key: 'surgery',
             label: '手术',

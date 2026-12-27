@@ -1,12 +1,12 @@
 // Patient narrative/workbench markup consumes the prepared workflow and
 // medication guidance; it never submits a clinical operation or mutates a patient.
-function renderPatientDetails(p, {medication,workflowGuidance,isFreshOpen,isPatientSwitch,now}) {
+function renderPatientDetails(p, {medication,workflowGuidance,isFreshOpen,isPatientSwitch,now,access = clinicalWorkflowView(p)}) {
     if (p) {
         const isOutpatientOrER = !!(p.slotKey && p.slotKey.startsWith('op-'));
         const inSurgery = Boolean(p.inSurgery && p.surgeryState);
         const preparing = inSurgery && p.surgeryState.phase === 'preparing';
         const inWardTreatment = Boolean(p.options.wardPlan?.until);
-        const lockAttr = inSurgery || inWardTreatment ? 'disabled' : '';
+        const lockAttr = access.actionLocked ? 'disabled' : '';
         const pendingClassFor = (btnId) => {
             if (!workflowGuidance || workflowGuidance.inSurgery) return '';
             if (workflowGuidance.primaryActionId === btnId) return ' action-pending-primary';
@@ -19,12 +19,10 @@ function renderPatientDetails(p, {medication,workflowGuidance,isFreshOpen,isPati
                 ? `<span class="pending-pointer-tag" aria-hidden="true">${escapeHtml(workflowGuidance.primaryLabel || '待完成')} <i>▼</i></span>`
                 : ''
         );
-        const surgeryEligibility = typeof getSurgeryEligibility === 'function'
-            ? getSurgeryEligibility(p)
-            : { allowed: false, reason: 'needs_admission' };
+        const surgeryEligibility = clinicalSurgeryView(p, access);
         const surgerySoftDisabled = !inSurgery && surgeryEligibility.reason === 'needs_admission';
         const surgeryBtnClass = `btn-secondary${surgerySoftDisabled ? ' btn-soft-disabled' : ''}${pendingClassFor('btnSurgery')}`;
-        const surgeryBtnAttr = inSurgery || inWardTreatment
+        const surgeryBtnAttr = access.actionLocked
             ? 'disabled'
             : (surgerySoftDisabled ? 'data-soft-disabled="true"' : '');
         const surgeryBtnTitle = inSurgery
@@ -90,8 +88,8 @@ function renderPatientDetails(p, {medication,workflowGuidance,isFreshOpen,isPati
             + (fb ? '<div class="info-block"><h4>治疗反馈</h4><p>' + escapeHtml(fb) + '</p></div>' : '');
     })()}
     ${inWardTreatment ? '<div class="info-block"><h4>留观处置中</h4><p>保留床位 · 剩余约 ' + Math.max(0, p.options.wardPlan.until - now) + ' 分钟</p></div>' : ''}
-    ${!inWardTreatment && p.options.wardPlan && !p.ward_plan_result && p.options.wardPlan.missing.length
-        ? '<div class="info-block"><h4>留观处置</h4><p>待完成：' + escapeHtml(p.options.wardPlan.missing.join('、')) + '</p></div>' : ''}
+    ${!inWardTreatment && p.options.wardPlan && !p.ward_plan_result && access.wardRequirements.labels.length
+        ? '<div class="info-block"><h4>留观处置</h4><p>待完成：' + escapeHtml(access.wardRequirements.labels.join('、')) + '</p></div>' : ''}
     ${renderWardPlanResult(p)}
     ${surgeryHistoryHtml}
     <div class="complexity-display">复杂度 ${p.complexity}</div>
@@ -106,8 +104,8 @@ function renderPatientDetails(p, {medication,workflowGuidance,isFreshOpen,isPati
   <div class="action-buttons ${isFreshOpen ? 'actions-entering' : ''}" id="patientActionButtons">
     <button class="btn-secondary${pendingClassFor('btnExam')}" id="btnExam" ${lockAttr}>${pointerTagFor('btnExam')}${t('hud.exam')}</button>
     <button class="btn-secondary${pendingClassFor('btnDiag')}" id="btnDiag" ${p.carried ? 'disabled title="已交接首诊诊断"' : lockAttr}>${pointerTagFor('btnDiag')}${t('hud.diag')}</button>
-    <button class="btn-secondary${pendingClassFor('btnDrug')}" id="btnDrug" ${medication.text ? 'aria-describedby="medicationStatus"' : ''} ${p.options.wardPlan || !p.options.treatment?.canOrderDrug ? 'disabled' : lockAttr}>${pointerTagFor('btnDrug')}${t('hud.drug')}</button>
-    <button class="btn-secondary${pendingClassFor('btnDevice')}" id="btnDevice" ${!p.options.treatment?.canOrderDevice ? "disabled" : lockAttr}>${pointerTagFor('btnDevice')}${t('hud.device')}</button>
+    <button class="btn-secondary${pendingClassFor('btnDrug')}" id="btnDrug" ${medication.text ? 'aria-describedby="medicationStatus"' : ''} ${!access.canOrderDrug ? 'disabled' : lockAttr}>${pointerTagFor('btnDrug')}${t('hud.drug')}</button>
+    <button class="btn-secondary${pendingClassFor('btnDevice')}" id="btnDevice" ${!access.canOrderDevice ? "disabled" : lockAttr}>${pointerTagFor('btnDevice')}${t('hud.device')}</button>
     <button class="btn-secondary${pendingClassFor('btnConsult')}" id="btnConsult" disabled>${pointerTagFor('btnConsult')}${t('hud.consult')}</button>
     <button class="${surgeryBtnClass}" id="btnSurgery" ${surgeryBtnAttr} title="${surgeryBtnTitle}">${pointerTagFor('btnSurgery')}${t('hud.surgery')}</button>
     <button class="btn-ghost" id="btnFullChart">${t('hud.fullChart')}</button>

@@ -15,9 +15,10 @@ const ui = vm.createContext({
     isClinicalHintActive: () => false, closeModal(){}, escapeHtml: String,
     DEPARTMENTS: [{id:'general_internal', name:'普内科'}]
 });
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web/ui/dialogs.js'), 'utf8'), ui);
+for (const name of ['web/ui/clinical-workflow.js','web/ui/dialogs.js'])
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'..',name),'utf8'),ui);
 function check({correct, completed = false, ward = false, wardAllowed = true, selectedDept = 'general_internal'}, enabled) {
-    const p = {uid:'0', name:'patient', diagnosisId:'selected', correct, diagnosisCorrect:correct,
+    const p = {uid:'0', status:'active', name:'patient', diagnosisId:'selected', correct, diagnosisCorrect:correct,
         consultCompleted:completed, caseData:{diagnosisOptions:[{id:'selected', primaryDept:selectedDept, correct}]},
         options:{wardPlan:ward, treatment:{canOrderConsult:wardAllowed}}};
     ui.gameState.patients = [p];
@@ -31,6 +32,7 @@ function check({correct, completed = false, ward = false, wardAllowed = true, se
 assert.deepEqual(check({correct:false}, true), check({correct:true}, true), 'no hidden answer leak');
 check({correct:true, completed:true}, false);
 check({correct:false, selectedDept:'psychiatry'}, false);
+check({correct:false, wardAllowed:false}, true);
 check({correct:true, ward:true, completed:true}, true);
 check({correct:true, ward:true, wardAllowed:false}, false);
 console.log('Ordinary and ward consultation: button and modal entry gates passed.');

@@ -164,13 +164,16 @@ function tutorialStep() {
         step.selector = null;
         step.taskPrompt = '当前患者暂时无法接诊，可点「下一步」跳过本步实操。';
     } else if (step.id === 'core_treatment') {
-        const ward = p.options.wardPlan;
-        let target = getPatientWorkflowGuidance(p).steps.find(s => s.key === 'treat')?.actionId;
+        const access = clinicalWorkflowView(p);
+        const ward = access.ward;
+        let target = getPatientWorkflowGuidance(p, undefined, access).steps.find(s => s.key === 'treat')?.actionId;
         if (!p.diagnosisCorrect) target = 'btnDiag';
+        // Preserve the lesson's explicit first-monitoring pacing; actual ward
+        // requirements and enabled actions still come from the engine view.
         else if (ward && !p.stabilized) target = 'btnDevice';
-        else if (ward?.missing.includes('收治入院')) target = 'btnTransfer';
-        else if (ward?.missing.length) target = 'btnExam';
-        else if (!ward && p.options.treatment.hasDeviceRoute && p.drugsConfirmed) target = 'btnDevice';
+        else if (ward && access.wardRequirements.has(REQUIREMENT_CODE.admission)) target = 'btnTransfer';
+        else if (ward && access.wardRequirements.pending) target = 'btnExam';
+        else if (!ward && access.policy.hasDeviceRoute && p.drugsConfirmed) target = 'btnDevice';
         step.selector = target ? '#' + target : null;
         const tasks = {
             btnDiag:'先确认标出的诊断，再继续治疗',
@@ -183,7 +186,7 @@ function tutorialStep() {
             btnWardPlan:'按提示选择一种药物和所有推荐处置'
         };
         step.taskPrompt = tasks[target] || step.taskPrompt;
-        if (p.outcome === 'improved' || !target || (target === 'btnDrug' && !p.options.treatment.canOrderDrug)) {
+        if (p.outcome === 'improved' || !target || (target === 'btnDrug' && !access.canOrderDrug)) {
             step.browse = true;
             step.selector = null;
             step.taskPrompt = p.outcome === 'improved' ? '已完成有效治疗，可点「下一步」。'

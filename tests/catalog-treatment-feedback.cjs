@@ -12,7 +12,8 @@ const cases = fs.readdirSync(path.join(root, 'database'), { withFileTypes: true 
     .filter(entry => entry.isDirectory()).flatMap(entry =>
         JSON.parse(fs.readFileSync(path.join(root, 'database', entry.name, 'cases.json'), 'utf8')));
 const context = vm.createContext({ DEVICES: devices });
-vm.runInContext(fs.readFileSync(path.join(root, 'web/ui/presentation.js'), 'utf8'), context);
+for (const name of ['web/ui/clinical-workflow.js','web/ui/presentation.js'])
+    vm.runInContext(fs.readFileSync(path.join(root,name),'utf8'), context);
 const format = p => context.formatTreatmentFeedback(p);
 const mockPatient = (id, overrides) => ({
     caseData: cases.find(c => c.id === id), options: {}, settledScore: 45,

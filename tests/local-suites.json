@@ -29,7 +29,8 @@
     ["patient-status.cjs"],
     ["shift-review-return.cjs"],
     ["ordinary-consult.cjs"],
-    ["hud-queue-model.cjs"]
+    ["hud-queue-model.cjs"],
+    ["clinical-workflow-ui.cjs"]
   ],
   "browser": [
     ["root-layout-browser.cjs"],
