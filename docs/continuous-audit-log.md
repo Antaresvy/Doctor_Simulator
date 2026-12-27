@@ -577,4 +577,8 @@ D2 独立 W2 快照与真实 .assetsignore 构成相等的25项发布集合/引�
 
 按用户明确授权，仅删除原 commit 中158个未被现行真实入口引用的 tracked 演示媒体（MP4/WAV/frames/keyframes等），与授权提交的删除路径完全相同。生产页面仍保留真实引用的 hospital-morning/loading-corridor 两PNG。目录映射：根 engine.js → web/generated/engine.js；browser.js → web/runtime/bootstrap.js；bridge.js → web/state/bootstrap.js；screens.js → web/ui/initialize.js；presentation/dialogs/game-ui/i18n → web/ui/；audio/encyclopedia/notifications/skills → web/features/；三个CSS → web/styles/；实际图片 → web/assets/images/；legacy → tests/legacy。旧根脚本和生成包不存在软链接、复本或别名，不以旧路径兼容兜底。所有真实 script 依赖由 index.html 明示，CSS相对路径及 E1 loader/现有workflow的生成校验和测试旧版数据路径同步更新（没有执行CI）。C1新 engine-action-eligibility 通过同一 E1 loadWasmBundle 默认真实新路径，未修改其行为断言。
 
-合入源码52f4e93，生成JS只做原字节rename（仍是历史5d2d890候选，当前源C1新改动实际生成另待统一最终重建）；源版本中原C1所有动作/eligibility实现不变。现役根测试44+observation2清单、runner3/3、静态语法77/77命令、D2资产检查8/8与入口闭包38/38本机实际通过；旧legacy现役测试执行目录正确为 tests/legacy。原工作树内先前离线安装的旧legacy/node_modules未跟踪目录原样保留，不删除；待独立review的残留忽略规则合入，避免误提交/发布，无影响当前真实入口。原作者两次fresh build及真实file://与本地HTTPS smoke独立证据保留；不以独立结果冒称组合完整验证或运行远端CI。后续组合 C2、P2 消费改动只映射到真实新目录，无回填旧别名。
+合入源码52f4e93，生成JS只做原字节rename（仍是历史5d2d890候选，当前源C1新改动实际生成另待统一最终重建）；源版本中原C1所有动作/eligibility实现不变。现役根测试44+observation2清单、runner3/3、静态语法77/77命令、D2资产检查8/8与入口闭包38/38本机实际通过；旧legacy现役测试执行目录正确为 tests/legacy。原工作树内先前离线安装的旧legacy/node_modules未跟踪目录原样保留，不删除；独立review残留防护随后已合入，见下一条；避免误提交/发布，无影响当前真实入口。原作者两次fresh build及真实file://与本地HTTPS smoke独立证据保留；不以独立结果冒称组合完整验证或运行远端CI。后续组合 C2、P2 消费改动只映射到真实新目录，无回填旧别名。
+
+### 根布局复审 · 旧路径残留的本机防护
+
+独立源码3be8fd8 → 0c7e3ee，仅新增旧路径的忽略/不发布规则，不恢复任何旧运行入口或重复生成包。合并后实际本机 tests/project-layout.py 4/4（包括旧路径未追踪残留不可stage/发布）、tests/published-assets.py 8/8，闭包仍38/38，runner manifest分类3/3，tracked删除清单仍恰158，C1与数据源逐字不变。先前目录内未跟踪 legacy/node_modules 保持原目录、未删除、未移动；真实 git check-ignore -v 明确命中新 /legacy/，git ls-files legacy=0，git status --porcelain 为空，根实际运行目录仍按新结构。详见 docs/refactor/root-layout-review.md。只本机静态合并与小测试，无新正式构建/重型Chrome/远端行为。
