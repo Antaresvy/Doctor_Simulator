@@ -492,3 +492,10 @@ Codex 报告的重复线性查找、分科反复遍历、每次同步重算正�
 原全量批次中 web.cjs 四个页面并行时在可见、enabled、stable的 btnContinue 实际点击/触控过程中 5.5s 超时；medication.cjs 桌面通过、下一视口浏览器 Target crashed。机器约412MiB free，Swap约9.8GiB，多个本机编译/浏览器/编辑器代理并行。**不是已定位的游戏缺陷，也不声称全绿。** 为保护本机主动停止本-agent validator 及其当时第86项 shift-review-return-browser 子进程；该项和其后87–95未完成（legacy未运行）。保留全部原输出，待负载下降同一制品串行错峰复测；不删除断言、增大time-out或用脚本替代真实 UI。
 
 合入 W2 后，E1 的 browser-bridge 夹具通过实际 index 的 runtime 分组加载脚本；保留 E1 smoke 消费端而非重新复制工厂。P1 唯一 buildEncyclopediaCollection(view) 投影移动到 web/state/view-state.js，根 bridge.js 入口保持薄 bootstrap。W2 文件路径与 secure fixture 已适配，静态闭包 25/25 资源、语法59/59、本地清单3/3 通过，真实 Unicode/本地加载与状态 trace 等 W2 合并验证仍待机器资源允许；独立 W2 作者原始真实测试边界保留在其日志。仅本机，无推送、远程CI或部署。
+
+### T2a · 服务到期查询与跨班期限契约
+先锁定精确 T1 包 5713b8f，扩充真实 WASM characterization 至25情景171次完整回复/保存/RNG差分（新增同刻转介+检查返床优先、步进时已有危重死亡腾床、迟到报告、监测/休息中断、无可等待事件及术前/完成时界）。独立原包重复一致；T1原生293/293、P1/P2实包收据与历史读回通过。
+
+新增 shift/services.rs：PendingService/ServiceKind 按患者输出原先稳定插入的到期检查批、转介、留观、术前或完成事件；每次临床时钟的真实事件顺序仍由编排者决定。同源待处理截止日期另给有限 standby_horizon（操作准备和手术完成不是同一个截止口径，过期的报告仍属待办）。prepare_service_handoff/resume_service_handoff 归一相对/绝对期限写入，保留提前离岗取消检查以及合法跨班原流程。不改队列、评分或药械/临床判定。
+
+3项新增原生纯查询/边界测试通过；T2a重建后171/171完整哈希和原包精确一致，P1/P2实包仍通过，原有所有时间与金额契约不变。未触碰业务规则、远端或主分支。

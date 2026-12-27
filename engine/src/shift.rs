@@ -1,6 +1,8 @@
 use super::*;
 
 mod patient_transition;
+mod services;
+use services::ServiceKind;
 
 fn random_name(male: bool) -> String {
     let mut rng = rand::thread_rng();
@@ -151,18 +153,11 @@ impl Game {
                 p.critical = false;
                 p.countdown = 0;
             } else {
-                // finish() stores the remaining duration, not the previous shift's
-                // absolute timestamp. Rebase it onto this shift's clinical clock.
-                p.surgery_until = self.now.saturating_add(p.surgery_until);
-                if p.surgery_preparing {
-                    p.surgery_prep_until = self.now.saturating_add(p.surgery_prep_until);
-                }
                 // An unresolved operation is not itself a completed first treatment.
                 p.prior_success |= p.first_treatment_credit.is_some() || p.outcome == "improved";
                 p.carried |= p.prior_success;
             }
-            for order in &mut p.pending_exams { order.due_at = self.now.saturating_add(order.due_at); }
-            if p.ward_plan_due_at > 0 { p.ward_plan_due_at = self.now.saturating_add(p.ward_plan_due_at); }
+            p.resume_service_handoff(self.now, surgery_handoff);
             p.spawn = self.now;
             p.exam_followthrough = false;
             p.exam_returning = false;
@@ -523,24 +518,17 @@ impl Game {
             events.push((self.next_arrival, Event::Arrival));
         }
         for (i, p) in self.patients.iter().enumerate() {
-            let times: std::collections::BTreeSet<_> = p
-                .pending_exams
-                .iter()
-                .map(|exam| exam.due_at)
-                .filter(|&at| at <= end)
-                .collect();
-            events.extend(times.into_iter().map(|at| (at, Event::Exams(i))));
-            if let Some(pending) = p.pending_referral.as_ref().filter(|r| r.due_at <= end) {
-                events.push((pending.due_at, Event::Referral(i)));
-            }
-            if p.ward_plan_due_at > 0 && p.ward_plan_due_at <= end {
-                events.push((p.ward_plan_due_at, Event::WardPlan(i)));
-            }
-            if p.surgery_preparing && p.surgery_prep_until > 0 && p.surgery_prep_until <= end {
-                events.push((p.surgery_prep_until, Event::SurgeryReady(i)));
-            } else if !p.surgery_preparing && p.surgery_until > 0 && p.surgery_until <= end {
-                events.push((p.surgery_until, Event::Surgery(i)));
-            }
+            events.extend(p.pending_services_until(i, end).into_iter().map(|service| {
+                let i = service.patient;
+                let event = match service.kind {
+                    ServiceKind::Exams => Event::Exams(i),
+                    ServiceKind::Referral => Event::Referral(i),
+                    ServiceKind::WardPlan => Event::WardPlan(i),
+                    ServiceKind::SurgeryReady => Event::SurgeryReady(i),
+                    ServiceKind::Surgery => Event::Surgery(i),
+                };
+                (service.due_at, event)
+            }));
             if p.status == "discharged" && !p.followup_done && p.followup > 0 && p.followup <= end {
                 events.push((p.followup, Event::Followup(i)));
             }
@@ -1141,30 +1129,7 @@ impl Game {
     // stop no later than handoff, rescue overtime at its existing cap, and
     // extension-only followthrough has a finite horizon of outstanding work.
     pub(super) fn standby_until_event(&mut self) -> Result<(), String> {
-        let target = if self.overtime {
-            self.end.saturating_add(60)
-        } else if self.exam_overtime {
-            let mut horizon = self.now;
-            for p in &self.patients {
-                for due in p.pending_exams.iter().map(|e| e.due_at)
-                    .chain(p.pending_referral.iter().map(|r| r.due_at))
-                    .chain([p.ward_plan_due_at, p.surgery_until]) {
-                    if due > 0 { horizon = horizon.max(due); }
-                }
-                if p.critical && !p.stabilized && p.countdown > 0
-                    && matches!(p.status.as_str(), "active" | "waiting" | "examining" | "referring") {
-                    horizon = horizon.max(self.now.saturating_add(p.countdown));
-                }
-            }
-            let pending = self.patients.iter().any(|p| !p.pending_exams.is_empty()
-                || p.pending_referral.is_some() || p.ward_plan_due_at > 0 || p.surgery_until > 0);
-            if horizon == self.now && !pending {
-                return Err("暂无可等待的事件，请先处理当前患者或腾出床位".into());
-            }
-            horizon
-        } else {
-            self.end
-        };
+        let target = self.standby_horizon()?;
         self.advance_to(target, doctor::Activity::Standby, true);
         Ok(())
     }
@@ -1332,16 +1297,7 @@ impl Game {
             return;
         }
         for p in &mut self.patients {
-            // Only a legal next shift receives these durations. Store each clinical
-            // deadline once, relative to this handoff, never to a day/night epoch.
-            if !early && p.can_carry() {
-                for order in &mut p.pending_exams { order.due_at = (order.due_at - self.now).max(0); }
-                if p.ward_plan_due_at > 0 { p.ward_plan_due_at = (p.ward_plan_due_at - self.now).max(1); }
-                if p.surgery_preparing { p.surgery_prep_until = (p.surgery_prep_until - self.now).max(0); }
-            } else {
-                p.pending_exams.clear();
-            }
-            if p.surgery_until > 0 { p.surgery_until = (p.surgery_until - self.now).max(1); }
+            p.prepare_service_handoff(self.now, !early && p.can_carry());
         }
         self.early = early;
         self.phase = "handoff".into();
