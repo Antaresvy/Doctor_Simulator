@@ -85,6 +85,7 @@ fn main() {
         panic!("missing database directory {}: {error}", db_path.display())
     });
     println!("cargo:rerun-if-changed={}", db.display());
+    println!("cargo:rerun-if-env-changed=CLINIC_BUILD_INPUT_SHA256");
     let manifest = read_json(&db.join("manifests/specialties.json"));
     assert_eq!(
         manifest["schemaVersion"], 1,
