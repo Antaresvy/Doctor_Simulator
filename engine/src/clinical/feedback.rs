@@ -212,4 +212,3 @@ pub(super) fn credited_episode_status(p: &Patient) -> &'static str {
     }
     "本次已完成补救处置，病情已重新稳定"
 }
-

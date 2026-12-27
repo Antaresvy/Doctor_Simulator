@@ -284,4 +284,3 @@ pub(super) fn assessment(p: &Patient, leaving: bool) -> V {
 pub(super) fn unstable_face(p: &Patient) -> bool {
     matches!(p.face.as_str(), "F3" | "F4" | "F5" | "F6" | "F7") || (p.face == "F8" && !p.stabilized)
 }
-
