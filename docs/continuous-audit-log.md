@@ -588,3 +588,9 @@ D2 独立 W2 快照与真实 .assetsignore 构成相等的25项发布集合/引�
 从完整 C1 源146b9ea独立实现。原用药导航、留观流程和教程把中文 missing 文案用于分支；先增加6项 reason-code 测试，旧代码5项因替换显示语言与未知码而失败。新增 web/ui/clinical-workflow.js 纯 view projection，统一药物阻断、设备、普通/分阶段会诊和各 staged 弹窗资格；保留实际 missing 显示原文、普通错误诊断仍可处方、访谈及无查体、只转介/留观无普通药、已完成回看和前置未齐仍可提交纠正的合法引擎行为。普通会诊不误用 staged canOrderConsult；非active历史选项不得通过直接弹窗入口执行。未改病例、Rust、治疗判分、费用、时钟、提示或任何规则。真实生成的完整146b9ea包与C1正式实包SHA一致（JS a561310d...、raw wasm6e36b56c...）。VM新增6/6、已有普通会诊/治疗反馈/HUD回归全绿；真实单 Chromium 四视口 medication、四视口 clinical-feedback 和最终真实历史UID桌面完整复验均退出0，无页面错误；标签变换/点击导航/取消原始保存、时间/分数/金币/患者状态不变。最终历史UID断言仅独立桌面终验，统一版本需完整四视口复跑。详细接口、RED/GREEN与证据见 docs/refactor/web-eligibility-ui.md。源码独立提交；统一根目录迁移时将两旧根文件的 patch 应用于 web/ui/ 同名唯一路径，不恢复旧根。只本机，不推送/不触发远端CI。
 
 C1/U 补验：同一精确 release WASM6e36b56c...、确定性种子、原146b9ea/新Web代码纯投影配对，16科×4难度共256真实场景（开班、检查、等待、诊断），192成功实际动作、666患者视图（602 active/64 examining）；完整药物导航/workflow/手术资格JSON逐项一致、0差异、exit0。初次独立探针在读取compact start目录时失败，按真实首次view与compact合并修正后重跑，非游戏缺陷。外部证据见 docs/refactor/web-eligibility-ui.md。本机窗口释放给 P2后续测试。
+
+### C1 Web 稳定资格码消费 · 根迁移后组合
+
+独立 source 5039a95、初验4c7e3a1、终验4266700 已整合 e578f3c/d07ff33/06d9578。保留根布局，将原 presentation/dialogs 修改准确映射到 web/ui/presentation.js、web/ui/dialogs.js；新 web/ui/clinical-workflow.js 唯一经典脚本入口在 index.html 的 web/ui/workflow.js 前，所有消费者原有显示文案/合法操作规则不变。现役 VM 独立测试显式加载新 helper 再加载实际 web/ui/presentation 或 dialogs，不生成根路径兼容副本；已有本地药名、W2、U、P1、D1逻辑保持。新 engine eligibility reason code 仅映射身份和交互，不依赖翻译决定跳转，确实提交时仍由引擎拒绝不合法 action。
+
+独立实际 4 配 4+1 浏览器轮通过、aux9/9；同正式146b9ea独立包的16科×四难度256状态、192合法动作、666患者view对比药物导航、完整workflow与手术资格 JSON 均零差异。详见 docs/refactor/web-eligibility-ui.md。本次组合静态复核 clinical-workflow-ui/ordinary-consult/catalog-treatment-feedback/shift-review-return/hud-queue-model 全通过（含正确新路径）；runner分类3/3，45必测+2观测，D2本地发布闭包39/39、静态测试8/8，递归JS语法79/79。生成包/engine源码/数据库相对17447bc未改变，仍待后续 C2/P2 整合后统一正式重建、真实浏览器全矩阵错峰复测；不以独立证据冒称最终组合验证通过。全程本机，不启动重型并行编译/Chromium，不触发CI或推送。
