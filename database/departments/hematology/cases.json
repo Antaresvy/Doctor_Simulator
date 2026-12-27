@@ -1311,12 +1311,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先安排常规缺铁随访观察贫血变化，排便及肠镜病灶以后交接。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按肾性贫血路径转肾脏门诊，交接爬楼气短和血红蛋白下降。",
         "correct": false
       }
     ]
@@ -1624,12 +1624,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以低血清铁登记单纯缺铁性贫血随诊，关节炎活动先按原计划。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "因MCV正常转一般肾性贫血评估，重点交接食欲及铁饱和度。",
         "correct": false
       }
     ]
@@ -2517,12 +2517,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按照室内指端颜色已恢复安排普通黄疸复诊，温度校正留待下次。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将遇冷发绀归入单纯外周循环障碍转血管门诊，交接冬季指尖表现。",
         "correct": false
       }
     ]
@@ -2689,12 +2689,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先按慢性贫血预约血常规随访，克隆性检查与血栓风险之后再评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以晨尿潜血强阳登记泌尿道出血专科，交接尿色和肾超声。",
         "correct": false
       }
     ]
@@ -2855,12 +2855,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将肝静脉血栓交常规肝病随访，既往深色尿与血象另列病史。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯腹水的普通肝硬化路径转介，交接肝缘和腹胀。",
         "correct": false
       }
     ]
@@ -3021,12 +3021,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因血氧正常和Hb接近基线安排普通脱水复诊，深部骨痛以后评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将急性四肢疼痛归入胃肠炎后的单纯肌肉痛，转一般内科随访。",
         "correct": false
       }
     ]
@@ -3188,12 +3188,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按原疼痛入院路径继续日常骨痛复评，新发咳喘待呼吸门诊预约。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把右下肺浸润归入普通局限肺炎的常规感染会诊，不联动血液危象路径。",
         "correct": false
       }
     ]
@@ -3354,12 +3354,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据此前波动的贫血基线安排日常专病复诊，低网织红细胞届时复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以急性苍白按原有溶血加重路径交接，主要记录往期黄疸变化。",
         "correct": false
       }
     ]
@@ -3519,12 +3519,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据MCV显著降低按单纯缺铁性贫血复诊，家族筛查留后续。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按重型地贫长期输血路径登记专病评估，交接红细胞计数和小细胞表现。",
         "correct": false
       }
     ]
@@ -3683,12 +3683,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因无新发气短按原输血门诊日期随访，器官铁定量以后再议。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以输血前贫血作为唯一转介重点，进入单纯贫血支持路径评估。",
         "correct": false
       }
     ]
@@ -3998,12 +3998,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "照现有稳定单系血小板计数直接登记急诊止血专科，主要交接计数。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按肝病相关凝血障碍转肝病常规门诊，交接血小板反复降低。",
         "correct": false
       }
     ]
@@ -4308,12 +4308,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据首次EDTA计数登记重度血小板减少急诊路径，复测校正暂不交接。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以单系低计数归为免疫性血小板减少专病流程，核对原始报告。",
         "correct": false
       }
     ]
@@ -4472,12 +4472,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因当前无活动性出血安排普通鼻病复诊，拔牙相关出血计划后补。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按孤立凝血因子VIII减少走常规血友病A围操作评估。",
         "correct": false
       }
     ]
@@ -4636,12 +4636,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以扁桃体手术日期常规登记耳鼻喉术前流程，凝血亚型以后复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依轻度血小板减少优先走免疫性血小板减少症围术期评估。",
         "correct": false
       }
     ]
@@ -4796,12 +4796,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将扭伤后膝部张力高登记运动损伤常规复诊，既往关节血肿随后再问。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按一般关节炎的风湿门诊转介，交接单膝肿胀及活动受限。",
         "correct": false
       }
     ]
@@ -4956,12 +4956,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因远端脉搏及感觉仍正常安排普通前臂外伤复诊，凝血分型后续。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据拔牙渗血归入黏膜型VWF病的操作前专病会诊。",
         "correct": false
       }
     ]
@@ -5116,12 +5116,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将新发大片瘀斑按普通老年皮肤脆弱门诊复诊，抑制物结果留档。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按照自幼出血的遗传性因子缺乏路径转专科登记，交接延长的APTT。",
         "correct": false
       }
     ]
@@ -5288,12 +5288,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先等完整微血管病因检测集中回报，短暂失语列作之后会诊事项。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据血小板低和皮肤瘀点走单系免疫性血小板减少路径。",
         "correct": false
       }
     ]
@@ -5454,12 +5454,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先按血常规下降常规会诊，循环低灌注待感染团队之后处理。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将凝血指标异常和低血小板归入单纯TTP评估，感染及循环资料附后。",
         "correct": false
       }
     ]
@@ -5620,12 +5620,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "等PF4功能试验完整出具后再安排血栓与抗凝风险联合会诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按术后血细胞自然波动路径复诊，重点给血管团队交接腿肿。",
         "correct": false
       }
     ]
@@ -6087,12 +6087,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依卧床后腿肿首先预约普通深静脉血栓门诊，再评呼吸困难。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将骤发低氧按一般心衰水肿路径转心内常规评估，交接小腿肿。",
         "correct": false
       }
     ]
@@ -6253,12 +6253,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先把间断发热安排感染内科常规复诊，骨髓分型等症状缓解再评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按循环原始细胞增多直接归入急性淋巴细胞病路径，交接血象。",
         "correct": false
       }
     ]
@@ -6413,12 +6413,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按既往乳腺癌长期稳定的恢复期门诊复查多系血象，延后新克隆分型。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将多系发育异常归入原低风险骨髓发育异常随访，交接贫血情况。",
         "correct": false
       }
     ]
@@ -6579,12 +6579,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先待完整急性白血病分型报告返回再通知专病团队，活动性出血后续复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "沿孤立血小板减少出血路径转血液普通会诊，交接瘀斑和计数。",
         "correct": false
       }
     ]
@@ -6743,12 +6743,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因无急性感染安排白细胞增多的普通体检复诊，融合基因以后复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按反应性粒细胞增多转感染内科门诊，交接脾大和白细胞计数。",
         "correct": false
       }
     ]
@@ -6901,12 +6901,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仅凭绝对淋巴细胞增高登记即时抗肿瘤专科处置计划。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按普通反应性淋巴细胞增多结束专病评估，克隆B细胞留后续体检。",
         "correct": false
       }
     ]
@@ -7217,12 +7217,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以宏细胞贫血安排营养门诊复诊，已纠正后仍减少的计数日后评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯维生素缺乏的贫血路径转内科，交接MCV和浅表瘀斑。",
         "correct": false
       }
     ]
@@ -7376,12 +7376,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "沿既往低风险骨髓发育异常日期随访，原始细胞变化之后再分层。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以近期口腔感染归入单纯局部感染管理，转普通口腔门诊。",
         "correct": false
       }
     ]
@@ -7536,12 +7536,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因无脾大安排普通乏力贫血复诊，极低三系血象待之后会诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据PNH小克隆直接登记典型溶血型PNH专病路径，交接骨髓结果。",
         "correct": false
       }
     ]
@@ -7714,12 +7714,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先走常规腰背痛复诊及康复评估，肾功能与钙变化后续核对。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将单克隆蛋白按无症状低风险MGUS随访，交接蛋白定量。",
         "correct": false
       }
     ]
@@ -7884,12 +7884,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据较高单克隆蛋白直接登记有器官损害的骨髓瘤治疗评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按普通低风险MGUS常规稀疏随访，骨髓克隆比例留后续资料。",
         "correct": false
       }
     ]
@@ -8054,12 +8054,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按所有克隆性蛋白阳性的急诊骨髓瘤处置路径转专科分层。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "因无骨痛与肾损伤归为非克隆性免疫球蛋白升高的普通随诊。",
         "correct": false
       }
     ]
@@ -8218,12 +8218,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因Hb正常安排一般血小板计数随访，足部灼痛与VWF风险后续再查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按炎症反应性血小板增多转风湿评估，交接双足红热与计数。",
         "correct": false
       }
     ]
@@ -8526,12 +8526,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据热水浴后瘙痒安排皮肤科普通随访，持续红细胞增多另行登记。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以血液浓缩的脱水相关路径转内科，交接高Hb与颜面颜色。",
         "correct": false
       }
     ]
@@ -8690,12 +8690,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先按脾大的普通消化门诊处理早饱，骨髓纤维化留待以后讨论。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按典型CML的分子靶向专病评估转介，交接白细胞升高与脾大。",
         "correct": false
       }
     ]
@@ -9013,12 +9013,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "等发热病原调查完整出具后再组织血液免疫团队，器官风险随后复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将多系减少和持续高热归入单一难治感染路径，铁蛋白变化由原病区随后评估。",
         "correct": false
       }
     ]

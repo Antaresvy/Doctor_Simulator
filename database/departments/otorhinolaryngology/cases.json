@@ -1593,12 +1593,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因暂无神经定位体征安排普通中耳炎复诊，耳后肿与影像留待复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按外耳道局部感染的门诊路径转介，交接耳痛和脓液情况。",
         "correct": false
       }
     ]
@@ -1907,12 +1907,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据外耳道持续分泌物安排普通耳病局部护理复诊，夜间深痛留到下次查体。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将咀嚼痛和耳深痛归为颞下颌关节病，转口腔专病门诊；耳道肉芽由普通耳科另查。",
         "correct": false
       }
     ]
@@ -2065,12 +2065,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因原耳痛减轻安排普通滴耳后复诊，持续瘙痒等下次检查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按致密耵聍堵塞转常规清理评估，交接闷塞与耳道附着物。",
         "correct": false
       }
     ]
@@ -2223,12 +2223,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以原有感音损失背景安排助听器调试随访，新增左耳闷留后观察。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按持续性分泌性中耳炎转中耳积液评估，交接电话听闷。",
         "correct": false
       }
     ]
@@ -2381,12 +2381,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据曾有感冒安排急性中耳炎复诊路径，交接双耳积液液平。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将学校漏听语句按长期双侧感音听损走助听器配适评估。",
         "correct": false
       }
     ]
@@ -2546,12 +2546,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按儿童上感后积液的普通定期随访排期，单侧持续听损留待复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以左耳低频下降为主转感音听力康复门诊，耳镜报告附后。",
         "correct": false
       }
     ]
@@ -2853,12 +2853,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因鼓膜完整且无疼痛登记普通助听门诊，听力改变下次复测。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单侧中耳通气异常转积液评估路径，交接耳鸣和晨起耳闷。",
         "correct": false
       }
     ]
@@ -3020,12 +3020,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按既有眩晕门诊常规排期，不能站立及新发听损情况等待下一轮前庭评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将突发听损伴持续旋转眩晕按普通梅尼埃病随访路径转耳科，登记同侧听觉症状。",
         "correct": false
       }
     ]
@@ -3184,12 +3184,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据双耳渐进损失转耳硬化症听力重建门诊，交接会议听不清。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "先以安静对话尚可结束听力评估，嘈杂场景困扰日后再随访。",
         "correct": false
       }
     ]
@@ -3348,12 +3348,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按渐进听力下降登记普通感音性听损助听配适，不先分型传导差异。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将低频气骨导差归为中耳积液路径，转中耳炎常规复诊。",
         "correct": false
       }
     ]
@@ -3507,12 +3507,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因面部对称且可直线行走按普通耳鸣门诊随访，内听道影像以后核对。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将右侧逐日听不清归入双侧老年听觉康复路径，重点交接音量。",
         "correct": false
       }
     ]
@@ -3671,12 +3671,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据持续耳鸣安排蜗后单侧占位快速影像路径，先办理肿物排查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "因白天电视声可减轻症状登记普通听力报告随访，不另评睡眠困扰。",
         "correct": false
       }
     ]
@@ -3829,12 +3829,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依每次迅速消退按普通短暂头晕随访，位置试验留到复发后重做。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按自发性耳内眩晕转梅尼埃专病门诊，交接转身头晕与持续时间。",
         "correct": false
       }
     ]
@@ -3987,12 +3987,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按仰头后眩晕的后半规管路径转介，交接滚转发作但不分眼震类型。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以转头短阵不适优先转颈椎康复评估，记录夜间枕上旋转。",
         "correct": false
       }
     ]
@@ -4151,12 +4151,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因两次发作间可稳定行走安排一次性眩晕复位门诊，听力后续复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把反复眩晕伴耳胀归入急性持续性前庭神经炎复评路径。",
         "correct": false
       }
     ]
@@ -4316,12 +4316,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据初次周围型眼动组合安排普通眩晕复诊计划，不追踪中枢警讯。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将转头加重的全天旋转眩晕登记为短阵体位性眩晕复位评估。",
         "correct": false
       }
     ]
@@ -4474,12 +4474,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按全年型过敏性鼻炎路径转过敏专科，重点交接清水样鼻涕。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "因黏膜轻充血安排慢性细菌性鼻窦炎门诊，交接鼻堵发作频率。",
         "correct": false
       }
     ]
@@ -4776,12 +4776,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按慢性鼻堵安排原有鼻喷方案复诊，使用间隔不作本次会诊内容。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "因双下鼻甲肿胀归入过敏性鼻炎路径，预约致敏原专科随访。",
         "correct": false
       }
     ]
@@ -5363,12 +5363,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "仅安排单侧慢性鼻窦炎的鼻部长期随访，原牙科处理记录另附。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按左颊压痛转普通面部神经痛评估，交接反复面胀与臭涕。",
         "correct": false
       }
     ]
@@ -5530,12 +5530,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据先前一周鼻窦症状登记常规复诊，眼球活动异常下次查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把眼睑红肿归为表浅睑部感染转普通眼科门诊，记录高热。",
         "correct": false
       }
     ]
@@ -5703,12 +5703,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先等待组织菌种回报后预约鼻窦专科，眼睑下垂待结果一并处理。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按血糖升高转常规代谢门诊，患侧鼻黏膜坏死样改变留待之后会诊。",
         "correct": false
       }
     ]
@@ -5861,12 +5861,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将吸气性鼻堵按普通黏膜充血门诊随访，外拉好转线索未分型。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按慢性鼻窦炎的嗅觉症状路径转诊，登记鼻塞并预约窦部评估。",
         "correct": false
       }
     ]
@@ -6021,12 +6021,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按反复鼻出血安排全身性凝血障碍专科，交接干燥环境及鼻血次数。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将前中隔小渗点归入后鼻腔出血快速止血评估，主要记录复发次数。",
         "correct": false
       }
     ]
@@ -6190,12 +6190,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按晨起鼻出血转普通前部鼻血复诊，口咽积血待下一次重新评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以抗凝背景优先安排常规抗凝门诊，当前持续鼻血列为复查事项。",
         "correct": false
       }
     ]
@@ -6356,12 +6356,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据压迫曾可暂止安排单纯耳鼻喉局部复诊，牙龈出血另行记录。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按鼻中隔结构性出血路径转鼻部评估，主要交接前部黏膜轻渗。",
         "correct": false
       }
     ]
@@ -6520,12 +6520,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依多年少量鼻血安排普通局部复诊，缺铁与家族器官线索以后补问。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把反复双侧鼻血归入干燥性鼻炎管理，转鼻黏膜日常护理路径。",
         "correct": false
       }
     ]
@@ -6973,12 +6973,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据异型淋巴细胞伴颈后小结节安排普通咽痛复诊，不交接全身风险。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按双侧扁桃体渗出登记链球菌性咽炎专科，主要交接高热咽痛。",
         "correct": false
       }
     ]
@@ -7134,12 +7134,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因目前无喘鸣安排普通咽炎复诊，软腭膨隆下次再检查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按耳牵涉痛归入中耳病变转常规耳科门诊，交接左侧疼痛。",
         "correct": false
       }
     ]
@@ -7302,12 +7302,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先预约常规上呼吸道感染门诊，颈部活动受限待下一轮评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将颈僵及流涎归入一般颈椎疼痛路径，交接不愿转颈情况。",
         "correct": false
       }
     ]
@@ -7463,12 +7463,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据咽痛发作仅半天登记急性咽炎复诊，呼吸困难后续再看。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按普通声嘶门诊转嗓音评估，交接声音含糊与吞咽痛。",
         "correct": false
       }
     ]
@@ -7770,12 +7770,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因颈部近期未红热安排淋巴结观察随访，取材报告下次复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按反复颈淋巴结炎转一般感染门诊，主要交接无痛包块持续时间。",
         "correct": false
       }
     ]
@@ -7935,12 +7935,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先安排常规颈部肿物分型复诊，发热及液化情况留待取材回报。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将局限包块按反应性淋巴结增大门诊转介，记录口腔近期不适。",
         "correct": false
       }
     ]
@@ -8093,12 +8093,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因甲功正常先登记常规甲状腺结节随访，囊肿活动特点再补问。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按颈侧淋巴结肿大转浅表淋巴结门诊，交接无痛渐大包块。",
         "correct": false
       }
     ]
@@ -8251,12 +8251,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按局灶性声带器质肿瘤手术评估排期，重点交接两个小结大小。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依持续三月声嘶转急性喉部感染门诊，交接下午声音变粗。",
         "correct": false
       }
     ]
@@ -8409,12 +8409,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因尚能完整说句子按普通术后声嘶复诊，呛水情况以后再评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按双侧声带使用过度转普通嗓音疲劳门诊，交接发声漏气。",
         "correct": false
       }
     ]
@@ -8574,12 +8574,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按慢性刺激性声嘶安排一般嗓音随访，易出血病灶留到复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据异物感归入普通咽喉反流评估，转常规消化门诊。",
         "correct": false
       }
     ]
@@ -8732,12 +8732,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "将感冒后短期声嘶按反流相关慢性喉病转门诊，交接咽红和咳嗽。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按长期声带小结的职业用声门诊转介，交接发声嘶哑及咳嗽。",
         "correct": false
       }
     ]
@@ -8890,12 +8890,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因下班安静时好转安排普通日常随诊，长期发声负担不作功能评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将声音紧绷归入单纯反流相关咽喉症状，安排常规反流门诊。",
         "correct": false
       }
     ]

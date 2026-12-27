@@ -1481,12 +1481,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "照常登记支架定期更换门诊，待培养回报后再升级胆道会诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将复现黄疸归入普通肝炎评估，交接发热、胆红素及少尿资料。",
         "correct": false
       }
     ],
@@ -1640,12 +1640,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因当前没有发热预约一般黄疸复诊，胆总管充盈缺损届时评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按反复脂餐后胆囊绞痛安排普通胆囊门诊，重点交接阵发疼痛。",
         "correct": false
       }
     ],
@@ -1799,12 +1799,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因每次绞痛都缓解只安排消化饮食随访，结石后续查访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按急性化脓性胆管炎路径预约紧急胆道引流评估，交接结石影像。",
         "correct": false
       }
     ]
@@ -1957,12 +1957,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据以往短暂胆绞痛登记择期胆囊随访，发热和持续痛列作附注。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按胆总管感染流程转胆道减压评估，主要交接发热与右上腹痛。",
         "correct": false
       }
     ],
@@ -2124,12 +2124,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "把术后发热先纳入原重症的常规复查，胆囊壁改变等次日评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "因无结石按普通药物性胆汁淤积转肝病门诊，交接肝酶升高。",
         "correct": false
       }
     ]
@@ -2284,12 +2284,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按起初轻微疼痛登记普通胆囊复诊，循环变化待下次更新。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据血糖长期不良转代谢专科常规评估，胆囊影像另行预约。",
         "correct": false
       }
     ]
@@ -2442,12 +2442,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因无寒战安排普通黄疸随访，胆管受压的位置下次影像复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按远端胆总管结石的常规内镜流程转交，登记近端胆管扩张。",
         "correct": false
       }
     ]
@@ -2600,12 +2600,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依术后最初症状缓解登记普通切口复诊，胆囊床积液随后复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把近期发热胀痛按单纯手术创面感染转换药门诊，交接体温。",
         "correct": false
       }
     ]
@@ -2758,12 +2758,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因切口愈合及无腹膜刺激按恢复期普通门诊，黄疸届时核对。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将肝总管突然截断归为远端胆管小结石，安排普通取石评估。",
         "correct": false
       }
     ]
@@ -2916,12 +2916,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因无消瘦安排单纯瘙痒门诊复诊，吻合口改变留待随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据胆管扩张走无既往胆道手术的标准内镜评估流程。",
         "correct": false
       }
     ]
@@ -3217,12 +3217,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按轻度反复瘙痒安排常规皮肤门诊，多段胆管狭窄留待复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以单一局灶性胆管结石路径转介，登记胆汁淤积与胆管扩张。",
         "correct": false
       }
     ]
@@ -3381,12 +3381,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据胰腺肿大及IgG4升高登记单一免疫专科流程，分型待后补。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按孤立胰头恶性肿物转择期肿瘤门诊，主要交接无痛黄疸。",
         "correct": false
       }
     ]
@@ -3539,12 +3539,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先按普通慢性黄疸复诊，等体重变化进一步明确再讨论分期。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将肝门汇合处狭窄归为远端胆管结石，转常规结石内镜评估。",
         "correct": false
       }
     ]
@@ -3697,12 +3697,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因无急性绞痛按慢性胆汁淤积门诊随访，腺癌取材结果后续交接。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以胰内段位置为由归入胰头原发占位路径，转单一胰腺门诊。",
         "correct": false
       }
     ]
@@ -3849,12 +3849,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因监测新见结节但无症状安排普通超声定期复诊，分期以后讨论。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按动脉期强化的良性血管瘤路径转影像随访，交接结节位置和尺寸。",
         "correct": false
       }
     ]
@@ -4003,12 +4003,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先完成标准肝癌择期分期和肝储备评估资料，再通知出血专科。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将急性腹痛和晕厥归为一般胃肠道失血路径，登记贫血随访。",
         "correct": false
       }
     ]
@@ -4161,12 +4161,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据4 cm大小直接预约肝脏占位切除评估，先不核对增强模式。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将均匀动脉强化结节按疑肝癌办理肿瘤分期，交接AFP数值。",
         "correct": false
       }
     ]
@@ -4319,12 +4319,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因AFP未升高登记普通肝良性结节长期随访，激素暴露待复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "根据动脉强化走局灶结节性增生的常规影像观察路径。",
         "correct": false
       }
     ]
@@ -4477,12 +4477,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按结节直径转肝外科切除评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将强回声病灶安排肝占位取材评估。",
         "correct": false
       }
     ]
@@ -4635,12 +4635,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据4.2 cm大小登记常规外科介入评估，不先区分囊肿形态。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将薄壁无回声区归为肝脓肿转感染门诊，交接体检发现病灶。",
         "correct": false
       }
     ]
@@ -4789,12 +4789,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "等待血培养详细结果后再办理脓腔源控制会诊，先普通感染评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按肝内新发占位转肝肿瘤择期分期，交接右叶液性病灶。",
         "correct": false
       }
     ]
@@ -5084,12 +5084,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先以既往饮酒史登记常规戒酒门诊，显著黄疸和凝血留待复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将高胆红素按机械性胆管梗阻路径转内镜评估，交接肝缘压痛。",
         "correct": false
       }
     ]
@@ -5242,12 +5242,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以轻度肝酶升高按病毒性肝炎路径转感染门诊复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据体检脂肪变直接登记进展期门脉高压专科路径，交接腰围。",
         "correct": false
       }
     ]
@@ -5400,12 +5400,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "照以往普通低危脂肪肝安排日常代谢随访，再考察肝硬度。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯脂肪变管理转一般体重管理门诊，重点交接体重超标。",
         "correct": false
       }
     ]
@@ -5552,12 +5552,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据目前无脑病表现安排常规黄疸复诊，凝血监测留到下一班。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依转氨酶显著升高按疑病毒性肝炎转感染门诊，交接黄疸起病。",
         "correct": false
       }
     ]
@@ -5704,12 +5704,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按既往单一胆汁淤积表现预约原病随访，转氨酶升高下次评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "沿单纯自身免疫性肝炎路径转专科，交接IgG及界面性肝炎。",
         "correct": false
       }
     ]
@@ -5856,12 +5856,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因药物已停登记普通皮肤瘙痒随访，胆红素及凝血随后复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将ALP显著升高归为胆管结石，转胆道梗阻常规定位。",
         "correct": false
       }
     ]
@@ -6022,12 +6022,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先等肝酶病因检查全部回报，再根据完整报告转重症肝病专科。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯急性肝炎的感染病区常规会诊，交接肝酶、黄疸与消化症状。",
         "correct": false
       }
     ]
@@ -6466,12 +6466,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因体检发现且无明显疼痛安排普通肝酶复诊，RNA列后续随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "根据抗体阳性归为既往感染的复检路径，仅交接抗体报告。",
         "correct": false
       }
     ]
@@ -6624,12 +6624,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依意识尚清及凝血目前正常结束普通黄疸评估，不安排凝血复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按胆道梗阻门诊转介，重点交接深色尿和肝缘压痛表现。",
         "correct": false
       }
     ]
@@ -6782,12 +6782,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因胎动尚可按孕期一般黄疸门诊排期，待下次产检复核肝酶。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将近期妊娠中晚期尿深归入单独产科常规随访，交接恶心。",
         "correct": false
       }
     ]
@@ -6940,12 +6940,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先为书写动作差预约神经功能康复，铜代谢肝病等待后续门诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯自身免疫性肝炎转肝病专科，交接转氨酶和轻颤。",
         "correct": false
       }
     ]
@@ -7098,12 +7098,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据关节发僵安排风湿免疫门诊复诊，血色与铁指标之后核对。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将铁蛋白偏高按照单纯慢性炎症指标随访，交接肝酶及血糖波动。",
         "correct": false
       }
     ]
@@ -7250,12 +7250,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因未发热或黑便安排普通腹围门诊复诊，腹水性质随后评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将体重增加及早饱归为心源性液体潴留转心内常规评估。",
         "correct": false
       }
     ]
@@ -7559,12 +7559,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按腹水加深留在常规肝病复诊流程，肌酐走势待后续监测。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以肌酐升高为主转泌尿系梗阻定位评估，交接肾脏超声。",
         "correct": false
       }
     ]
@@ -8008,12 +8008,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因无消化道出血按旧肝硬化日常随访，门静脉血流下班再核实。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将门静脉充盈缺损直接归为肝肿瘤血管侵犯，转肿瘤分期评估。",
         "correct": false
       }
     ]
@@ -8166,12 +8166,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以腹水和肝大登记普通腹水复诊，肝静脉血流待专科择期排查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按长期肝硬化导致的腹水路径转一般肝病随访，交接腹围增加。",
         "correct": false
       }
     ]
@@ -8324,12 +8324,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先按转氨酶升高安排原发肝炎门诊，心衰资料留待再次评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将腹水与水肿归入单纯肾性液体潴留评估，交接体重变化。",
         "correct": false
       }
     ]
@@ -8484,12 +8484,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "优先完成病毒及免疫性肝炎分型，循环异常待肝病会诊后再联动。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按肝酶急剧升高登记原发药物性肝损伤专科，交接转氨酶变化。",
         "correct": false
       }
     ]
@@ -8642,12 +8642,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因反复眼黄安排胆道梗阻进一步介入评估，依据总胆红素记录。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以间接胆红素升高归入溶血性贫血随访，交接考试后眼黄发作。",
         "correct": false
       }
     ]
@@ -8800,12 +8800,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因超声未见结石登记不需胆囊专科的普通腹痛随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以反复餐后绞痛按影像阳性的胆囊结石路径登记择期外科评估。",
         "correct": false
       }
     ]
@@ -8958,12 +8958,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因暂时无发热按间歇腹痛门诊复诊，胆管扩张择期重看。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将肝外胆管梭形扩大直接归为胆总管结石梗阻，转常规取石评估。",
         "correct": false
       }
     ]

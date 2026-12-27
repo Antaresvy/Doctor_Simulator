@@ -1205,12 +1205,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因无全腹肌紧张安排普通腹痛复诊，届时再复核右下腹影像。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按右下腹绞痛的泌尿系结石路径转介，交接主要疼痛位置。",
         "correct": false
       }
     ],
@@ -1522,12 +1522,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因仍可少量进食安排恢复期复诊，右髂窝包块留待后续评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按普通阑尾炎转交外科，交接表只列迁移痛和发热。",
         "correct": false
       }
     ]
@@ -1834,12 +1834,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依一月餐后痛和早饱优先办理胃部病理排查，再安排外科交接。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按慢性胃溃疡复诊流程转消化专科，腹部新发剧痛列作随访事项。",
         "correct": false
       }
     ],
@@ -1993,12 +1993,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据既往剖腹史直接登记固定急诊手术路径，未设影像风险复评环节。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按术后胃肠动力障碍的消化内科路径转介，交接呕吐和腹胀。",
         "correct": false
       }
     ]
@@ -2153,12 +2153,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按以往可缓解的粘连梗阻安排常规观察，先记录排气恢复情况。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将当前持续腹痛归入普通胃肠动力问题，转常规梗阻随访。",
         "correct": false
       }
     ],
@@ -2318,12 +2318,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按既往胃手术后的粘连梗阻做连续观察交接，团块性质恢复后复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以饱食后腹痛为主安排胃部症状门诊，交接原手术史。",
         "correct": false
       }
     ]
@@ -2476,12 +2476,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先完成胆道瘘的择期专科评估，再由外科接手肠道梗阻。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据多年右上腹痛转普通胆石症门诊，近期停止排气作为补充记录。",
         "correct": false
       }
     ]
@@ -2628,12 +2628,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "转慢性便秘门诊跟踪排便频率，腹胀待下次复查影像。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按结肠肿物筛查登记肠道专科，优先复核狭窄病灶性质。",
         "correct": false
       }
     ]
@@ -2782,12 +2782,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因原为轻绞痛，沿常规结肠扭转观察路径等下一轮腹部评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按熟悉的乙状结肠复位流程预约内镜专科，交接结肠扩张。",
         "correct": false
       }
     ]
@@ -2940,12 +2940,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据术后仍可排稀便的记录安排日常病区随访，扩张直径后续复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把弥漫性结肠扩张归入固定机械梗阻路径，转外科定位阻塞点。",
         "correct": false
       }
     ]
@@ -3098,12 +3098,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "优先完成肿瘤分期门诊资料，肠道通畅问题由后续专科处理。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按便秘与慢性便血转普通消化门诊，先登记排便习惯管理。",
         "correct": false
       }
     ]
@@ -3250,12 +3250,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依既往短期缓解经历安排单纯憩室炎复诊，持续发热另行记录。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以左下腹痛和排便难疑普通炎症性肠病，转消化门诊评估。",
         "correct": false
       }
     ]
@@ -3553,12 +3553,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先完成常规贫血随访，暗红便再次出现时补充外科转介。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以上消化道溃疡疑出血作为交接主线，预约胃部进一步评估。",
         "correct": false
       }
     ]
@@ -3711,12 +3711,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按典型阑尾区域腹痛转常规阑尾炎流程，回肠盲端列作附带发现。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以右下腹痛疑输尿管结石转泌尿评估，交接体温和疼痛位置。",
         "correct": false
       }
     ]
@@ -3871,12 +3871,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先转心律失常专病门诊整理房颤病史，腹痛另排消化道复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按血便为主的普通缺血性结肠炎转内科观察，交接排便变化。",
         "correct": false
       }
     ]
@@ -4029,12 +4029,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因乳酸接近正常安排普通腹痛复诊，静脉期影像待专科复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按动脉闭塞路径交接血管专科，复核肠系膜上动脉情况。",
         "correct": false
       }
     ]
@@ -4189,12 +4189,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按动脉栓塞疑诊转固定血管闭塞评估，等待确定局灶堵塞部位。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "先完成普通胃肠道出血分层随访，循环支持记录列作原病信息。",
         "correct": false
       }
     ]
@@ -4349,12 +4349,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按创伤后左肩放射痛完成常规影像检查排期，再通知外科。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "先走胸部创伤评估路径，交接摔倒部位及肩部放射痛。",
         "correct": false
       }
     ]
@@ -4507,12 +4507,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因目前循环稳定安排创伤门诊随访，留脾周液体待复诊查看。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "见脾实质裂伤即登记急诊外科手术路径，交接损伤部位。",
         "correct": false
       }
     ]
@@ -4667,12 +4667,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按伤后最初能走动的记录预约普通创伤复查，腹痛演变留待随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将安全带印与腹腔积液归为实质脏器损伤，转脏器创伤评估。",
         "correct": false
       }
     ]
@@ -4825,12 +4825,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据固定腹壁肿块安排常规软组织门诊，抗凝记录后续再核对。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按疑似腹腔实质脏器破裂转急诊探查评估，交接腹痛和贫血。",
         "correct": false
       }
     ]
@@ -4977,12 +4977,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因平卧可消失先登记普通生活随访，近期工作受限暂缓专科评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按腹股沟淋巴结增大转淋巴结门诊，交接站立时可见包块。",
         "correct": false
       }
     ]
@@ -5131,12 +5131,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以初次发现大腿根包块安排普通疝病门诊，排气情况再复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按腹股沟软组织包块转择期肿物评估，交接紧张性隆起。",
         "correct": false
       }
     ]
@@ -5289,12 +5289,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以腰带摩擦不适安排皮肤护理复诊，切口筋膜缺损另候评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按新发腹股沟疝常规排期，交接可回纳肠袢和咳嗽诱发。",
         "correct": false
       }
     ]
@@ -5447,12 +5447,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因局部皮肤无紫暗登记普通择期脐疝随访，等待症状进一步变化。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按提重后腹壁肌肉损伤转康复门诊，交接脐周压痛。",
         "correct": false
       }
     ]
@@ -5607,12 +5607,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以伸腿时髋内侧痛安排骨科常规评估，腹胀并入后续内科随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "因无腹股沟包块按普通粘连梗阻接诊，交接高龄与呕吐。",
         "correct": false
       }
     ]
@@ -5765,12 +5765,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "只安排造口袋密封护理和耗材更换，旁侧筋膜缺损留待日常复访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按造口输出骤停的急性梗阻流程转介，交接肠袢进入旁侧缺损。",
         "correct": false
       }
     ]
@@ -5917,12 +5917,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依坐位疼痛安排肛门裂口的普通门诊评估，发热让内科随诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按肛管占位筛查预约择期检查，交接肛周隆起的外观表现。",
         "correct": false
       }
     ],
@@ -6076,12 +6076,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因外观无脓头安排排尿不适的普通随访，深部疼痛随后复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "沿肛裂的局部症状门诊转介，交接坐位与排便相关不适。",
         "correct": false
       }
     ]
@@ -6234,12 +6234,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按流脓后痛缓的既往记录安排普通肛周感染复诊，不先分型。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据反复肛周疼痛转急性脓腔评估流程，交接皮肤外口。",
         "correct": false
       }
     ]
@@ -6386,12 +6386,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按擦纸鲜血安排内痔出血评估，排便后持续疼痛作为补充线索。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将排便痛归入深部肛周脓腔路径，预约感染定位专科。",
         "correct": false
       }
     ]
@@ -6544,12 +6544,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依搬家后出现的表浅包块安排外伤普通门诊，结节颜色随访复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按急性肛周化脓病变转感染评估，交接隆起、疼痛及压痛程度。",
         "correct": false
       }
     ]
@@ -6702,12 +6702,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据便后鲜血安排贫血门诊追踪，脱出情况留到复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按不可复位痛性外痔流程转外科评估，交接滴血与脱出物。",
         "correct": false
       }
     ]
@@ -6860,12 +6860,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因久坐诱发疼痛按骶尾软组织劳损预约康复随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将臀沟上方液性病灶归入肛周来源的专科路径，交接坐位疼痛。",
         "correct": false
       }
     ]
@@ -7020,12 +7020,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据昨日小擦伤安排普通创面门诊，皮色改变留待影像复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按局限性皮下感染转常规皮肤专科，交接伤口和疼痛扩散记录。",
         "correct": false
       }
     ]
@@ -7180,12 +7180,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先预约会阴症状的常规泌尿门诊，恶臭渗液随专科补查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "依据血糖异常优先转糖代谢专病门诊，局部肿胀另列普通会阴炎。",
         "correct": false
       }
     ]
@@ -7332,12 +7332,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因无周身不适安排常规皮肤防摩擦护理复诊，局限液腔待观察。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按弥漫性蜂窝织炎的普通感染路径转介，交接包块周围轻红。",
         "correct": false
       }
     ],
@@ -7497,12 +7497,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以原有稳定小包块按良性皮肤囊肿择期门诊排期。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按本次摩擦后的单纯皮下血肿转软组织随访，交接局部压痛。",
         "correct": false
       }
     ]
@@ -7655,12 +7655,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依切口分开渗液安排常规表浅换药复诊，深部影像留待术后复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按皮下单纯局限感染交接皮肤门诊，记录切口外观与发热。",
         "correct": false
       }
     ]
@@ -7815,12 +7815,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以术后常规腹痛和少尿登记恢复期病区复查，等下一轮手术随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按单纯术后药物管理与预防感染流程交接，记录吻合口邻近积液。",
         "correct": false
       }
     ]
@@ -7975,12 +7975,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据低白蛋白优先预约营养会诊，切口情况安排常规换药记录。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按表浅切口裂开转创面门诊，交接咳嗽后淡血性渗出。",
         "correct": false
       }
     ]
@@ -8127,12 +8127,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按术后腹胀常见恢复期表现安排日常病区记录，药物及钾水平后查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "根据普遍肠扩张疑固定机械阻塞，转专科定位单一转折点。",
         "correct": false
       }
     ]
@@ -8279,12 +8279,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按哺乳期普通乳房红痛安排常规哺乳门诊，液性灶后续复评。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将外上象限结节按良性纤维性肿物择期转乳腺门诊。",
         "correct": false
       }
     ]
@@ -8431,12 +8431,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因触及新发包块直接安排乳腺肿瘤急诊分期，交接发现时间。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按乳腺局部炎症的感染专科流程转介，交接低回声病灶和乳房触诊。",
         "correct": false
       }
     ]
@@ -8589,12 +8589,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据自检发现的孤立包块直接登记普通择期肿物处理，分型后补充。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按未见皮温升高的良性乳腺肿物常规随访，交接近期触诊变化。",
         "correct": false
       }
     ]
@@ -8747,12 +8747,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据甲功正常优先办理普通结节随访，细针细胞学后续再核对。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按甲状腺功能亢进专病门诊转介，交接颈部包块随吞咽移动。",
         "correct": false
       }
     ]
@@ -8905,12 +8905,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以无急性喘鸣安排单纯结节影像随访，平卧压迫感作为下次事项。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按甲状腺恶性高风险结节转肿瘤紧急分期，交接双侧颈部肿物。",
         "correct": false
       }
     ]

@@ -1584,12 +1584,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按慢性贫血营养门诊登记随访，近期柏油样便和循环情况留待后查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把黑便当作口服补铁相关颜色变化转不良反应评估，记录铁蛋白。",
         "correct": false
       }
     ]
@@ -1742,12 +1742,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因坐下可缓解安排普通头晕复诊，近期利尿及降压处方下次核对。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按体位触发的旋转性眩晕转前庭门诊，交接起立时发作及好转。",
         "correct": false
       }
     ]
@@ -2041,12 +2041,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据门诊单次正常读数结束血压管理，家庭持续升高只记日常波动。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将家中及单位读数增高归入白大衣效应，安排普通诊室复测。",
         "correct": false
       }
     ]
@@ -2500,12 +2500,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因血气酸碱目前正常转普通糖尿病门诊复诊，意识、脱水与尿量变化留待下一次复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按高血糖伴意识改变的酮症酸中毒路径登记，交接主要列血糖和尿量，渗透压另待复核。",
         "correct": false
       }
     ]
@@ -2658,12 +2658,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先按步态异常安排一般神经复诊，加用噻嗪和多饮水情况随后调查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "根据尿钠升高直接登记单纯抗利尿激素分泌异常的专科路径。",
         "correct": false
       }
     ]
@@ -2818,12 +2818,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因Cr正常安排常规利尿药复诊，漏拍和钾镁变化留待随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把双下肢乏力归入周期性麻痹路径，交接尿量及无力发作。",
         "correct": false
       }
     ]
@@ -3124,12 +3124,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先处理胃肠炎的普通门诊随访，肌酐变化待下次定期复查。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以尿量减少为主转尿路梗阻定位评估，交接膀胱低容量报告。",
         "correct": false
       }
     ]
@@ -3413,12 +3413,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据两次同菌培养阳性登记复发性尿路感染专科路径，持续追踪转阴。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按隐匿肾盂肾炎的常规感染门诊转介，主要交接尿白细胞及亚硝酸盐。",
         "correct": false
       }
     ]
@@ -3710,12 +3710,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因咳嗽持续安排肺炎专项抗感染评估，交接早期发热病史。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把上感后短期干咳归为急性哮喘专病门诊，登记咽部不适。",
         "correct": false
       }
     ]
@@ -5117,12 +5117,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按多年腹痛和慢性腹泻重复预约内镜筛查，主要记录粪便性状、频率及消化症状进展。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以反复腹绞痛和便次增多转活动性炎症性肠病专病评估，交接腹痛频率与粪便性状改变。",
         "correct": false
       }
     ]
@@ -5275,12 +5275,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按肠易激腹泻管理预约常规消化复诊，缺铁及体重变化后续再问。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将持续稀便和腹胀归入胰外分泌不足的专科路径，交接餐后症状。",
         "correct": false
       }
     ]
@@ -5433,12 +5433,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据超声弥漫回声直接登记相应纤维化阶段的肝病随访，交接超声和近期ALT变化。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将轻度ALT持续升高归入慢性病毒性肝炎专科，主要交接肝酶。",
         "correct": false
       }
     ]
@@ -5722,12 +5722,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据两次TSH偏高直接登记显性甲减长期治疗会诊，FT4留作备注。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按中枢性甲减路径转垂体专科评估，交接TSH升高与正常体感。",
         "correct": false
       }
     ]
@@ -6158,12 +6158,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按抬重后新腰痛优先登记脊柱高级影像和外科压迫评估。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将局部腰痛归入输尿管结石路径，交接转身痛和卧位缓解。",
         "correct": false
       }
     ]
@@ -6316,12 +6316,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因当前无新外伤痛安排普通腰背痛复健，旧压缩改变及DXA后续再谈。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按照椎体恶性占位路径转肿瘤分期评估，登记旧楔形变影像。",
         "correct": false
       }
     ]
@@ -6468,12 +6468,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按持续前庭神经炎安排普通眩晕病区评估，交接翻身后旋转感。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "因抬头诱发旋转感按一般颈椎劳损转康复门诊，不分位置眼震。",
         "correct": false
       }
     ]
@@ -6620,12 +6620,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以渐起视野锯齿归入短暂性脑缺血快速专科路径，交接视野变化。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将三次相同闪光和头痛按眼科局部眼底病变门诊随访，记录畏光。",
         "correct": false
       }
     ]
@@ -6772,12 +6772,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按既往偏头痛周期常规排期，当前近每日发作及止痛药天数之后再核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将频繁头痛归为持续性颅内占位疑诊，转外科肿瘤评估。",
         "correct": false
       }
     ]
@@ -6924,12 +6924,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依清醒血氧正常按普通打鼾门诊随访，睡眠呼吸事件报告留待复诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以白天困倦登记单纯睡眠不足的作息咨询，交接工作打盹。",
         "correct": false
       }
     ]
@@ -7076,12 +7076,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按睡眠呼吸暂停门诊优先办理正压适用性评估，主要交接白天注意力。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "以夜间中途醒安排常规镇静处方续评，日记和睡眠机会留作次要资料。",
         "correct": false
       }
     ]
@@ -7235,12 +7235,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先预约普通老年防跌倒康复，近期重叠镇静处方留给下次门诊。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将晨起动作迟缓归为帕金森病路径，交接步态减慢与两次跌倒。",
         "correct": false
       }
     ]
@@ -7393,12 +7393,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "按夜间呼喊安排一般睡眠门诊评估，白天注意力波动由下一班记录。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将本次急性认知变化归为慢性痴呆进展，安排长期护理分级。",
         "correct": false
       }
     ]
@@ -7699,12 +7699,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据进食开始恢复登记一般补养随访，乏力及磷镁趋势之后复核。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按踝肿与心动过速优先转单纯慢性心衰评估，交接水肿表现。",
         "correct": false
       }
     ]
@@ -7859,12 +7859,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "因休息后意识清晰安排一般肌肉痉挛门诊，尿量和环境暴露之后再问。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "把劳动后肌肉抽筋归入单纯横纹肌损伤路径，交接CK及工作时长。",
         "correct": false
       }
     ]
@@ -8162,12 +8162,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "根据双踝肿按普通心衰液体潴留路径转心内评估，主要交接水肿。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "归为慢性静脉功能不全安排血管门诊，近期降压药调整留到复诊。",
         "correct": false
       }
     ]
@@ -8320,12 +8320,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "先将衣裤变松与功能下降安排营养观察，便血和低铁留待随访。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "根据乏力和非自愿减重归入抑郁相关症状路径，转普通情绪门诊。",
         "correct": false
       }
     ]
@@ -8472,12 +8472,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "依据一过性心悸直接登记心肌炎病区监护评估，交接退热病程。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "按已确立的慢性疲劳综合征专病长期计划转介，未先复评病程。",
         "correct": false
       }
     ]
@@ -8630,12 +8630,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "不核对本次已发现的异常，也不安排复评或风险交接。",
+        "label": "以BMI单项进入快速减重专科路径，血压血脂及患者目标后续再问。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "仅凭症状开一组药，不根据检查及风险分层调整。",
+        "label": "将久坐后的体重增加归为单纯甲状腺功能减退，转常规甲功评估。",
         "correct": false
       }
     ]
