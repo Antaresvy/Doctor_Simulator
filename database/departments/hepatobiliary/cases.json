@@ -4161,7 +4161,7 @@
       },
       {
         "id": "specialty_delay",
-        "label": "依据4 cm大小直接预约肝脏占位切除评估，先不核对增强模式。",
+        "label": "将4 cm结节登记为需切除的肝占位，交接病灶直径。",
         "correct": false
       },
       {
@@ -4477,12 +4477,12 @@
       },
       {
         "id": "specialty_delay",
-        "label": "按结节直径转肝外科切除评估。",
+        "label": "按结节直径直接登记肝癌外科路径。",
         "correct": false
       },
       {
         "id": "specialty_unguided",
-        "label": "将强回声病灶安排肝占位取材评估。",
+        "label": "将强回声结节归入肝脓肿感染路径。",
         "correct": false
       }
     ]
