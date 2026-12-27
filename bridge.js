@@ -115,12 +115,7 @@ function syncView(view) {
         successfulSurgeries: view.stats.successful_surgeries, wrongSurgeries: view.stats.wrong_surgeries,
         redundantSurgeries: view.stats.redundant_surgeries,
         activeRunSnapshot: view.phase === 'game' ? {department:view.department, shiftType, gameMinutes:view.now} : null,
-        encyclopedia: Object.fromEntries(view.collection.map(index => {
-            const c = view.cases[index];
-            return [c.id, {seenVariantIds:view.variants[index] || [c.id], records:[{
-                correctDiagnosis:getCorrectDiagnosisText(c), correctTreatment:getCorrectTreatmentText(c)
-            }]}];
-        }))
+        encyclopedia: buildEncyclopediaCollection(view)
     });
     if (!getSelectedPatient()) gameState.selectedPatientId = null;
 }

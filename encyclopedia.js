@@ -1,5 +1,68 @@
+// Browser actions reuse the immutable catalog arrays. A fresh view/reload
+// replaces them, invalidating both lookup and derived record text.
+let encyclopediaCatalog;
+function getEncyclopediaCatalog(cases, drugs, devices) {
+    if (!encyclopediaCatalog || encyclopediaCatalog.cases !== cases ||
+        encyclopediaCatalog.drugs !== drugs || encyclopediaCatalog.devices !== devices) {
+        const byId = new Map();
+        for (const c of cases) if (!byId.has(c.id)) byId.set(c.id, c);
+        encyclopediaCatalog = {cases, drugs, devices, byId, records: new Map(), collection: null};
+    }
+    return encyclopediaCatalog;
+}
+
+function sameEncyclopediaRows(a, b) {
+    return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+function buildEncyclopediaCollection(view) {
+    const catalog = getEncyclopediaCatalog(view.cases, view.drugs, view.devices);
+    const previous = catalog.collection;
+    const variantsFor = index => view.variants[index] || [view.cases[index].id];
+    // The host returns fresh collection/variant arrays even for actions that
+    // do not collect anything. Compare values and order, not their identity.
+    if (previous && previous.indices.length === view.collection.length &&
+        view.collection.every((index, i) => index === previous.indices[i] &&
+            sameEncyclopediaRows(previous.variants[i], variantsFor(index)))) {
+        return previous.projection;
+    }
+
+    const indices = [...view.collection];
+    const variants = indices.map(index => [...variantsFor(index)]);
+    const records = new Map();
+    const projection = Object.fromEntries(indices.map((index, i) => {
+        const c = catalog.cases[index];
+        // Only collected cases receive record text; details are rendered
+        // on selection, never while building the case list.
+        const record = catalog.records.get(c.id) || [{
+            correctDiagnosis:getCorrectDiagnosisText(c),
+            correctTreatment:getCorrectTreatmentText(c)
+        }];
+        records.set(c.id, record);
+        return [c.id, {seenVariantIds:variants[i], records:record}];
+    }));
+    // Reset and reduced collections drop cached records of removed cases.
+    catalog.records = records;
+    catalog.collection = {indices, variants, projection};
+    return projection;
+}
+
 function getCaseForEncyclopediaEntry(entryId) {
-    return getCaseById(entryId) || getCaseById(String(entryId).split('__')[0]);
+    const {byId} = getEncyclopediaCatalog(snapshot.cases, DRUGS, DEVICES);
+    return byId.get(entryId) || byId.get(String(entryId).split('__')[0]);
+}
+
+function groupEncyclopediaEntries(entries) {
+    const groups = new Map();
+    const {byId} = getEncyclopediaCatalog(snapshot.cases, DRUGS, DEVICES);
+    for (const [baseId, entry] of entries) {
+        const caseData = byId.get(baseId) || byId.get(String(baseId).split('__')[0]);
+        if (!caseData) continue;
+        let department = groups.get(caseData.department);
+        if (!department) groups.set(caseData.department, department = []);
+        department.push({baseId, entry, caseData});
+    }
+    return groups;
 }
 
 function getVariantLabel(variantId, baseCaseId) {
@@ -64,14 +127,25 @@ function drugReferenceText(value) {
     return typeof value === 'string' ? value.trim() : '';
 }
 
+const normalizeDrugReference = value => drugReferenceText(value).normalize('NFKC').toLowerCase();
+let drugReferenceIndex;
 function getDrugReferencePage(drugs, keyword, pageIndex) {
-    const normalize = text => drugReferenceText(text).normalize('NFKC').toLowerCase();
-    const term = normalize(keyword);
-    const named = drugs.filter(drug => drug && (drugReferenceText(drug.displayName) || drugReferenceText(drug.name)));
-    const matching = named.filter(drug => [
-        drug.displayName, drug.name, drug.aliases,
-        drug.outpatient?.genericName, drug.outpatient?.tradeName
-    ].some(value => normalize(value).includes(term)));
+    if (!drugReferenceIndex || drugReferenceIndex.drugs !== drugs) {
+        const named = drugs.filter(drug => drug && (drugReferenceText(drug.displayName) || drugReferenceText(drug.name)));
+        const searchable = named.map(drug => ({
+            drug, fields: [drug.displayName, drug.name, drug.aliases,
+                drug.outpatient?.genericName, drug.outpatient?.tradeName].map(normalizeDrugReference)
+        }));
+        drugReferenceIndex = {drugs, named, searchable, term: null, matching: []};
+    }
+    const term = normalizeDrugReference(keyword);
+    if (drugReferenceIndex.term !== term) {
+        drugReferenceIndex.term = term;
+        drugReferenceIndex.matching = term
+            ? drugReferenceIndex.searchable.filter(row => row.fields.some(field => field.includes(term))).map(row => row.drug)
+            : drugReferenceIndex.named;
+    }
+    const {named, matching} = drugReferenceIndex;
     const pageSize = 12;
     const pages = Math.max(1, Math.ceil(matching.length / pageSize));
     const page = Math.min(pages - 1, Math.max(0, Number.isInteger(pageIndex) ? pageIndex : 0));
@@ -127,6 +201,7 @@ function openDrugReference(trigger) {
     panel.setAttribute('aria-labelledby', 'drugReferenceTitle');
     panel.setAttribute('aria-describedby', 'drugReferenceHelp');
     let page = 0;
+    let displayedRows;
     const paint = () => {
         const view = getDrugReferencePage(DRUGS, search.value, page);
         page = view.page;
@@ -134,7 +209,10 @@ function openDrugReference(trigger) {
         count.textContent = view.total
             ? `找到 ${view.total} 种（共 ${view.catalogTotal} 种） · 显示第 ${first}–${first + view.rows.length - 1} 种 · 第 ${page + 1}/${view.pages} 页`
             : `找到 0 种（共 ${view.catalogTotal} 种）`;
-        results.innerHTML = renderDrugReferenceRows(view.rows);
+        if (!displayedRows || !sameEncyclopediaRows(displayedRows, view.rows)) {
+            results.innerHTML = renderDrugReferenceRows(view.rows);
+            displayedRows = view.rows;
+        }
         prev.disabled = page === 0;
         next.disabled = page + 1 >= view.pages;
         if (document.activeElement === prev && prev.disabled) (next.disabled ? search : next).focus();
@@ -177,20 +255,27 @@ function openDrugReference(trigger) {
     search.focus();
 }
 
+const encyclopediaScreens = new WeakMap();
 function renderEncyclopediaScreen() {
     const container = document.getElementById('screenContainer');
     if (!container) return;
-    const entries = Object.entries(gameState.encyclopedia || {});
+    const projection = gameState.encyclopedia;
+    // Keep live buttons, keyboard focus and scrolling when nothing in the
+    // collection changed. A new screen, department list or catalog rebuilds.
+    const mounted = encyclopediaScreens.get(container.firstElementChild);
+    if (mounted && mounted.projection === projection && mounted.cases === snapshot.cases &&
+        mounted.departments === DEPARTMENTS) return;
+
+    const entries = Object.entries(projection || {});
     let content = '';
     if (entries.length === 0) {
         content = '<div class="empty-state">还没有收录病例。给出诊断后才会收录。</div>';
     } else {
         content = '<div class="encyclopedia-groups">';
+        const groups = groupEncyclopediaEntries(entries);
         DEPARTMENTS.forEach(dept => {
-            const cases = entries
-                .map(([baseId, entry]) => ({ baseId, entry, caseData: getCaseForEncyclopediaEntry(baseId) }))
-                .filter(item => item.caseData && item.caseData.department === dept.id);
-            if (!cases.length) return;
+            const cases = groups.get(dept.id);
+            if (!cases?.length) return;
             content += `<section class="encyclopedia-group"><h3>${dept.name}</h3>`;
             cases.forEach(item => {
                 content += `<button class="encyclopedia-entry" data-encyclopedia-id="${escapeHtml(item.baseId)}">
@@ -222,8 +307,12 @@ function renderEncyclopediaScreen() {
             renderScreen();
         }
     });
-    container.querySelectorAll('[data-encyclopedia-id]').forEach(button => {
-        button.addEventListener('click', () => openEncyclopediaEntry(button.dataset.encyclopediaId));
+    const root = container.firstElementChild;
+    root.addEventListener('click', event => {
+        const button = event.target.closest('[data-encyclopedia-id]');
+        if (button && root.contains(button)) openEncyclopediaEntry(button.dataset.encyclopediaId);
     });
+    // The detached screen can be collected after navigating back to the menu.
+    encyclopediaScreens.set(root, {projection, cases:snapshot.cases, departments:DEPARTMENTS});
     applyStaggerEntrance(container, '.encyclopedia-group, .empty-state', 8);
 }
