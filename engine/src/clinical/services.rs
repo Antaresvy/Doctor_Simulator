@@ -23,15 +23,9 @@ impl Game {
         if p.outcome == "improved" {
             return Err("已完成治疗，不能重复转介结算".into());
         }
-        if has_specialty(c) {
-            if p.correct != Some(true) {
-                return Err("请先确认首诊诊断".into());
-            }
-            if !ids(c, "correctDeviceIds").is_empty()
-                && (p.treatment_tier != "monitoring" || !p.ward_monitor_ready())
-            {
-                return Err("请先落实当前病例的床旁监护与支持".into());
-            }
+        let requirements = p.referral_missing_requirements();
+        if let Some(reason) = eligibility::missing_labels(&requirements).first() {
+            return Err((*reason).into());
         }
         let id = option["id"].as_str().unwrap().to_owned();
         let due_at = self.now + self.minutes(10);

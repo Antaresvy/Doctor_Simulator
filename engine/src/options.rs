@@ -377,6 +377,11 @@ impl Game {
         }
         if let Some(rows) = c["carePlan"].as_array().filter(|rows| !rows.is_empty()) {
             result["careMinutes"] = self.minutes(10).into();
+            let requirements = p.referral_missing_requirements();
+            result["careRequirements"] = json!({
+                "missing": missing_labels(&requirements),
+                "missingCodes": missing_codes(&requirements)
+            });
             let mut ordered: Vec<_> = rows.iter().collect();
             ordered.shuffle(&mut StdRng::seed_from_u64(seed ^ 0xca));
             result["care"] = json!(ordered

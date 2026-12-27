@@ -21,13 +21,16 @@ function renderPatientDetails(p, {medication,workflowGuidance,isFreshOpen,isPati
         );
         const surgeryEligibility = clinicalSurgeryView(p, access);
         const surgerySoftDisabled = !inSurgery && surgeryEligibility.reason === 'needs_admission';
+        const surgeryUnavailable = surgeryEligibility.reason === 'no_options';
+        const careRequirementsPending = access.canOpenCare && access.careRequirements.pending;
         const surgeryBtnClass = `btn-secondary${surgerySoftDisabled ? ' btn-soft-disabled' : ''}${pendingClassFor('btnSurgery')}`;
-        const surgeryBtnAttr = access.actionLocked
+        const surgeryBtnAttr = access.actionLocked || surgeryUnavailable
             ? 'disabled'
             : (surgerySoftDisabled ? 'data-soft-disabled="true"' : '');
         const surgeryBtnTitle = inSurgery
             ? surgeryStageName(p.surgeryState.phase)
-            : (surgerySoftDisabled ? '门诊患者需先收治入院，再安排手术' : '结合病情预约手术');
+            : (surgeryUnavailable ? '本病例未开放手术' :
+                surgerySoftDisabled ? '门诊患者需先收治入院，再安排手术' : '结合病情预约手术');
         const surgeryBannerHtml = inSurgery
             ? `<div class="surgery-status-banner">${surgeryStageName(p.surgeryState.phase)} · ${escapeHtml(p.surgeryState.displayName)} · ${surgeryStageTiming(p.surgeryState)}（${t(preparing ? 'surgery.preparingNote' : 'surgery.operatingNote')}）</div>`
             : '';
@@ -64,7 +67,7 @@ function renderPatientDetails(p, {medication,workflowGuidance,isFreshOpen,isPati
     </div>
     <div class="narrative-meta">
       ${inSurgery ? `<span class="narrative-pill pill-surgery">${surgeryStageName(p.surgeryState.phase)}</span>` : ''}
-      ${p.critical?'<span class="narrative-pill pill-critical">危重</span>':''}
+      ${p.critical ? (p.stabilized ? '<span class="narrative-pill pill-stable">危重 · 已稳定</span>' : '<span class="narrative-pill pill-critical">危重</span>') : ''}
       ${p.severityTier>=4&&!p.critical?'<span class="narrative-pill pill-severe">病重</span>':''}
       ${p.isReturned?'<span class="narrative-pill pill-returned">恶化返院</span>':''}
       <span class="narrative-pill pill-info">${escapeHtml(p.label)}</span>
@@ -101,16 +104,17 @@ function renderPatientDetails(p, {medication,workflowGuidance,isFreshOpen,isPati
   ${workflowProgressHtml}
   ${medication.text ? `<p id="medicationStatus" class="medication-status" role="status">${escapeHtml(medication.text)}
     ${medication.actionId ? `<button type="button" id="medicationNextAction" aria-controls="${escapeHtml(medication.focusOnly ? medication.actionId : 'modalContainer')}" ${medication.focusOnly ? '' : 'aria-haspopup="dialog"'}>${escapeHtml(medication.label)} ›</button>` : ''}</p>` : ''}
+  ${careRequirementsPending ? '<p id="carePrerequisiteStatus" class="medication-status" role="status">转介前：' + escapeHtml(access.careRequirements.labels.join('；')) + '</p>' : ''}
   <div class="action-buttons ${isFreshOpen ? 'actions-entering' : ''}" id="patientActionButtons">
     <button class="btn-secondary${pendingClassFor('btnExam')}" id="btnExam" ${lockAttr}>${pointerTagFor('btnExam')}${t('hud.exam')}</button>
     <button class="btn-secondary${pendingClassFor('btnDiag')}" id="btnDiag" ${p.carried ? 'disabled title="已交接首诊诊断"' : lockAttr}>${pointerTagFor('btnDiag')}${t('hud.diag')}</button>
     <button class="btn-secondary${pendingClassFor('btnDrug')}" id="btnDrug" ${medication.text ? 'aria-describedby="medicationStatus"' : ''} ${!access.canOrderDrug ? 'disabled' : lockAttr}>${pointerTagFor('btnDrug')}${t('hud.drug')}</button>
     <button class="btn-secondary${pendingClassFor('btnDevice')}" id="btnDevice" ${!access.canOrderDevice ? "disabled" : lockAttr}>${pointerTagFor('btnDevice')}${t('hud.device')}</button>
     <button class="btn-secondary${pendingClassFor('btnConsult')}" id="btnConsult" disabled>${pointerTagFor('btnConsult')}${t('hud.consult')}</button>
-    <button class="${surgeryBtnClass}" id="btnSurgery" ${surgeryBtnAttr} title="${surgeryBtnTitle}">${pointerTagFor('btnSurgery')}${t('hud.surgery')}</button>
+    <button class="${surgeryBtnClass}" id="btnSurgery" ${surgeryBtnAttr} title="${surgeryBtnTitle}">${pointerTagFor('btnSurgery')}${t(surgeryUnavailable ? 'hud.surgeryUnavailable' : 'hud.surgery')}</button>
     <button class="btn-ghost" id="btnFullChart">${t('hud.fullChart')}</button>
     <button class="btn-ghost${pendingClassFor('btnTransfer')}" id="btnTransfer" ${lockAttr}>${pointerTagFor('btnTransfer')}收治入院/转床</button>
-    ${p.options.care ? `<button class="btn-secondary" id="btnCareJump" aria-haspopup="dialog"
+    ${p.options.care ? `<button class="btn-secondary" id="btnCareJump" aria-haspopup="dialog" ${careRequirementsPending ? 'aria-describedby="carePrerequisiteStatus"' : ''}
         ${p.outcome === 'improved' && !p.options.careFallback ? 'disabled title="本次处置已完成"' : lockAttr}>评估转介 ›</button>` : ''}
     ${p.options.wardPlan ? `<button class="btn-secondary" id="btnWardPlan" aria-haspopup="dialog" ${lockAttr}>留观处置${p.options.wardPlan.complete ? '（已完成）' : ' ›'}</button>` : ''}
     ${p.options.reassessment ? `<button class="btn-secondary" id="btnReassessment" aria-haspopup="dialog" ${lockAttr}>留观复评${p.reassessment_result ? '（已完成）' : ' ›'}</button>` : ''}

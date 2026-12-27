@@ -21,7 +21,8 @@
     ["wasm/treatment-ledger.cjs"],
     ["wasm/engine-critical-transitions.cjs"],
     ["wasm/engine-action-eligibility.cjs", "--exact"],
-    ["wasm/engine-treatment-characterization.cjs"]
+    ["wasm/engine-treatment-characterization.cjs"],
+    ["wasm/playtest-ui-contracts.cjs"]
   ],
   "auxiliary": [
     ["auxiliary/local-runner.test.py"],
@@ -32,7 +33,8 @@
     ["auxiliary/shift-review-return.cjs"],
     ["auxiliary/ordinary-consult.cjs"],
     ["auxiliary/hud-queue-model.cjs"],
-    ["auxiliary/clinical-workflow-ui.cjs"]
+    ["auxiliary/clinical-workflow-ui.cjs"],
+    ["auxiliary/playtest-ui-contracts.cjs"]
   ],
   "browser": [
     ["browser/root-layout-browser.cjs"],
@@ -52,7 +54,8 @@
     ["browser/encyclopedia-index.cjs"],
     ["browser/runtime-state-trace.cjs"],
     ["browser/local-medication-names-browser.cjs"],
-    ["browser/ui-screen-characterization.cjs"]
+    ["browser/ui-screen-characterization.cjs"],
+    ["browser/playtest-ui-contracts.cjs"]
   ],
   "observations": [
     ["observations/characterization-baseline.cjs"],

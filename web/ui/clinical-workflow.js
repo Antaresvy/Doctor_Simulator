@@ -41,9 +41,14 @@ function clinicalWorkflowView(p) {
     const completed = reason === 'completed' ||
         (!typed && (ward ? Boolean(ward.complete) : p?.outcome === 'improved'));
     const actionLocked = inactive || inSurgery || wardInProgress;
+    const care = Boolean(options.care?.length && !options.careFallback);
+    const careRequirements = clinicalRequirements(options.careRequirements);
+    const careDeadlineRisk = care && Boolean(p?.critical && !p.stabilized) &&
+        Number.isFinite(p.deathCountdown) && p.deathCountdown > 0 &&
+        Number.isFinite(options.careMinutes) && options.careMinutes >= p.deathCountdown;
     return {
         policy, ward, reassessment, reason, inactive, inSurgery, wardInProgress, completed, actionLocked,
-        care: Boolean(options.care?.length && !options.careFallback),
+        care, careRequirements, careDeadlineRisk,
         canOpenCare: !actionLocked && Boolean(options.care?.length) &&
             (p?.outcome !== 'improved' || Boolean(options.careFallback)),
         canOrderDrug: !actionLocked && policy.canOrderDrug === true,
@@ -85,6 +90,9 @@ function clinicalConsultView(p, department, access = clinicalWorkflowView(p)) {
 function clinicalSurgeryView(p, access = clinicalWorkflowView(p)) {
     if (access.inactive) return {allowed:false, reason:'inactive'};
     if (access.inSurgery) return {allowed:false, reason:'in_surgery'};
+    if (access.wardInProgress) return {allowed:false, reason:'ward_in_progress'};
+    // An offered option is not an indication, but an empty menu is not an action.
+    if (!p.options?.surgery?.length) return {allowed:false, reason:'no_options'};
     const inWard = Boolean(p.slotKey && p.slotKey.startsWith('wd-'));
     return inWard || p.critical
         ? {allowed:true, reason:'ok'}

@@ -268,7 +268,9 @@ function openSurgeryModal(patientId) {
     if (access.inactive || access.wardInProgress) return;
     const eligibility = clinicalSurgeryView(p, access);
     if (!eligibility.allowed) {
-        if (eligibility.reason === 'needs_admission') {
+        if (eligibility.reason === 'no_options') {
+            showModal('暂无法预约手术', '本病例未开放手术。', [{label:'知道了', action:closeModal}]);
+        } else if (eligibility.reason === 'needs_admission') {
             showModal(
                 '需先收治入院',
                 '门诊患者需先收治入院，再安排手术。',
@@ -576,7 +578,7 @@ function openDeviceModal(patientId) {
   </div>`;
         });
         html +=
-            `</div><div class="modal-actions"><button class="btn-secondary" id="devClose">取消</button><button class="btn-primary confirm-count-btn" id="devConfirm">使用</button></div>`;
+            `</div><div class="modal-actions"><button class="btn-secondary" id="devClose">取消</button><button class="btn-primary confirm-count-btn" id="devConfirm" disabled>请选择仪器</button></div>`;
         showModalHTML(html);
         document.getElementById('modalClose').addEventListener('click', closeModal);
         document.getElementById('devClose').addEventListener('click', closeModal);
@@ -589,7 +591,12 @@ function openDeviceModal(patientId) {
             }
         });
         let selectedDevs = [...p.devicesUsed];
-        updateConfirmCountButton('devConfirm', '使用', selectedDevs.length, false);
+        const confirm = document.getElementById('devConfirm');
+        const updateDeviceConfirm = (animate = false) => {
+            confirm.disabled = selectedDevs.length === 0;
+            updateConfirmCountButton('devConfirm', confirm.disabled ? '请选择仪器' : '使用', selectedDevs.length, animate);
+        };
+        updateDeviceConfirm();
         document.querySelectorAll('[data-device-choice]').forEach(el => {
             const toggleDeviceChoice = () => {
                 const id = el.dataset.deviceChoice;
@@ -605,7 +612,7 @@ function openDeviceModal(patientId) {
                 if (typeof audioEngine !== 'undefined' && typeof audioEngine.selectOption === 'function') {
                     audioEngine.selectOption(willSelect);
                 }
-                updateConfirmCountButton('devConfirm', '使用', selectedDevs.length, true);
+                updateDeviceConfirm(true);
             };
             el.addEventListener('click', toggleDeviceChoice);
             el.addEventListener('keydown', e => {
@@ -615,7 +622,8 @@ function openDeviceModal(patientId) {
                 }
             });
         });
-        document.getElementById('devConfirm').addEventListener('click', () => {
+        confirm.addEventListener('click', () => {
+            if (!selectedDevs.length) return;
             clinical(p, 'device', selectedDevs);
         });
 }
@@ -832,13 +840,23 @@ function observationPendingText(plan, hasChoices) {
 function openCareReferralModal(patientId) {
     const patient = gameState.patients.find(p => p.uid === patientId);
     const choices = patient?.options.care;
-    if (!clinicalWorkflowView(patient).canOpenCare) return;
+    const access = clinicalWorkflowView(patient);
+    if (!access.canOpenCare) return;
+    const blocked = access.careRequirements.pending;
+    const prerequisiteNotice = blocked
+        ? '<p class="modal-hint-banner care-warning-banner" data-care-requirements role="status">转介前：' + escapeHtml(access.careRequirements.labels.join('；')) + '。</p>' : '';
+    const riskNotice = access.careDeadlineRisk
+        ? '<p class="modal-hint-banner care-warning-banner" data-care-deadline-risk role="alert">转介风险：预计 ' + patient.options.careMinutes +
+            ' 分钟，当前危重倒计时剩余 ' + patient.deathCountdown +
+            ' 分钟，可能在转介完成前或同一时刻到达抢救截止。</p>' : '';
     showModalHTML(`
         <div class="modal-header"><h2 id="careTitle">评估转介 · ${escapeHtml(patient.name)}</h2>
             <button class="modal-close" id="modalClose" aria-label="关闭">×</button></div>
         <div class="modal-body">
             ${isTutorialTempHintActive('care') ? '<div class="modal-hint-banner">教学指引 · 选择推荐的转介方案。</div>' : ''}
             ${patient.options.careFallback ? '' : `<p class="modal-hint-banner">开具后患者将离床转介，预计 ${patient.options.careMinutes} 分钟完成；可先接诊其他患者。</p>`}
+            ${prerequisiteNotice}
+            ${riskNotice}
             <form id="careForm" aria-label="选择一项转介方案">
                 ${choices.map(option => `<label class="care-choice${option.hint && isClinicalHintActive('care') ? ' hint-highlight' : ''}">
                     <input type="radio" required name="choice" value="${escapeHtml(option.id)}">
@@ -856,11 +874,11 @@ function openCareReferralModal(patientId) {
     document.getElementById('careCancel').addEventListener('click', closeModal);
     const form = document.getElementById('careForm');
     const confirm = document.getElementById('careConfirm');
-    form.addEventListener('change', () => { confirm.disabled = !new FormData(form).get('choice'); });
+    form.addEventListener('change', () => { confirm.disabled = blocked || !new FormData(form).get('choice'); });
     form.addEventListener('submit', event => {
         event.preventDefault();
         const id = new FormData(form).get('choice');
-        if (!id) return;
+        if (blocked || !id) return;
         closeModal();
         clinical(patient, 'care', [id]);
     });

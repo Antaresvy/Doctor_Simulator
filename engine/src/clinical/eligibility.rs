@@ -203,6 +203,25 @@ impl Patient {
         }
     }
 
+    /// Prerequisites for an authored referral, in the original rejection
+    /// order. A fallback referral is handled separately by open_referral.
+    pub(crate) fn referral_missing_requirements(&self) -> Vec<Requirement> {
+        use RequirementCode::*;
+        let c = self.data();
+        let mut missing = Vec::new();
+        if has_specialty(c) {
+            if self.correct != Some(true) {
+                missing.push(Requirement::new(CorrectDiagnosis, "请先确认首诊诊断"));
+            }
+            if !ids(c, "correctDeviceIds").is_empty()
+                && (self.treatment_tier != "monitoring" || !self.ward_monitor_ready())
+            {
+                missing.push(Requirement::new(InitialMonitoring, "请先落实当前病例的床旁监护与支持"));
+            }
+        }
+        missing
+    }
+
     pub(crate) fn reassessment_missing_requirements(&self) -> Vec<Requirement> {
         use RequirementCode::*;
         let mut missing = Vec::new();
