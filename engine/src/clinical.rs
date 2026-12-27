@@ -1,5 +1,7 @@
 use super::*;
 
+pub(crate) mod eligibility;
+
 pub(super) const UNPLANNED_REFERRAL: &str = "unplanned_referral";
 pub(super) const WARD_DRUG_REDIRECT: &str = "普通用药不适用于本阶段，请通过「留观处置」开具用药。";
 pub(super) const UNPLANNED_OBSERVATION: &str = "unplanned_observation";
@@ -109,16 +111,6 @@ fn number(value: &V) -> i32 {
 }
 
 impl Patient {
-    pub(super) fn is_returning(&self) -> bool {
-        self.exam_returning || self.referral_returning
-    }
-    pub(super) fn awaits_followthrough(&self) -> bool {
-        (self.status == "examining" && !self.pending_exams.is_empty())
-            || (self.status == "referring" && self.pending_referral.is_some())
-            || (self.status == "waiting" && self.is_returning())
-            || (self.status == "active" && self.ward_plan_due_at > 0)
-    }
-
     // One latest corrective message per visit, but a successful unrelated action
     // is not evidence that the outstanding correction was resolved.
     fn clear_feedback(&mut self, kind: ClinicalFeedbackKind) {
@@ -134,32 +126,6 @@ impl Patient {
             matches!(entry["kind"].as_str(), Some("wrong" | "unindicated"))
         ) {
             self.clear_feedback(ClinicalFeedbackKind::Surgery);
-        }
-    }
-
-    // 专科方案是可选的复核情境。读档后依据现有接诊记录重新判断，无需新存档字段。
-    pub(super) fn medication_ready(&self) -> bool {
-        self.medication_missing().is_empty()
-    }
-
-    /// Why ordinary prescribing is unavailable. Ward medication has its own pathway.
-    pub(super) fn drug_block_reason(&self) -> Option<&'static str> {
-        if self.status != "active" {
-            Some("inactive")
-        } else if self.surgery_until > 0 {
-            Some("surgery")
-        } else if self.ward_plan_due_at > 0 {
-            Some("ward_in_progress")
-        } else if self.data()["wardPlan"].is_object() {
-            Some(if self.ward_plan_complete() { "completed" } else { "ward_plan" })
-        } else if self.outcome == "improved" {
-            Some("completed")
-        } else if !regimens::has_medication_route(self.data()) {
-            Some("no_route")
-        } else if !self.medication_ready() {
-            Some("prerequisites")
-        } else {
-            None
         }
     }
 
@@ -193,86 +159,8 @@ impl Patient {
         }
     }
 
-    pub(super) fn medication_missing(&self) -> Vec<&'static str> {
-        let mut missing = Vec::new();
-        let review = regimens::requires_review(self.data());
-        if self.diagnosis.is_empty() || review && self.correct != Some(true) {
-            missing.push(if review {
-                "确认正确诊断"
-            } else {
-                "开具诊断"
-            });
-        }
-        if review && !self.interviewed {
-            missing.push("知情人访谈");
-        }
-        missing
-    }
-
-    pub(super) fn can_carry(&self) -> bool {
-        let surgery_in_progress = matches!(self.status.as_str(), "active" | "waiting")
-            && self.surgery_until > 0
-            && !self.surgery_id.is_empty();
-        let reassessment_pending = self.data()["reassessment"].is_object()
-            && self.reassessment_result.is_null()
-            && !self.carried
-            && self.status == "active"
-            && self.slot.starts_with("wd-")
-            && self.outcome == "improved"
-            && self.stabilized
-            && !self.unstable
-            && self.correct == Some(true)
-            && !self.treated_wrong_dx
-            && self.report.is_null();
-        surgery_in_progress || reassessment_pending
-    }
-
-    pub(super) fn reassessment_requirements(&self) -> Vec<&'static str> {
-        let mut missing = Vec::new();
-        if self.correct != Some(true) {
-            missing.push("确认首诊诊断");
-        }
-        if self.outcome != "improved" || !self.stabilized || self.unstable {
-            missing.push("完成首诊治疗并稳定病情");
-        }
-        if !self.slot.starts_with("wd-") {
-            missing.push("收治入院");
-        }
-        if !self.interviewed {
-            missing.push("完成知情人访谈");
-        }
-        let review = &self.data()["reassessment"];
-        if ids(review, "requiredExamIds")
-            .iter()
-            .any(|id| !self.exams.iter().any(|e| e["id"] == *id))
-        {
-            missing.push(review["examPrompt"].as_str().unwrap_or("等待复评检查回报"));
-        }
-        missing
-    }
-
-    pub(super) fn ward_monitor_ready(&self) -> bool {
-        self.stabilized
-            && !self.unstable
-            && ids(self.data(), "correctDeviceIds")
-                .iter()
-                .all(|id| self.settled_devices.contains(id))
-    }
-
     fn ward_penalize(&mut self, count: i32) {
         self.ward_order_penalty = (self.ward_order_penalty + count * 3).min(30);
-    }
-
-    pub(super) fn ward_plan_complete(&self) -> bool {
-        // A settled result belongs to this episode. Editing the diagnosis
-        // changes diagnosis scoring, but only a real relapse clears the result.
-        self.data()["wardPlan"].is_object()
-            && self.outcome == "improved"
-            && self.stabilized
-            && !self.unstable
-            && !self.treated_wrong_dx
-            && number(&self.ward_plan_result["medication"]) > 0
-            && number(&self.ward_plan_result["care"]) == 10
     }
 
     pub(super) fn reopen_credited_treatment(&mut self) {
@@ -308,38 +196,6 @@ impl Patient {
         }
     }
 
-    pub(super) fn ward_plan_requirements(&self) -> Vec<&'static str> {
-        let mut missing = Vec::new();
-        if self.correct != Some(true) {
-            missing.push("确认首诊诊断");
-        }
-        if !self.ward_monitor_ready() {
-            missing.push("完成首诊监护");
-        }
-        if !self.slot.starts_with("wd-") {
-            missing.push("收治入院");
-        }
-        for (id, label) in [("renal", "等待肾功能回报"), ("abg", "等待血气分析回报")]
-        {
-            if ids(&self.data()["wardPlan"], "requiredExamIds")
-                .iter()
-                .any(|required| required == id)
-                && !self.exams.iter().any(|exam| exam["id"] == id)
-            {
-                missing.push(label);
-            }
-        }
-        if ids(&self.data()["wardPlan"], "requiredExamIds")
-            .iter()
-            .any(|id| {
-                !matches!(id.as_str(), "renal" | "abg")
-                    && !self.exams.iter().any(|exam| exam["id"] == *id)
-            })
-        {
-            missing.push("等待其他留观检查回报");
-        }
-        missing
-    }
 }
 
 impl Game {
@@ -2672,3 +2528,6 @@ mod ordinary_consult_tests;
 
 #[cfg(test)]
 mod surgical_relapse_tests;
+
+#[cfg(test)]
+mod eligibility_tests;
