@@ -29,7 +29,9 @@ class SpecialtyManifestTests(unittest.TestCase):
         (self.db / file).write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
     def mutate_case(self, department, action, predicate=lambda c: True):
-        path = f"departments/{department}/cases.json"
+        directory = next(entry["directory"] for entry in self.read("manifests/specialties.json")["departments"]
+                         if entry["id"] == department)
+        path = f"{directory}/cases.json"
         cases = self.read(path)
         case = next(c for c in cases if predicate(c))
         action(case)
@@ -73,7 +75,8 @@ class SpecialtyManifestTests(unittest.TestCase):
         expected_sources = set()
         for entry in manifest["departments"]:
             directory = entry["directory"]
-            self.assertEqual(directory, f"departments/{entry['id']}")
+            directory_name = "otorhinolaryngology" if entry["id"] == "ent" else entry["id"]
+            self.assertEqual(directory, f"departments/{directory_name}")
             expected_sources.update(f"{directory}/{name}" for name in ("cases.json", "drugs.json", "exams.json"))
         baseline = self.read("manifests/release-baseline.json")
         expected_sources.update({"shared/catalogs.json", "shared/general.json",

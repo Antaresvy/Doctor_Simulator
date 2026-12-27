@@ -5,7 +5,7 @@
 ```
 database/
 ├── departments/
-│   └── <科室 ID>/
+│   └── <科室目录>/
 │       ├── cases.json                 病例、诊断与处置规则
 │       ├── drugs.json                 专科药品和反馈规则
 │       └── exams.json                 检查、分组与病例回报
@@ -21,7 +21,7 @@ database/
     └── release-baseline.json           原发布冻结前缀及源文件指纹
 ```
 
-- 16 个科室的目录由 `manifests/specialties.json` 按顺序注册；`directory` 相对于本目录。新增科室同步共享字典。不要在此目录留未注册的完整病例/药品/检查三文件草稿。
+- 16 个科室的目录由 `manifests/specialties.json` 按顺序注册；`directory` 相对于本目录。耳鼻喉科目录采用全名 `otorhinolaryngology`（耳鼻咽喉科学），原引擎科室 ID `ent` 保持不变，其余科室目录名与 ID 相同。新增科室同步共享字典。不要在此目录留未注册的完整病例/药品/检查三文件草稿。
 - 已登记病例是权威数据。新增病例在 `manifests/case-index.json` 末尾追加 `[病例 ID, null]`；原 1082 行和旧槽不可换序。
 - `shared/general.json` 不替代科室病例源，主要保留原通用资料以及旧槽验证依据。精神科独有的检查分组规则与其他科室不同，保留原语义。
 - `generated/simulated-labs.json` 由 `tools/build_simulated_labs.py` 根据源数据和手工修订生成。检验值仅作游戏模拟。
