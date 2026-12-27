@@ -45,3 +45,7 @@
 ## 第三批转介干扰项合并核验
 
 fede781 源码，合入A组246例492个错误选项及最终消歧，无其它数据字段变化；A-gastroenterology.tsv 新SHA 8ffa7cbb2cc72807d5e7ac5b1f97d620775be66741a697760f050dec1b7d1d79。A/B共14科481病例962个错误项，全部按case ID/option ID逐项与最终授权TSV吻合，NFKC规范化后962条全唯一，原正确项、ID、顺序、correct标记及其它病例字段无一变化。对16科源病例文件逐字逆替这962个label后与4c93560（两例已批准普内报告修正；其它15科则为原d39）完全相同。仓库永久 tests/data/referral-distractors.py 实际GREEN，常规数据结构/引用/稳定索引1082全过，旧bundle仍逐字不变。release-baseline哈希暂保留之前的审计快照，待剩余批准数据合入后统一刷新。
+
+## 第四批 A/B 独审后最终措辞
+
+e1e1ca1 来源：A 独审小修 99eb71978b31dc0450d323ad1657477460fb76bc → dc534e2（60个既有错误label），B 独审 e557c69323ea23ed747a046a72547c6672789444 → 887eb88（血管瘤2个、局灶性结节性增生1个），B审计9dfd7e58c2587ef57f7da2d316e6a2f8cc73c6f7 → e1e1ca1（6行append），独立冻结61c14dd未合入。独立审核最终文件哈希清单与每个最新TSV重新验证；A delta 60个准确对应 old/new，B delta 3个准确对应授权case/option ID，新旧除这63个label之外所有病例结构逐项相等。最新B TSV SHA256 58493344951c820fc64008eaaed4e4545aa1bd58465d57e6a667a9453ff4e522；实际肝胆cases文件SHA 5b0ec328b5f60c19b532130e0b4e55b6a36903e72346dce00b84dac026ce650c。全481病例962唯一错误选项永久合约再次实际GREEN；逆替全新962个label后16科源文件仍逐字等于先前批准的4c93560，没有覆盖任何报告、数据、选项正确标记、顺序或诊疗规则。常规16科1082/66486+16280组合再次通过。最终release-baseline刷新和实际组合生成包仍待设备/手术获批源。
