@@ -1,6 +1,9 @@
 """Contract for local-only command registration; no test/CI runs in --dry-run."""
 import json
 import re
+import runpy
+import io
+from contextlib import redirect_stdout
 import shutil
 import tempfile
 import subprocess
@@ -174,6 +177,32 @@ class LocalRunnerTests(unittest.TestCase):
                                  (build,verify,regressions))
                 self.assertEqual(status['bundleGatePassed'],build==verify==regressions=='success')
                 self.assertNotIn('approved',status)
+
+    def reproducibility_comparator(self):
+        namespace=runpy.run_path(str(ROOT/'tools/verify-generated-local.py'))
+        self.assertIn('compare_reproducible_bundles',namespace)
+        return namespace['compare_reproducible_bundles']
+
+    def test_local_reproducibility_keeps_two_fresh_builds_strict(self):
+        compare=self.reproducibility_comparator()
+        # Synthetic byte pairs test comparison policy only. Real provenance,
+        # raw validation, and ABI tests belong to the executable verifier.
+        first=(b'wrapper A',b'raw A')
+        second=(b'wrapper B',b'raw B')
+        with self.assertRaisesRegex(SystemExit,'Local independent builds differ'):
+            compare(first,[first,second])
+
+    def test_verified_committed_difference_is_diagnostic_unless_exact_requested(self):
+        compare=self.reproducibility_comparator()
+        tracked=(b'wrapper from verified compiler A',b'raw A')
+        fresh=(b'wrapper from verified compiler B',b'raw B')
+        log=io.StringIO()
+        with redirect_stdout(log):
+            compare(tracked,[fresh,fresh])
+        self.assertIn('diagnostic',log.getvalue().lower())
+        with self.assertRaisesRegex(SystemExit,'explicit exact'):
+            compare(tracked,[fresh,fresh],expect_committed_identical=True)
+        compare(fresh,[fresh,fresh],expect_committed_identical=True)
 
     def fixture_plan(self, manifest, files):
         # Exercise the actual runner in an isolated project, never modifying

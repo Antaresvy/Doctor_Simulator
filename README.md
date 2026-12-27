@@ -79,6 +79,8 @@ wrangler.jsonc       静态托管配置
 
 本机运行 `python3 tools/published_assets.py`，根据 `wrangler.jsonc` 的实际资产目录和 `.assetsignore` 枚举发布集合、检查 HTML/CSS 所引用的本地依赖，识别错误排除、未经引用的多余文件和文档/构建/测试等开发文件混入；若以后确实有仅在运行时由 JS 动态加载的资源，可在旁置（本身不发布）的 `runtime-assets.json` 用 `{"schemaVersion":1,"dynamic":["web/相对资源路径"]}` 显式追加，不能用宽泛目录豁免。当前所有资源均能从入口及 CSS 静态发现。 `--json` 可获得完整清单。再运行 `python3 tests/data/published-assets.py` 校验嵌套目录和错误路径。该检查只推导本地资产集合，不部署或声称线上内容已经更新。
 
+现役CI已提交包与独立重新构建包分别执行同一清单测试组 `python3 tools/validate-local.py package --keep-going`；后者在隔离目录生成并校验来源、原始WASM与ABI后在其专属工作树实际运行，不以不同编译器的字节差异误报。两包真实测试失败均保留失败；重建候选和诊断产物不自动发布。原生、数据与debug及旧版独立CI作业，现役和旧版分别使用自己的锁。详见 [本机测试文档](tests/README.md)。
+
 测试：先运行 `python3 tools/validate_specialties.py`，再运行 `cargo test --locked --manifest-path engine/Cargo.toml --lib`；运行 `node tests/auxiliary/lab-guide.cjs` 和 `node tests/wasm/cardiology-smoke.cjs`。配有 Playwright 和 Chromium 时运行 `node tests/browser/web.cjs` 和 `node tests/browser/tutorial.cjs`（可用 `CHROMIUM` 指定浏览器路径）。
 
 ## 上游与致谢
