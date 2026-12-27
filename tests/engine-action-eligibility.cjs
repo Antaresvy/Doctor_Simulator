@@ -8,6 +8,8 @@ const hash = x => createHash('sha256').update(typeof x==='string' ? x : JSON.str
 const bundle = process.argv.find(a => a.startsWith('--bundle='))?.slice(9);
 const out = process.argv.find(a => a.startsWith('--out='))?.slice(6);
 const requireCodes = !process.argv.includes('--baseline');
+const exact = process.argv.includes('--exact');
+assert(!exact || requireCodes, 'exact comparisons require both packages to expose stable codes');
 const storage = new Map();
 const fill = seededRandom(0xe57113b8);
 let random = 0, rng = [];
@@ -50,7 +52,8 @@ function legacyReply(value) {
     return Array.isArray(value.options) ? {...value,options:value.options.map(normalizeOptions)} : value;
 }
 function record(action, r) {
-    records.push({action, reply:hash(legacyReply(r)), save:h.saved === null ? null : hash(h.saved),
+    const normalized = legacyReply(r); // validates the stable codes first
+    records.push({action, reply:hash(exact ? h.rawReply : normalized), save:h.saved === null ? null : hash(h.saved),
         writes:h.writes, rng:rng.splice(0)});
 }
 function act(action) {
