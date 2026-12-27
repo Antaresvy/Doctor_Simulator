@@ -1,5 +1,5 @@
 // Per-engine storage session. The synchronous persist callback runs while the
-// action controller holds the write lock; views only read and do not take it.
+// host action dispatcher holds the write lock; views only read and do not take it.
 const CLINIC_SAVE_KEY = 'com.antares.clinic-in-session.web.demo-v1';
 
 function createBrowserSaveSession(key = CLINIC_SAVE_KEY) {

@@ -1,5 +1,4 @@
 // Exercise the browser save callback without a real browser or compiled WASM.
-const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
@@ -138,13 +137,13 @@ async function boot(h) {
         closeModal:()=>{}, renderScreen:()=>{}, renderHUD:()=>{},
         collectFeedback:()=>{}, escapeHtml:String
     });
-    vm.runInContext(fs.readFileSync(require.resolve('../bridge.js'),'utf8') + `
+    runClassicGroup(h.context, 'state', {afterEntry:`
         // replace unrelated UI/notification rendering before startup's async callback
         syncView = view => { snapshot = view; gameState.caseDataLoaded = true; };
         resetPanels = () => {};
         loadPreferences = () => {};
         publishNotices = () => {};
-    `,h.context,{filename:'bridge.js'});
+    `});
     // Wait for initial view AND anything it enqueued. Waiting for just one
     // promise would miss the unwanted implicit tutorial persist.
     await vm.runInContext('(async () => { await sequence; await sequence; })()',h.context);

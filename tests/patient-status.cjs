@@ -13,7 +13,7 @@ const bridge = vm.createContext({
     getSurgeryById:()=>null
 });
 vm.runInContext(fs.readFileSync(path.join(root,'i18n.js'),'utf8'),bridge);
-vm.runInContext(fs.readFileSync(path.join(root,'bridge.js'),'utf8'),bridge);
+vm.runInContext(fs.readFileSync(path.join(root,'web/state/view-state.js'),'utf8'),bridge);
 const base={case:0,status:'active',surgery_until:0,ward_plan_due_at:0,variant:0,diagnosis:'',correct:null,outcome:''};
 const diagnosed={diagnosis:c.correctDiagnosisId,correct:true};
 const treated={...diagnosed,outcome:'improved'};
