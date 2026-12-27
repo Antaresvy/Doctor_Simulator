@@ -14,8 +14,8 @@ const readJson = p=>JSON.parse(readFileSync(resolve(repoRoot,'database',p),'utf8
 
 function observe() {
     const harness=createWasmHarness({artifact,randomBytes:bytes=>bytes.fill(21)});
-    const catalog=harness.view(), entryIds=readJson('case-index.json');
-    const cases=new Map(catalog.departments.flatMap(d=>readJson(d.id+'/cases.json')).map(c=>[c.id,c]));
+    const catalog=harness.view(), entryIds=readJson('manifests/case-index.json');
+    const cases=new Map(catalog.departments.flatMap(d=>readJson('departments/'+d.id+'/cases.json')).map(c=>[c.id,c]));
     assert.deepEqual(catalog.cases,entryIds.map(([id])=>cases.get(id)));
     const initial={replyBytes:harness.replyBytes,memoryCapacity:harness.memoryCapacity};
     const history=[];

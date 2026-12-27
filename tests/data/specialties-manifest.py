@@ -29,7 +29,7 @@ class SpecialtyManifestTests(unittest.TestCase):
         (self.db / file).write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
     def mutate_case(self, department, action, predicate=lambda c: True):
-        path = f"{department}/cases.json"
+        path = f"departments/{department}/cases.json"
         cases = self.read(path)
         case = next(c for c in cases if predicate(c))
         action(case)
@@ -66,6 +66,27 @@ class SpecialtyManifestTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, result.stdout)
             self.assertIn(expected_error, result.stderr)
 
+    def test_layout_separates_source_generated_and_frozen_metadata(self):
+        manifest_path = self.db / "manifests/specialties.json"
+        self.assertTrue(manifest_path.is_file(), "department authority belongs in manifests/")
+        manifest = self.read("manifests/specialties.json")
+        expected_sources = set()
+        for entry in manifest["departments"]:
+            directory = entry["directory"]
+            self.assertEqual(directory, f"departments/{entry['id']}")
+            expected_sources.update(f"{directory}/{name}" for name in ("cases.json", "drugs.json", "exams.json"))
+        baseline = self.read("manifests/release-baseline.json")
+        expected_sources.update({"shared/catalogs.json", "shared/general.json",
+                                 "shared/simulated-lab-refinements.json", "generated/simulated-labs.json",
+                                 "manifests/case-index.json"})
+        self.assertEqual(set(baseline["fileSha256"]), expected_sources)
+        self.assertEqual(len(expected_sources), 53)
+        expected_files = expected_sources | {"manifests/specialties.json", "manifests/release-baseline.json"}
+        self.assertEqual({p.relative_to(self.db).as_posix() for p in self.db.rglob("*.json")}, expected_files)
+        result = self.result("--release-baseline")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.verify_build()
+
     def test_existing_release_and_primary_exceptions(self):
         result = self.result("--release-baseline")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -73,19 +94,19 @@ class SpecialtyManifestTests(unittest.TestCase):
         self.assertIn("66486 specialty combinations", result.stdout)
 
     def test_legal_append_is_not_constrained_by_historical_50_new_cases(self):
-        path = "cardiology/cases.json"
+        path = "departments/cardiology/cases.json"
         cases = self.read(path)
         new = copy.deepcopy(cases[0])
         prior = new["id"]
         new["id"] = new["baseCaseId"] = "manifest_fixture_card_append"
         cases.append(new)
         self.write(path, cases)
-        path = "cardiology/exams.json"
+        path = "departments/cardiology/exams.json"
         exams = self.read(path)
         exams["resultsByCase"][new["id"]] = copy.deepcopy(exams["resultsByCase"][prior])
         self.write(path, exams)
-        slots = self.read("case-index.json")
-        self.write("case-index.json", slots + [[new["id"], None]])
+        slots = self.read("manifests/case-index.json")
+        self.write("manifests/case-index.json", slots + [[new["id"], None]])
         result = self.result()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("1083 case IDs", result.stdout)
@@ -102,28 +123,28 @@ class SpecialtyManifestTests(unittest.TestCase):
 
         # An actual complete three-file source, accidentally left unregistered.
         forgotten = self.db / "proposal" / "unregistered"
-        shutil.copytree(self.db / "cardiology", forgotten)
+        shutil.copytree(self.db / "departments/cardiology", forgotten)
         self.reject("unregistered specialty directory")
         self.reject("unregistered specialty directory", "--release-baseline")
         self.verify_build("unregistered specialty directory")
 
     def test_missing_department_directory_has_explicit_source(self):
-        shutil.rmtree(self.db / "nephrology")
+        shutil.rmtree(self.db / "departments/nephrology")
         self.reject("nephrology: missing/invalid database source")
 
     def test_missing_catalog_has_explicit_department_file(self):
-        (self.db / "cardiology/drugs.json").unlink()
+        (self.db / "departments/cardiology/drugs.json").unlink()
         self.reject("cardiology: missing/invalid database source")
 
     def test_duplicate_manifest_id(self):
-        path = "specialties.json"
+        path = "manifests/specialties.json"
         manifest = self.read(path)
         manifest["departments"].append(manifest["departments"][1])
         self.write(path, manifest)
         self.reject("duplicate ID cardiology")
 
     def test_duplicate_case_id(self):
-        path = "cardiology/cases.json"
+        path = "departments/cardiology/cases.json"
         cases = self.read(path)
         self.write(path, cases + [cases[0]])
         self.reject(f"duplicate ID {cases[0]['id']}")
@@ -131,13 +152,13 @@ class SpecialtyManifestTests(unittest.TestCase):
     def test_global_collision_cannot_be_hidden_by_department_filter(self):
         # Editing a case identity also edits its result map so only global
         # uniqueness is incorrect.
-        id_in_primary = self.read("psychiatry/cases.json")[0]["id"]
-        path = "cardiology/cases.json"
+        id_in_primary = self.read("departments/psychiatry/cases.json")[0]["id"]
+        path = "departments/cardiology/cases.json"
         cases = self.read(path)
         previous = cases[0]["id"]
         cases[0]["id"] = id_in_primary
         self.write(path, cases)
-        path = "cardiology/exams.json"
+        path = "departments/cardiology/exams.json"
         exams = self.read(path)
         exams["resultsByCase"][id_in_primary] = exams["resultsByCase"].pop(previous)
         self.write(path, exams)
@@ -151,7 +172,7 @@ class SpecialtyManifestTests(unittest.TestCase):
         for key, expected in [("correctDrugIds", "correctDrugIds: unknown ID"),
                               ("correctDeviceIds", "correctDeviceIds: unknown ID")]:
             with self.subTest(key=key):
-                path = "cardiology/cases.json"
+                path = "departments/cardiology/cases.json"
                 original = self.read(path)
                 self.mutate_case("cardiology", lambda c: c[key].append("unknown_reference"))
                 self.reject(expected)
@@ -173,7 +194,7 @@ class SpecialtyManifestTests(unittest.TestCase):
         self.reject("wardPlan.requiredExamIds: unknown ID")
 
     def test_observation_route_conflict(self):
-        cases = self.read("psychiatry/cases.json")
+        cases = self.read("departments/psychiatry/cases.json")
         review = next(c["reassessment"] for c in cases if "reassessment" in c)
         self.mutate_case("psychiatry", lambda c: c.update(reassessment=review), lambda c: "wardPlan" in c)
         self.reject("staged wardPlan and reassessment are distinct observation routes")
@@ -182,10 +203,10 @@ class SpecialtyManifestTests(unittest.TestCase):
         self.mutate_case("cardiology", lambda c: c.update(title=c["title"] + " synthetic fixture"))
         ordinary = self.result()
         self.assertEqual(ordinary.returncode, 0, ordinary.stderr)
-        self.reject("release baseline content changed: cardiology/cases.json", "--release-baseline")
+        self.reject("release baseline content changed: departments/cardiology/cases.json", "--release-baseline")
 
     def test_duplicate_json_key_is_reported_with_source(self):
-        path = self.db / "cardiology" / "cases.json"
+        path = self.db / "departments/cardiology" / "cases.json"
         raw = path.read_text(encoding="utf-8")
         # Duplicate a key in a single case rather than duplicating an ID row.
         raw = raw.replace('"id":', '"id": "duplicate-field-fixture", "id":', 1)
@@ -193,18 +214,18 @@ class SpecialtyManifestTests(unittest.TestCase):
         self.reject("duplicate JSON key: id")
 
     def test_published_index_prefix_is_immutable(self):
-        slots = self.read("case-index.json")
+        slots = self.read("manifests/case-index.json")
         slots[0], slots[1] = slots[1], slots[0]
-        self.write("case-index.json", slots)
+        self.write("manifests/case-index.json", slots)
         self.reject("published prefix changed")
         self.verify_build("published prefix changed")
 
     def test_frozen_prefix_list_matches_existing_release_fingerprint(self):
-        baseline = self.read("release-baseline.json")
+        baseline = self.read("manifests/release-baseline.json")
         prefix = baseline["caseIndexPrefix"]
-        self.assertEqual(prefix, self.read("case-index.json")[:baseline["caseCount"]])
+        self.assertEqual(prefix, self.read("manifests/case-index.json")[:baseline["caseCount"]])
         prefix[0], prefix[1] = prefix[1], prefix[0]
-        self.write("release-baseline.json", baseline)
+        self.write("manifests/release-baseline.json", baseline)
         self.reject("release baseline caseIndexPrefix digest changed")
         self.verify_build("published prefix changed")
 
@@ -221,15 +242,15 @@ class SpecialtyManifestTests(unittest.TestCase):
         generated = (output / "specialty_index.rs").read_text()
         self.assertIn("PRIMARY_CASES", generated)
         self.assertIn("cardiology", generated)
-        (self.db / "cardiology/cases.json").unlink()
+        (self.db / "departments/cardiology/cases.json").unlink()
         bad = subprocess.run([executable], env=env, text=True, capture_output=True)
         self.assertNotEqual(bad.returncode, 0, bad.stdout)
         self.assertIn("specialty cardiology: missing database source", bad.stderr)
         self.assertIn("cases.json", bad.stderr)
         # Restore the source and verify the Rust generator independently detects
         # a duplicated stable case identifier before compiling engine code.
-        shutil.copy(ROOT / "database" / "cardiology" / "cases.json", self.db / "cardiology")
-        path = "cardiology/cases.json"
+        shutil.copy(ROOT / "database" / "departments/cardiology" / "cases.json", self.db / "departments/cardiology")
+        path = "departments/cardiology/cases.json"
         cases = self.read(path)
         self.write(path, cases + [cases[0]])
         bad = subprocess.run([executable], env=env, text=True, capture_output=True)

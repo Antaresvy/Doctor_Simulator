@@ -20,12 +20,14 @@
 - 闯关共 8 班，本班危重死亡达到 2 人失败；无尽模式在交班时可从已开放的科室中选择，累计危重死亡达到 3 人失败。医生压力达到 100 也会结束挑战。
 - 桌面点击床位查看病历。手机点床位展开详情，向下拖动顶部把手或点 × 收起；“⋯”内可待命或离开。横屏时病历与操作并排。手机建议通过静态站点用浏览器打开，存档不会跨设备同步。
 
-存档以 `case_index_version: 1` 标记新版编号。`database/case-index.json` 每行记录 `[病例 ID, 旧编号]`，数组下标就是新编号。0–1081 按科室连续分配，今后只在末尾追加 `[病例 ID, null]`。请保留已有行的顺序和旧编号，供无版本存档迁移使用。浏览器备份键为原存档键加 `.before-case-index-v1.bak`。
+存档以 `case_index_version: 1` 标记新版编号。`database/manifests/case-index.json` 每行记录 `[病例 ID, 旧编号]`，数组下标就是新编号。0–1081 按科室连续分配，今后只在末尾追加 `[病例 ID, null]`。请保留已有行的顺序和旧编号，供无版本存档迁移使用。浏览器备份键为原存档键加 `.before-case-index-v1.bak`。
 
 引擎源码和数据库在 `engine/` 和 `database/` 中。仅修改引擎或数据库后需要重建：
 安装 Rust 和 `wasm32-unknown-unknown` 目标，再运行 `python3 engine/build.py`。新版 `web/generated/engine.js` 内嵌压缩后的 WebAssembly，无需额外引擎文件；网页启动需要支持 DecompressionStream 的现代浏览器。
 
-各临床专科在 `database/<科室 ID>/` 中分别维护药品、检查及病例三份目录。新病例按公开专业指南创作，非真实病历，检验数值为游戏模拟；不适用或不宜实施的项目明确回报其状态，不虚构阴性结果。
+数据库目录与数据责任详见 [database/README.md](database/README.md)。
+
+各临床专科在 `database/departments/<科室 ID>/` 中分别维护药品、检查及病例三份目录。新病例按公开专业指南创作，非真实病历，检验数值为游戏模拟；不适用或不宜实施的项目明确回报其状态，不虚构阴性结果。
 
 ### 项目目录
 
@@ -40,7 +42,7 @@ web/
   assets/images/     运行必需的图片
   generated/         build.py 生成的内嵌 engine.js
 engine/              Rust 引擎与构建脚本
-database/            科室数据、稳定索引和检验生成物
+database/            departments/、shared/、generated/、manifests/（临床数据）
 tests/               现役测试、共享 harness、依赖锁
   data/              数据结构、生成器、发布资源和项目布局验证
   wasm/              实际内嵌 WASM 规则、ABI、时间与病例矩阵
@@ -60,12 +62,12 @@ wrangler.jsonc       静态托管配置
 
 | 文件 | 职责 |
 |---|---|
-| `database/specialties.json` | 科室清单、相对数据目录、稳定打包顺序及 primary 精神科/补充专科的校验模式。新增科室先更新清单和 `catalogs.json`；缺已登记目录、源文件或未登记的完整三文件科室目录均在校验和 Rust 生成阶段报错。草稿完整目录留在数据库外，普通非科室参考文件不受此规则限制。 |
+| `database/manifests/specialties.json` | 科室清单、相对数据目录、稳定打包顺序及 primary 精神科/补充专科的校验模式。新增科室先更新清单和 `catalogs.json`；缺已登记目录、源文件或未登记的完整三文件科室目录均在校验和 Rust 生成阶段报错。草稿完整目录留在数据库外，普通非科室参考文件不受此规则限制。 |
 | 各科目录的 `cases.json`、`drugs.json`、`exams.json` | 可编辑游戏病例、药品/规则、检查及回报来源；病例 ID、药械引用和明确诊断答案应与同科目录一致。 |
-| `database/catalogs.json`、`general.json` | 共享目录与既有通用/迁移资料。科室数据进入引擎时保留本地药品名称，不强行统一专科语境。 |
-| `database/case-index.json` | 按稳定 ID 排定真实引擎病例槽位；新增病例只追加 `[新 ID, null]`，不要改既有记录的顺序或旧编号。 |
-| `database/release-baseline.json` | 独立冻结原发布16科/1082病例、稳定旧槽和发布索引前缀的结构化列表及固定指纹、原发布源文件 SHA-256。Python 校验和 Rust 生成共享相同冻结前缀；新病例可追加，不允许交换旧行，也不强制未来固定病例数量。 |
-| `database/simulated-lab-refinements.json` + `tools/build_simulated_labs.py` | 手工可编辑的检验文字修订及确定性生成器；输出 `database/simulated-labs.json`，不要手改生成结果。精神科保留独立检查分组与原有报告规则。 |
+| `database/shared/catalogs.json`、`database/shared/general.json` | 共享目录与既有通用/迁移资料。科室数据进入引擎时保留本地药品名称，不强行统一专科语境。 |
+| `database/manifests/case-index.json` | 按稳定 ID 排定真实引擎病例槽位；新增病例只追加 `[新 ID, null]`，不要改既有记录的顺序或旧编号。 |
+| `database/manifests/release-baseline.json` | 独立冻结原发布16科/1082病例、稳定旧槽和发布索引前缀的结构化列表及固定指纹、原发布源文件 SHA-256。Python 校验和 Rust 生成共享相同冻结前缀；新病例可追加，不允许交换旧行，也不强制未来固定病例数量。 |
+| `database/shared/simulated-lab-refinements.json` + `tools/build_simulated_labs.py` | 手工可编辑的检验文字修订及确定性生成器；输出 `database/generated/simulated-labs.json`，不要手改生成结果。精神科保留独立检查分组与原有报告规则。 |
 | `engine/build.rs` → Cargo OUT_DIR 的 `specialty_index.rs` | 读取科室清单、检查实际来源与 ID；生成静态 Rust include 引用，非手工编辑目标。 |
 | `engine/build.py` → `web/generated/engine.js` | 将 release WASM 压缩并内嵌；数据和引擎源码改变需重建，避免修改生成的 JS 载荷。 |
 

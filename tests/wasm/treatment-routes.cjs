@@ -184,7 +184,7 @@ if(report.failures.length){
 } else console.log(flags.baseline?'Baseline expectations matched.':'All selected checks passed.');
 
 function loadRules(department){
-    const data=JSON.parse(fs.readFileSync(path.join(root,'database',department,'drugs.json'),'utf8'));
+    const data=JSON.parse(fs.readFileSync(path.join(root,'database/departments',department,'drugs.json'),'utf8'));
     return (data.rules||[]).filter(r=>r.reviewedForGame);
 }
 function alternateType(c){

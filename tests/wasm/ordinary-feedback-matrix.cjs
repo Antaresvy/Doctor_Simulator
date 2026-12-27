@@ -10,7 +10,7 @@ const act=harness.submit, must=harness.act;
 function restore(g){assert.equal(harness.restore(g).skipped,null);}
 const cat=must({kind:'view'}), cases=cat.cases, allDevices=cat.devices;
 assert.equal(cases.length,1082);
-const deptRules=Object.fromEntries(cat.departments.map(d=>[d.id,JSON.parse(fs.readFileSync(path.join(root,'database',d.id,'drugs.json'),'utf8')).rules||[]]));
+const deptRules=Object.fromEntries(cat.departments.map(d=>[d.id,JSON.parse(fs.readFileSync(path.join(root,'database/departments',d.id,'drugs.json'),'utf8')).rules||[]]));
 const ordinary=cases.map((c,index)=>({c,index})).filter(({c})=>!c.wardPlan&&(['correctDrugIds','effectiveRegimens','effectiveDrugIds','secondaryDrugIds'].some(k=>c[k]?.length)||deptRules[c.department].some(r=>r.reviewedForGame&&r.caseId===c.id&&r.diagnosisId===c.correctDiagnosisId)));
 assert.equal(ordinary.length,502);
 must({kind:'start',department:'general_surgery',difficulty:'hard',mode:'endless',level:1});

@@ -30,8 +30,8 @@ def verify_labs():
         # The generator shares the D1 manifest loader. Copy that exact dependency.
         shutil.copy2(ROOT/'tools/validate_specialties.py',root/'tools')
         run([sys.executable,script],root)
-        expected=(ROOT/'database/simulated-labs.json').read_bytes()
-        actual=(root/'database/simulated-labs.json').read_bytes()
+        expected=(ROOT/'database/generated/simulated-labs.json').read_bytes()
+        actual=(root/'database/generated/simulated-labs.json').read_bytes()
         if actual!=expected:
             raise SystemExit(f"Generated laboratory data differs: tracked {sha(expected)}, regenerated {sha(actual)}")
         print(f"Laboratory generation matches (SHA-256 {sha(actual)}).")

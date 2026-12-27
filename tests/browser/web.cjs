@@ -306,8 +306,8 @@ async function checkCardiology(browser, errors) {
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     const caseId = 'card_hfpef_02';
-    const cardiologyCases = require('../../database/cardiology/cases.json');
-    const optionalResult = require('../../database/cardiology/exams.json').resultsByCase[caseId].nt_probnp;
+    const cardiologyCases = require('../../database/departments/cardiology/cases.json');
+    const optionalResult = require('../../database/departments/cardiology/exams.json').resultsByCase[caseId].nt_probnp;
     const coreResult = cardiologyCases.find(c => c.id === caseId).exams.find(e => e.id === 'echo').result;
     const click = selector => page.locator(selector).first().click();
     const settle = () => settleAction(page);

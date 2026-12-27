@@ -34,7 +34,7 @@ jobs:
       - name: Verify simulated lab data is reproducible
         run: |
           python3 tools/build_simulated_labs.py
-          git diff --exit-code -- database/simulated-labs.json
+          git diff --exit-code -- database/generated/simulated-labs.json
       - name: Run active Rust engine regressions
         run: cargo test --locked --manifest-path engine/Cargo.toml --lib
       - name: Verify debug WebAssembly build remains supported

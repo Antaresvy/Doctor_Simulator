@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '../..');
-const c = JSON.parse(fs.readFileSync(path.join(root,'database/psychiatry/cases.json'),'utf8'))
+const c = JSON.parse(fs.readFileSync(path.join(root,'database/departments/psychiatry/cases.json'),'utf8'))
     .find(row => row.id === 'exp_psy_old_carpenter');
 const bridge = vm.createContext({
     document:{addEventListener(){}, getElementById(){return null;}},

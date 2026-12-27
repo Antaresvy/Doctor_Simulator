@@ -92,7 +92,7 @@ def check_registered_catalog_directories(root, registered):
 
 
 def load_manifest(root=ROOT):
-    manifest = read("specialties.json", root)
+    manifest = read("manifests/specialties.json", root)
     check(manifest.get("schemaVersion") == 1, "specialties.json: unsupported schemaVersion")
     entries = manifest.get("departments")
     by_dept = index(entries, "specialties.json departments")
@@ -117,7 +117,7 @@ def load_manifest(root=ROOT):
             check(path.is_file() and root.resolve() in path.resolve().parents,
                   f"{cid}: missing/invalid database source {path}")
     check_registered_catalog_directories(root, directories)
-    catalogs = read("catalogs.json", root)
+    catalogs = read("shared/catalogs.json", root)
     check(set(index(catalogs["departments"], "catalogs departments")) == set(by_dept),
           "specialties.json and catalogs.json departments disagree")
     return entries
@@ -282,9 +282,9 @@ def validate_database(root=ROOT, filters=(), release=False):
     manifest = load_manifest(root)
     known = {entry["id"] for entry in manifest}
     check(set(filters) <= known, f"unknown department: {sorted(set(filters) - known)}")
-    references = read("catalogs.json", root)
-    general = read("general.json", root)
-    baseline = read("release-baseline.json", root)
+    references = read("shared/catalogs.json", root)
+    general = read("shared/general.json", root)
+    baseline = read("manifests/release-baseline.json", root)
     check(baseline.get("schemaVersion") == 1, "unsupported release baseline version")
     check([e["id"] for e in manifest][:len(baseline["departmentOrder"])] == baseline["departmentOrder"],
           "published department order must not change")
@@ -307,7 +307,7 @@ def validate_database(root=ROOT, filters=(), release=False):
     for cid, old in index(general["cases"], "general legacy case").items():
         check(cid in by_case and by_case[cid]["baseCaseId"] == old["baseCaseId"],
               f"{cid}: published legacy case/baseCaseId changed")
-    slots = read("case-index.json", root)
+    slots = read("manifests/case-index.json", root)
     check(isinstance(slots, list), "case-index.json is not an array")
     seen, legacy = set(), set()
     for row in slots:

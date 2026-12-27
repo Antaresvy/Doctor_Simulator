@@ -3,82 +3,82 @@
   "departments": [
     {
       "id": "psychiatry",
-      "directory": "psychiatry",
+      "directory": "departments/psychiatry",
       "profile": "primary"
     },
     {
       "id": "cardiology",
-      "directory": "cardiology",
+      "directory": "departments/cardiology",
       "profile": "specialty"
     },
     {
       "id": "nephrology",
-      "directory": "nephrology",
+      "directory": "departments/nephrology",
       "profile": "specialty"
     },
     {
       "id": "neurology",
-      "directory": "neurology",
+      "directory": "departments/neurology",
       "profile": "specialty"
     },
     {
       "id": "neurosurgery",
-      "directory": "neurosurgery",
+      "directory": "departments/neurosurgery",
       "profile": "specialty"
     },
     {
       "id": "endocrinology",
-      "directory": "endocrinology",
+      "directory": "departments/endocrinology",
       "profile": "specialty"
     },
     {
       "id": "gastroenterology",
-      "directory": "gastroenterology",
+      "directory": "departments/gastroenterology",
       "profile": "specialty"
     },
     {
       "id": "oncology",
-      "directory": "oncology",
+      "directory": "departments/oncology",
       "profile": "specialty"
     },
     {
       "id": "immunology",
-      "directory": "immunology",
+      "directory": "departments/immunology",
       "profile": "specialty"
     },
     {
       "id": "pulmonology",
-      "directory": "pulmonology",
+      "directory": "departments/pulmonology",
       "profile": "specialty"
     },
     {
       "id": "ent",
-      "directory": "ent",
+      "directory": "departments/ent",
       "profile": "specialty"
     },
     {
       "id": "dermatology",
-      "directory": "dermatology",
+      "directory": "departments/dermatology",
       "profile": "specialty"
     },
     {
       "id": "general_internal",
-      "directory": "general_internal",
+      "directory": "departments/general_internal",
       "profile": "specialty"
     },
     {
       "id": "general_surgery",
-      "directory": "general_surgery",
+      "directory": "departments/general_surgery",
       "profile": "specialty"
     },
     {
       "id": "hematology",
-      "directory": "hematology",
+      "directory": "departments/hematology",
       "profile": "specialty"
     },
     {
       "id": "hepatobiliary",
-      "directory": "hepatobiliary",
+      "directory": "departments/hepatobiliary",
       "profile": "specialty"
     }
   ]

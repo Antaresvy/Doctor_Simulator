@@ -127,7 +127,7 @@ function inspectProjection() {
     const rows=new Map(first.drugs.map(d=>[d.id,d]));
     const expected=new Map();
     for(const {id:department} of first.departments) {
-        const data=JSON.parse(fs.readFileSync(path.join(__dirname,'../../database',department,'drugs.json'),'utf8'));
+        const data=JSON.parse(fs.readFileSync(path.join(__dirname,'../../database/departments',department,'drugs.json'),'utf8'));
         for(const local of data.items) {
             const global=rows.get(local.id);
             if(!global || local.displayName===global.displayName)continue;

@@ -63,10 +63,10 @@ async function checkCaseMigration(current) {
 }
 
 (async () => {
-    const expectedCases = JSON.parse(read('database/cardiology/cases.json'));
+    const expectedCases = JSON.parse(read('database/departments/cardiology/cases.json'));
     const caseId = 'card_hfpef_02';
     const expectedCore = expectedCases.find(c => c.id === caseId).exams.find(e => e.id === 'echo').result;
-    const expectedOptional = JSON.parse(read('database/cardiology/exams.json'))
+    const expectedOptional = JSON.parse(read('database/departments/cardiology/exams.json'))
         .resultsByCase[caseId].nt_probnp;
     const init = loadBrowserBridge();
     const base = await init({kind: 'view'});

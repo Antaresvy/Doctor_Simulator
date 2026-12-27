@@ -669,3 +669,14 @@ R8额外真实专项（同一正式43c887a实际包）完成：3固定seed精神
 **修复。** 保留既有分类与参数，将 48 个脚本一一移至 `tests/data/`（3）、`wasm/`（16）、`auxiliary/`（9）、`browser/`（18）、`observations/`（2）；根只保留 `.gitignore`、README、package.json/lock 和 local-suites.json。共享 `support/` 的 4 个模块、独立 `legacy/` 的全部 29 个跟踪文件、依赖锁与游戏源码/数据/包均保持原字节。runner 明确登记各组相对路径、递归发现未分类测试、拒绝错组/缺失/重复/非规范路径，支持和 legacy 保持各自原语义；仅更新现有 CI 的 25 条测试路径，不改变 CI 机制或触发远端。专科生成器仍由真实 Cargo build-script 路径执行。历史报告旧路径按当时版本保留。
 
 **本机验证。** 测试前先复现：嵌套路径的真实 runner 被旧根 basename 限制拒绝，新增红测对应问题失败。改后 runner 8/8；安装真实 active/legacy 依赖均使用已有离线缓存，并验证新路径正常解析 Playwright、仅 legacy NODE_PATH 时的真实解析也正确。48 个清单测试原顺序/参数不变；134 条默认计划命令在路径映射后逐项一致（syntax 路径排序变化但集合完全一致）；安装依赖后计划不变化。47 个原脚本剥离纯路径修改可逐字还原原 Git blob，第 48 个 local-runner 测试仅扩充目录覆盖。实际 syntax 80/80、auxiliary 9/9、项目布局 4/4、发布资源 8/8、WASM harness isolation 5/5、心内科真实桥接 smoke 均通过。纯目录任务未启动 Cargo 或 Chromium；最终数据库、测试移动和 R8 合并后的完整验证由统一工作树串行执行，不能将本次轻量验证误认为已运行全部套件。未删除原用户未跟踪文件。
+
+### R9 · 数据库目录整理（结构而非数据）
+
+基于 43c887a 的独立本机目录调整。根层 55 个 JSON 按责任分为 16 科室 `departments/<id>/` (48 文件)、`shared/` (3 编辑源)、`generated/` (1 可重复生成表)、`manifests/` (3 注册/稳定索引/冻结发布资料)。新路径仍由单一科室清单注册，递归禁止未登记的完整科室数据目录；更新 Rust include / build.rs、Python 校验与生成器、本机验证命令、相关测试的实际数据读取路径，以及原 CI 生成表差分路径（只改本机源码，未运行远端）。`database/README.md` 说明编辑源、生成物与冻结基线职责。
+
+独立前后 Git blob 与 SHA-256 比对：原53个冻结文件全部逐字节相等，原冻结指纹值无一变更；包括原1082槽及冻结前缀、48科室数据文件、3共享数据及1生成表。仅科室manifest中的16个相对目录和基线manifest中53个 SHA-256 **路径键**变化（其余 JSON 结构、值、排序、原源提交与原冻结前缀均相等）：
+
+- specialties.json：SHA-256 25f681bce7ef799b436ef6c009991669f98b3419b797e045eec0071eed9b0acb → ba7c4abbf1a6bdf22051698514c6bf893f6f590ffce696b87abe18b3d8b65285。
+- release-baseline.json：SHA-256 45253bddd3b94e35e3b31a7b13edde2395f270b592862d27a3807e23676388ae → cdfc64375080850f95f0a376ccc089c8d3b926a087f87141719ac413e54b9601。
+
+先写目录合同用例，旧布局因缺 manifests/specialties.json RED；迁移后 GREEN。真实 Python 冻结数据校验 16科/1082病例、66,486非精神科与16,280精神科组合；19项独立Python测试通过，尚未提供编译生成器时跳过1项 Rust build fixture。独立临时目录生成检验 3,801 fills + 138 refinements，生成表与原字节完全相同（SHA-256 c459f3bff37c4aad2dcc3c23f10af672ac1ed70778bd9e4181d406263472571f）。静态发布闭包仍精确39个文件、8/8发布测试，数据库及说明全部不发布；82,707检验回报显示、治疗反馈、31状态及5历史复盘合同通过。真实 Rust/Wasm 重建、双路径负向 fixture 和新包语义比较安排在独占编译窗口；不更玩法、数据值、病例顺序、存档或网络发布。

@@ -61,7 +61,7 @@ async function smoke(browser,url,origin) {
                 view:typeof window.__TAURI__.core.invoke};
         });
         assert.equal(start.phase,'menu');
-        assert.equal(start.cases,JSON.parse(fs.readFileSync(path.join(root,'database/case-index.json'),'utf8')).length);
+        assert.equal(start.cases,JSON.parse(fs.readFileSync(path.join(root,'database/manifests/case-index.json'),'utf8')).length);
         assert.equal(start.view,'function');
         assert(start.images[0].path.endsWith('/web/assets/images/hospital-morning.png'));
         assert(start.images[1].path.endsWith('/web/assets/images/loading-corridor.png'));

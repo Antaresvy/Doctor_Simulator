@@ -7,10 +7,10 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const root = path.join(__dirname, '../..');
-const devices = JSON.parse(fs.readFileSync(path.join(root, 'database/catalogs.json'), 'utf8')).devices;
-const cases = fs.readdirSync(path.join(root, 'database'), { withFileTypes: true })
-    .filter(entry => entry.isDirectory()).flatMap(entry =>
-        JSON.parse(fs.readFileSync(path.join(root, 'database', entry.name, 'cases.json'), 'utf8')));
+const devices = JSON.parse(fs.readFileSync(path.join(root, 'database/shared/catalogs.json'), 'utf8')).devices;
+const {departments} = JSON.parse(fs.readFileSync(path.join(root, 'database/manifests/specialties.json'), 'utf8'));
+const cases = departments.flatMap(entry =>
+    JSON.parse(fs.readFileSync(path.join(root, 'database', entry.directory, 'cases.json'), 'utf8')));
 const context = vm.createContext({ DEVICES: devices });
 for (const name of ['web/ui/clinical-workflow.js','web/ui/presentation.js'])
     vm.runInContext(fs.readFileSync(path.join(root,name),'utf8'), context);

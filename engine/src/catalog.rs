@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 
 fn catalogs_data() -> &'static V {
     static DATA: LazyLock<V> = LazyLock::new(|| {
-        serde_json::from_str(include_str!("../../database/catalogs.json")).unwrap()
+        serde_json::from_str(include_str!("../../database/shared/catalogs.json")).unwrap()
     });
     &DATA
 }
@@ -48,7 +48,7 @@ catalog_list!(drug_rules, drugs_data, "rules");
 
 fn general() -> &'static V {
     static DATA: LazyLock<V> = LazyLock::new(|| {
-        serde_json::from_str(include_str!("../../database/general.json")).unwrap()
+        serde_json::from_str(include_str!("../../database/shared/general.json")).unwrap()
     });
     &DATA
 }
@@ -140,7 +140,7 @@ struct CaseCatalog {
 // Each entry is [stable ID, pre-versioning slot]. Append new IDs with a null old slot.
 static CASE_CATALOG: LazyLock<CaseCatalog> = LazyLock::new(|| {
     let slots: Vec<(&str, Option<usize>)> =
-        serde_json::from_str(include_str!("../../database/case-index.json")).unwrap();
+        serde_json::from_str(include_str!("../../database/manifests/case-index.json")).unwrap();
     let mut by_id = std::collections::HashMap::new();
     for case in cases().iter().chain(specialties().iter().flat_map(|(_, s)| s.cases())) {
         let id = case["id"].as_str().unwrap();
@@ -156,7 +156,7 @@ static CASE_CATALOG: LazyLock<CaseCatalog> = LazyLock::new(|| {
         }
     }
     assert!(!legacy_slots.contains(&usize::MAX), "incomplete legacy case index");
-    assert!(by_id.is_empty(), "append new cases to database/case-index.json");
+    assert!(by_id.is_empty(), "append new cases to database/manifests/case-index.json");
     CaseCatalog { rows, legacy_slots }
 });
 
@@ -172,7 +172,7 @@ pub(crate) fn legacy_case_index(old: usize) -> Option<usize> {
 fn published_slots_match_both_catalog_orders() {
     // Release facts are independent of the editable department manifests. New
     // cases can be appended without re-numbering this original publication.
-    let baseline: V = serde_json::from_str(include_str!("../../database/release-baseline.json")).unwrap();
+    let baseline: V = serde_json::from_str(include_str!("../../database/manifests/release-baseline.json")).unwrap();
     let count = |dept: &str| baseline["departmentCounts"][dept].as_u64().unwrap() as usize;
     let original: Vec<_> = cases().iter().take(count(PRIMARY_DEPARTMENT)).chain(general_cases()).collect();
     let ids: std::collections::HashSet<_> =
@@ -380,7 +380,7 @@ pub(crate) fn checks() -> &'static Vec<V> {
 }
 fn simulated_lab_data() -> &'static V {
     static DATA: LazyLock<V> = LazyLock::new(|| {
-        serde_json::from_str(include_str!("../../database/simulated-labs.json"))
+        serde_json::from_str(include_str!("../../database/generated/simulated-labs.json"))
             .expect("invalid simulated lab reports")
     });
     &DATA

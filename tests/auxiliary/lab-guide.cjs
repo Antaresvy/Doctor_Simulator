@@ -32,9 +32,9 @@ assert.match(render('危急值'), /is-critical/);
 assert.doesNotMatch(render('血红蛋白正常，白细胞升高','cbc'), /is-normal/);
 assert.doesNotMatch(render('<img src=x>↑'), /<img/);
 let cases = 0, reports = 0, departments = 0;
-for (const dept of fs.readdirSync(path.join(root,'database'))) {
-    const dir = path.join(root,'database',dept);
-    if (!fs.existsSync(path.join(dir,'cases.json'))) continue;
+const manifest = require(path.join(root,'database/manifests/specialties.json'));
+for (const dept of manifest.departments) {
+    const dir = path.join(root,'database',dept.directory);
     departments++;
     const data = require(path.join(dir,'cases.json'));
     const {resultsByCase,checks} = require(path.join(dir,'exams.json'));

@@ -85,12 +85,12 @@ fn main() {
         panic!("missing database directory {}: {error}", db_path.display())
     });
     println!("cargo:rerun-if-changed={}", db.display());
-    let manifest = read_json(&db.join("specialties.json"));
+    let manifest = read_json(&db.join("manifests/specialties.json"));
     assert_eq!(
         manifest["schemaVersion"], 1,
         "unsupported specialties manifest version"
     );
-    let baseline = read_json(&db.join("release-baseline.json"));
+    let baseline = read_json(&db.join("manifests/release-baseline.json"));
     assert_eq!(
         baseline["schemaVersion"], 1,
         "unsupported release baseline version"
@@ -205,7 +205,7 @@ fn main() {
         "published specialty manifest order must not change"
     );
 
-    let catalogs = read_json(&db.join("catalogs.json"));
+    let catalogs = read_json(&db.join("shared/catalogs.json"));
     let advertised: HashSet<_> = rows(&catalogs["departments"], "catalogs.departments")
         .iter()
         .map(|entry| text(entry, "id", "catalogs.departments"))
@@ -215,7 +215,7 @@ fn main() {
         "specialties manifest and advertised departments disagree"
     );
 
-    let index = read_json(&db.join("case-index.json"));
+    let index = read_json(&db.join("manifests/case-index.json"));
     let slots: Vec<(String, Option<usize>)> = serde_json::from_value(index)
         .expect("case-index.json: expected [case ID, legacy slot] rows");
     // Both Python schema validation and direct Cargo builds compare against
