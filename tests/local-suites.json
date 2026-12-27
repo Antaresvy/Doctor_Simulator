@@ -13,7 +13,8 @@
     ["alternate-feedback-matrix.cjs"],
     ["treatment-routes.cjs", "--expect-fixed"],
     ["engine-contracts-wasm.cjs"],
-    ["treatment-ledger.cjs"]
+    ["treatment-ledger.cjs"],
+    ["engine-critical-transitions.cjs"]
   ],
   "auxiliary": [
     ["local-runner.test.py"],
@@ -37,7 +38,8 @@
     ["overtime-standby-browser.cjs"],
     ["engine-contracts-browser.cjs"],
     ["web-preference-contracts.cjs"],
-    ["browser-notification-selectability.cjs"]
+    ["browser-notification-selectability.cjs"],
+    ["encyclopedia-index.cjs"]
   ],
   "observations": [
     ["characterization-baseline.cjs"],
