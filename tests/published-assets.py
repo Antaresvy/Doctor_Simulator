@@ -96,5 +96,18 @@ class PublishedAssetsTests(unittest.TestCase):
                 self.reject(expected)
 
 
+    def test_module_case_and_base_href_cannot_bypass_complete_closure(self):
+        original = (self.root / "index.html").read_text(encoding="utf-8")
+        for html, expected in [
+            (original.replace('<script src="engine.js">', '<script type="MODULE" src="engine.js">'), "classic scripts"),
+            (original.replace('<script src="engine.js">', '<script type="  MoDuLe  " src="engine.js">'), "classic scripts"),
+            ('<base href="./web/">' + original, "base href"),
+        ]:
+            with self.subTest(html=html):
+                self.write("index.html", html)
+                self.reject(expected)
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

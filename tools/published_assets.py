@@ -85,8 +85,12 @@ class References(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "base" and "href" in attrs:
+            # The closure is resolved relative to the actual source file. A
+            # base override changes browser resolution and is unsupported.
+            raise ValueError("file:// entry must not use base href")
         if tag == "script":
-            if attrs.get("type") == "module":
+            if (attrs.get("type") or "").strip().lower() == "module":
                 raise ValueError("file:// entry must use classic scripts, not module scripts")
             if attrs.get("src"):
                 self.urls.append(attrs["src"])
