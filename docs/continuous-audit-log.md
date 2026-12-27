@@ -484,3 +484,11 @@ Codex 报告的重复线性查找、分科反复遍历、每次同步重算正�
 **事务合同。** 每个 host 持有独立 baseline，写动作锁覆盖同步 WASM persist 前后，全流程依旧 CAS 检查（含空存档）→备份原文→获取内嵌 WASM bytes→主存档写入→更新 baseline；写失败不提交，缺 Web Locks 的只读 view 仍可用，不降级写保护。恢复告警、备份去重、目录缓存、局部设置确认回传及错误重试语义保持。测试 VM 从入口有序载入其实际 runtime/state 子组，患者投影测试仅加载实际 view-state，secure-origin fixture 仍限制项目静态资源并允许新 classic JS 子目录。
 
 **本机行为证据。** Chromium 160 真实离线 file:// 7 个步骤（初始只读、选中门诊患者、成功设置、QuotaExceeded 拒绝、合法事件等待、重新加载、继续值班）逐步比较主存档原文、快照与患者投影哈希，固定 RNG 基线独立两次、runtime 拆分后、state 拆分后和最终再次运行全部产生逐字节相同 JSON（SHA-256 `0a95a0812e516bf606757e4c46da2d11a8230ab9d0515fa40fdc3639ed58353d`）；失败保存后的 raw/快照与成功前一致，重载/继续无隐式写。实际制品 JS 始终为 `5e4e707111edde068a78b55ae06fd334a77c63a9161c86e3785b03fe9a7f8725`。所有现役 9 组 Chromium 脚本、前端 6 组偏好合同、新引擎收据/取消历史真实浏览器合同、VM browser-save-conflict/cardiology-smoke/medication-wasm/patient-status、lab-guide、递归 JS 语法及 classic script 资源存在/顺序检查均通过。未在这个纯搬移阶段冒充 B4 新包或 CI 验证；下一次统一整合再验证新目录的发布资源及完整现役 runner 分类。入口及职责详见 [运行时布局](refactor/web-runtime-layout.md)。
+
+### 集成批次本机完整性及资源压力边界 · E1/D1/P1/B4/T1 → W2
+
+统一生成制品提交 670daa9：JS SHA-256 d8482771d0d8ef9d578cb2ffce37135f639d42b3f83d731456d6a989b1ebbcc7，原始 WASM 995c36be89ae84bc341b2b09f991474fdee81d9d3c15c8f638786dce3c6cb1b2；两全新本机 release 重建均相同、debug成功、WABT实际包及控制通过。该明确源码批次本机 runner 先通过 syntax50、data5（含真实17+7专项）、Rust294/294、build1、WASM14（B4未用药账本、T1 19情景133回复/保存/RNG、4,328全病例四难度路线等）、aux7。Browser隔离、repair并发与陈旧档、clinical-feedback四视口、rescue-extension及patient-status真实页面完成。
+
+原全量批次中 web.cjs 四个页面并行时在可见、enabled、stable的 btnContinue 实际点击/触控过程中 5.5s 超时；medication.cjs 桌面通过、下一视口浏览器 Target crashed。机器约412MiB free，Swap约9.8GiB，多个本机编译/浏览器/编辑器代理并行。**不是已定位的游戏缺陷，也不声称全绿。** 为保护本机主动停止本-agent validator 及其当时第86项 shift-review-return-browser 子进程；该项和其后87–95未完成（legacy未运行）。保留全部原输出，待负载下降同一制品串行错峰复测；不删除断言、增大time-out或用脚本替代真实 UI。
+
+合入 W2 后，E1 的 browser-bridge 夹具通过实际 index 的 runtime 分组加载脚本；保留 E1 smoke 消费端而非重新复制工厂。P1 唯一 buildEncyclopediaCollection(view) 投影移动到 web/state/view-state.js，根 bridge.js 入口保持薄 bootstrap。W2 文件路径与 secure fixture 已适配，静态闭包 25/25 资源、语法59/59、本地清单3/3 通过，真实 Unicode/本地加载与状态 trace 等 W2 合并验证仍待机器资源允许；独立 W2 作者原始真实测试边界保留在其日志。仅本机，无推送、远程CI或部署。

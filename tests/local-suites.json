@@ -42,7 +42,8 @@
     ["engine-contracts-browser.cjs"],
     ["web-preference-contracts.cjs"],
     ["browser-notification-selectability.cjs"],
-    ["encyclopedia-index.cjs"]
+    ["encyclopedia-index.cjs"],
+    ["runtime-state-trace.cjs"]
   ],
   "observations": [
     ["characterization-baseline.cjs"],
