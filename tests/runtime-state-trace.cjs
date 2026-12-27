@@ -37,7 +37,7 @@ async function mark(page, step) {
 }
 
 (async () => {
-    const browser=await chromium.launch();
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
     try {
         const context=await browser.newContext({offline:true,reducedMotion:'reduce',viewport:{width:1366,height:850}});
         await context.addInitScript(()=>{
@@ -77,7 +77,7 @@ async function mark(page, step) {
         await click(p,'#modalClose');
         await click(p,'[data-slot="op-01"]');
         await click(p,'#btnWait');
-        const waited=await mark(p,'legal-event-wait');assert.ok(waited.time>=hint.time);
+        const waited=await mark(p,'legal-event-wait');assert.ok(waited.time>hint.time);
         await p.reload();await p.waitForSelector('#btnContinue:enabled');await settle(p);
         const reloaded=await mark(p,'reload-readonly');assert.equal(reloaded.rawHash,waited.rawHash);
         await click(p,'#btnContinue');await p.waitForSelector('#btnWait');

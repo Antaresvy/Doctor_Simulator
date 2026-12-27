@@ -476,3 +476,11 @@ Codex 报告的重复线性查找、分科反复遍历、每次同步重算正�
 ### D1/D2 清单、发布基线与严格静态资源闭包 · 合入验证
 
 独立实现 9985c6c → df19d0d，详细复现和证据见 docs/refactor-phase1-data-static-audit.md。旧15科手列、缺目录跳过及固定50新增限制由统一16科清单、真实路径/ID/引用的结构校验和单独冻结发布基线取代，保留病例顺序和合法路线例外。现有发布数据53份源文件及1082病例旧槽前缀全等；新增病例结构校验与冻结发行审计分开，不要求未来新库仍恰为1082例。D2排除docs及开发配置，本地解析真实入口/CSS的资源闭包，发现缺失/被错误忽略/外链module/多余未声明内容即报错，未部署也未宣称线上泄露。统一 data 组包含正常数据规则、模拟检查重新生成、发布资源闭包、实际 Cargo build.rs 失败注入17项（无跳过）和静态资产7项；单独 release-data 组通过现有冻结基线，所有源文件保持未改。实际生成器通过 Cargo 当前 compiler-artifact message 定位，修正了 custom-build 包 executable 为空而文件路径在 filenames 的本地工具细节，避免拾取旧 build.rs 或静默跳过。统一源码生成包随后实际重建与兼容性验证。
+
+### W2 · Web 运行时和状态职责抽取（纯结构搬移）
+
+由已包含 B1–B4 源码的 `1a7f1d4` 启动独立工作树，使用其已验证现役 B1–B3 同一 WASM 制品，不生成或修改任何引擎文件。先提交真实 file:// 固定 RNG 行为轨迹，再分两步搬移：`web/runtime/{storage,engine-host,viewport}.js` 分离同步存储/CAS/原文备份、Web Locks、WASM ABI 与视口适配；`browser.js` 24 行只保留科室限制和单一 host 初始化。随后 `web/state/{view-state,preferences,session-flow,action-controller}.js` 分离派生状态、已确认偏好/patch draft、班次意图与串行动作结果/异常/通知；`bridge.js` 35 行只保留唯一只读启动和全局键盘监听。原患者投影、状态标签、图鉴计算和会话流程原段保持不变，UI 模块留待后续领域负责人。入口依赖显式经典 script 顺序，不用模块加载器、网络服务或框架。
+
+**事务合同。** 每个 host 持有独立 baseline，写动作锁覆盖同步 WASM persist 前后，全流程依旧 CAS 检查（含空存档）→备份原文→获取内嵌 WASM bytes→主存档写入→更新 baseline；写失败不提交，缺 Web Locks 的只读 view 仍可用，不降级写保护。恢复告警、备份去重、目录缓存、局部设置确认回传及错误重试语义保持。测试 VM 从入口有序载入其实际 runtime/state 子组，患者投影测试仅加载实际 view-state，secure-origin fixture 仍限制项目静态资源并允许新 classic JS 子目录。
+
+**本机行为证据。** Chromium 160 真实离线 file:// 7 个步骤（初始只读、选中门诊患者、成功设置、QuotaExceeded 拒绝、合法事件等待、重新加载、继续值班）逐步比较主存档原文、快照与患者投影哈希，固定 RNG 基线独立两次、runtime 拆分后、state 拆分后和最终再次运行全部产生逐字节相同 JSON（SHA-256 `0a95a0812e516bf606757e4c46da2d11a8230ab9d0515fa40fdc3639ed58353d`）；失败保存后的 raw/快照与成功前一致，重载/继续无隐式写。实际制品 JS 始终为 `5e4e707111edde068a78b55ae06fd334a77c63a9161c86e3785b03fe9a7f8725`。所有现役 9 组 Chromium 脚本、前端 6 组偏好合同、新引擎收据/取消历史真实浏览器合同、VM browser-save-conflict/cardiology-smoke/medication-wasm/patient-status、lab-guide、递归 JS 语法及 classic script 资源存在/顺序检查均通过。未在这个纯搬移阶段冒充 B4 新包或 CI 验证；下一次统一整合再验证新目录的发布资源及完整现役 runner 分类。入口及职责详见 [运行时布局](refactor/web-runtime-layout.md)。
