@@ -75,7 +75,7 @@ Files clinical.rs, doctor.rs；edge tests。matched route 用内部 TreatmentKin
 ## Task 2: Action/eligibility 边界（动作组）
 Files add action.rs、clinical/eligibility.rs；modify lib.rs/clinical.rs/options.rs。保持 pub fn Game::apply(&mut self,a:&V)->Result<(),String>，移命令解析/设置、班次入口意图、patient资格、choices 校验。Patient::drug_block_reason()->Option<&'static str>, medication_missing, reassessment_requirements, ward_plan_requirements, awaits_followthrough, can_carry 等保留原签名，放纯资格模块。
 - [ ] Characterize invalid phase/level/dept、choices重复/不可用/alias、未返床、正在手术/留观、续诊专属、hint折扣、设置类型/范围；expire_current_critical_deadlines 优先并返回 Ok，不当成拒绝；无额外random或持久化调用。
-- [ ] 搬移按同一顺序，不先重写 serde 类型。必要时内部 ActionKind/BlockReason 枚举明确 mapping（现有文案、已有 drugBlockReason 不能删），后续Task7再与投影共享。 
+- [ ] 搬移按同一顺序，不先重写 serde 类型。必要时内部 ActionKind/BlockReason 枚举明确 mapping（现有文案、已有 drugBlockReason 不能删），后续Task7再与投影共享。
 - [ ] Rust+Golden+browser CAS&setting通过。Commit refactor(engine): separate frontend action entry and eligibility。
 
 ## Task 3: 死亡/新危重 episode（shift owner）
@@ -92,7 +92,7 @@ Files shift/services.rs、shift/placement.rs，modify shift.rs。Event十类不�
 - [ ] 两小 commits refactor(engine): centralize service deadlines; isolate bed return queues。每次 Golden/时序通过。
 
 ## Task 5: 班次主编排分出 timeline、arrivals、monitoring、rating（shift owner）
-Files shift/timeline.rs, arrivals.rs, monitoring.rs, rating.rs; shift.rs 仅 lifecycle。Game::process_events(end,standby,work,interrupt), advance_elapsed_minutes(...), advance_to(requested_target,Activity,interrupt), advance_for, standby_until_event 保持；spawn/arrival/schedule_arrival/critical_arrival与权重纯方法移 arrivals；try_followup/followup/sync_monitor_to_clock/tick_discharged移 monitoring；raw_rating/multiplier/refresh_rating/refresh_score 移 rating。 
+Files shift/timeline.rs, arrivals.rs, monitoring.rs, rating.rs; shift.rs 仅 lifecycle。Game::process_events(end,standby,work,interrupt), advance_elapsed_minutes(...), advance_to(requested_target,Activity,interrupt), advance_for, standby_until_event 保持；spawn/arrival/schedule_arrival/critical_arrival与权重纯方法移 arrivals；try_followup/followup/sync_monitor_to_clock/tick_discharged移 monitoring；raw_rating/multiplier/refresh_rating/refresh_score 移 rating。
 - [ ] Characterize 所有 Event 同刻/迟到时序，notify顺序、rest%5/work5/night10、多个scheduled arrivals一次action、死亡/失败/应力提前停，monitor按实际时间，抢救60min与续诊独立，合法 same-dept next 相对deadline到新时钟一次，retry/换科清空。已有 merge_boundary_rest_before_terminal_deaths_and_business_events、merge_multiple_scheduled_arrivals_in_one_action、merge_dual_overtime_boundaries、merge_preop_surgery_timeline、merge_multi_patient_carryover。
 - [ ] timeline 只搬现有逐分钟协调，使用Task4合法事件枚举；原编排 order 不搬乱；arrival/followup/solve_score 每组独立搬移和 Golden。保留 RNG 调用、概率按 action 触发及所有取整/clamp_offset。不能把固定或智能等待拆成随机等价的多动作。
 - [ ] 整组4个可独立 revert 的 commit；本机自然种子班次、既有双危重压力、全量矩阵逐字段一致；review同刻失败、余数、跨班。
@@ -107,7 +107,7 @@ Interfaces 保留 clinical(i:usize,kind:&str,choices:Vec<String>)->Result<(),Str
 ## Task 7: 选项资格共享、稳定阻断码（action/options owner）
 Files options.rs, action.rs, clinical/eligibility.rs。Game::action_options(p:&Patient,kind:&str)->ActionOptions，从单一 per-kind projection 取原 rows/order/display 和 BlockReason；Game::options 同用；提交时实时校验 offered IDs，不信任 UI 禁用。纯 RequirementCode enum 对应所有实际 missing text（先列举当前规则，例如 diagnosis, interview, required_exam, initial_monitor, ward_consult）按相同顺序产生 missingCodes additive，在 treatment/reassessment/wardPlan 原 missing 文本旁；保持已有 drugBlockReason。
 - [ ] 对每类选项/hints on/off, easy..hell, skills, status与 stale selection，options[kind] ID列表与提交资格一致，未提供的正确诊断拒绝，duplicate alias拒绝，stage gate不能绕过；原顺序/提示/文本不变，新 codes 与实际 missing 每项一一对应且语言无关，提示关闭不泄露正确答案。
-- [ ] 移出 per-kind options 与 shared choice seed（保持现行hash和排序），校验复用、可过滤且无不安全缓存。前端导航从中文文案匹配更换为稳定码由 Web owner 独立做，旧文本保留。 
+- [ ] 移出 per-kind options 与 shared choice seed（保持现行hash和排序），校验复用、可过滤且无不安全缓存。前端导航从中文文案匹配更换为稳定码由 Web owner 独立做，旧文本保留。
 - [ ] full matrix+real browser dialogs/hint/tut；Golden 只允许确切新增字段，原字段值相同。Commit refactor(engine): unify choice eligibility and stable block reasons。
 
 ## Task 8: 全局药物资料 vs 局部处方语境（catalog/Web owner）

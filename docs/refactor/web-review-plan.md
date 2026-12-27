@@ -110,7 +110,7 @@ tests/
 
 1. 复用本次精确真实故障日志及 probe （本次脚本为观测，实施者将预期变为 assert）。最小 harness: new standard psychiatry actual UI，单次 `Storage.prototype.setItem` 对 primary key抛 QuotaExceeded，等待已排队 `sequence`。断言失败前后三份设置、临床提示横幅消失、选项“不推荐”显示一致、`used_hints` 与分数折扣不变；关闭弹窗、重选、wait后仍一致。然后恢复写入成功，重载三者一致。
 2. 独立队列边界测试模拟明确延迟（例如同源锁被临时持有）带来老请求尚未完成，此时提交新 intent。对两个不同字段和同字段连续三次，先失败/后成功只影响对应 patch；较早失败不得清掉新成功，较早失败毒化后续 unrelated patch 也不允许；断言每次真实写入数和内容顺序。跨 tab stale 的 UI ack 与 disk 保持原始 owner值，刷新后再次成功；不提示用户必须清空存档。
-3. UI 预览音量、fontScale、language 可即时表现，但提交失败应回滚已确认的 DOM/audio；同值125→125 CSS仍1.25，100→100 CSS1，真实手机视口和 zoom viewport CSS vars 一致。教程临时提示既有例外不改变；只显式继续退出教学才产生写入。 
+3. UI 预览音量、fontScale、language 可即时表现，但提交失败应回滚已确认的 DOM/audio；同值125→125 CSS仍1.25，100→100 CSS1，真实手机视口和 zoom viewport CSS vars 一致。教程临时提示既有例外不改变；只显式继续退出教学才产生写入。
 4. Rust并行 owner: 出院收据按一次完整操作，包括同刻补床最终 `ratingAfter,scoreAfter,ratingNet,scoreNet` 与最终快照直接一致；一开始固定无候诊、普通候诊、检查返床、转介返床、加班末床各例，**最终 rating/score、计时、疾病、床位顺序不得变化**。若收据需要拆项，只调整显示明细和平衡等式，不改变公式。提前离岗问题明确仍允许当前规则离岗，写入终态与 restore 终态规范一致，不因 refactor 偷改取消检查规则，复盘标签不误导。no_drug 混合保留 35/+26，账本有效处置语义与风险项分别展示；先独立修解释，风险/治疗选择的新产品决策另议。
 5. 收敛 host 和 UI reuse；在每次搬移前后做 deterministic view/state trace 对比。纯搬移应全字段一致，只有经确认的上述 P1/P2 修复对应字段允许变化。
 

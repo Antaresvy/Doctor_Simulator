@@ -29,7 +29,7 @@
 3. 固定种子 0x66656564 第8次肿瘤科 normal onset `onc_rectal_01` 患者1：no_drug 单独45/45 +29币；loperamide 单独0/45 +0；混合35/45 +26币、harmful=1、正确治疗一次、反馈暂不开药而账本有效用药+9/多余-3。保持匹配/币数/积分不变；先将 matched route 的分类（无药处置而非药物）与展示关联，只统一账本理由；其他 no_drug 混选与错诊的 +5、无奖励等现有金额保持。改变互斥/完备性规则另行决定。
 4. `neuro_seizure_01` 局部 haloperidol “氟哌啶醇注射液”，全局“氟哌啶醇注射液/片”。建议 API 明确 `prescribing_entry(department,id)` 与 `global_drug_entry(id)` 来源；实际医嘱/复盘按原处方所属科，图鉴/通用条目按全局；保留 80 说明/2 分类的语境差异，不改数据内容/ID/分数。这个展示修复需要 Web 组协作而非把所有表重命名。
 5. 原样病例深比较 16 科 1082 全等（精神科220）；实包 JS 2219311 B SHA256 37d6d776e77d7c4f09a7cc35350809c3d274c05447a8f0d67d98bb0f5b74b015，raw 20373578 B SHA256 182c1822fe54694465495b18229f7f70657a1698bad8363af87880089c04737b。初始 view 5696513 B、线性内存20,643,840 ->94,044,160 B。Easy 精神科 endless第2班第15次等待（1875，18病历）回包332947B，options288820B，非active选项224081B。交班第17次350708B, options304705B；起始 65027B, options48871B。容量/字节不是内存泄漏或网络时间。
-   
+
 ## 文件职责 / 调用拓扑
 ```
 browser.js (host storage/imports) <=> web.rs (唯一事务, ABI: input/restore/action)
